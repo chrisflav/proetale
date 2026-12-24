@@ -1393,7 +1393,7 @@ end AffineProEt
 section SheafComparison
 
 instance : AB5OfSize.{u, u} Ab.{u + 1} :=
-  AB5OfSize_of_univLE.{_, _, u + 1, u + 1} Ab
+  AB5OfSize_of_univLE.{u, u, u + 1, u + 1} Ab.{u + 1}
 
 noncomputable
 def AffineEtale.toAffineProEtCompToProEtIso :
