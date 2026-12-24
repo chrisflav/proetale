@@ -74,6 +74,7 @@ import Proetale.Mathlib.CategoryTheory.Limits.Shapes.WidePullbacks
 import Proetale.Mathlib.CategoryTheory.MorphismProperty.Basic
 import Proetale.Mathlib.CategoryTheory.MorphismProperty.Comma
 import Proetale.Mathlib.CategoryTheory.MorphismProperty.Composition
+import Proetale.Mathlib.CategoryTheory.MorphismProperty.Henselization
 import Proetale.Mathlib.CategoryTheory.MorphismProperty.Ind
 import Proetale.Mathlib.CategoryTheory.MorphismProperty.IndSpreads
 import Proetale.Mathlib.CategoryTheory.MorphismProperty.Limits
