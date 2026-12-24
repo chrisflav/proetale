@@ -139,7 +139,12 @@ import Proetale.Replete.Basic
 import Proetale.Replete.WeaklyContractible
 import Proetale.Topology.Coherent.Affine
 import Proetale.Topology.Coherent.Etale
+import Proetale.Topology.Comparison.Acyclicity
 import Proetale.Topology.Comparison.Affine
+import Proetale.Topology.Comparison.CechColimit
+import Proetale.Topology.Comparison.CohomologyComparison
+import Proetale.Topology.Comparison.FreeSheaf
+import Proetale.Topology.Comparison.SectionsColimit
 import Proetale.Topology.Flat.CompactOpenCovered
 import Proetale.Topology.Flat.ConstantSheaf
 import Proetale.Topology.Flat.QuasiCompactCover
