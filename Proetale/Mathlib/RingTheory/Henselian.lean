@@ -158,6 +158,64 @@ private instance : IsStandardSmoothOfRelativeDimension 0 R (S f) := by
   use (Fin 2), (Fin 2), inferInstance, inferInstance, (submersivePresentationS f)
   simp [Presentation.dimension]
 
+/-- The standard étale `R`-algebra `R[X, Y] / (f(X), f'(X)Y - 1)` adjoining a simple root of `f`. -/
+def Henselian.EtaleRootAlgebra (f : R[X]) : Type u := S f
+
+instance (f : R[X]) : CommRing (Henselian.EtaleRootAlgebra f) :=
+  inferInstanceAs (CommRing (S f))
+
+instance (f : R[X]) : Algebra R (Henselian.EtaleRootAlgebra f) :=
+  inferInstanceAs (Algebra R (S f))
+
+instance (f : R[X]) : Algebra.Etale R (Henselian.EtaleRootAlgebra f) := by
+  haveI : IsStandardSmoothOfRelativeDimension 0 R (Henselian.EtaleRootAlgebra f) :=
+    inferInstanceAs (IsStandardSmoothOfRelativeDimension 0 R (S f))
+  infer_instance
+
+/-- The universal simple root of `f` in `Henselian.EtaleRootAlgebra f`. -/
+def Henselian.EtaleRootAlgebra.root (f : R[X]) : Henselian.EtaleRootAlgebra f :=
+  Ideal.Quotient.mk (idealJ f) (MvPolynomial.X 0)
+
+lemma Henselian.EtaleRootAlgebra.aeval_root (f : R[X]) :
+    Polynomial.aeval (Henselian.EtaleRootAlgebra.root f) f = 0 := by
+  change Polynomial.aeval (Ideal.Quotient.mk (idealJ f) (MvPolynomial.X 0)) f = 0
+  have ht : Ideal.Quotient.mk (idealJ f) (Polynomial.aeval (MvPolynomial.X (0 : Fin 2)) f) = 0 := by
+    apply Ideal.Quotient.eq_zero_iff_mem.mpr
+    have hthis : (Polynomial.aeval (MvPolynomial.X (0 : Fin 2))) f = toMvPolynomial 0 f := rfl
+    rw [hthis]
+    apply Ideal.subset_span
+    simp
+  rw [← Ideal.Quotient.mkₐ_eq_mk R, Polynomial.aeval_algHom_apply,
+    Ideal.Quotient.mkₐ_eq_mk R, ht]
+
+/-- Given any `R`-algebra `B` and an element `b : B` that is a simple root of `f`
+(i.e. `aeval b f = 0` and `IsUnit (aeval b f.derivative)`), there is an `R`-algebra map
+`Henselian.EtaleRootAlgebra f →ₐ[R] B` sending `root f` to `b`. -/
+def Henselian.EtaleRootAlgebra.lift {B : Type*} [CommRing B] [Algebra R B] (f : R[X])
+    (b : B) (hroot : Polynomial.aeval b f = 0) (hderiv : IsUnit (Polynomial.aeval b f.derivative)) :
+    Henselian.EtaleRootAlgebra f →ₐ[R] B :=
+  Ideal.Quotient.liftₐ (idealJ f) (MvPolynomial.aeval ![b, hderiv.unit.inv]) fun a ha ↦ by
+    suffices hJ : idealJ f ≤ RingHom.ker (MvPolynomial.aeval ![b, hderiv.unit.inv]) from hJ ha
+    simp only [idealJ, Nat.succ_eq_add_one, Nat.reduceAdd, span_le]
+    intro x hx
+    simp only [Fin.isValue, Matrix.range_cons, Matrix.range_empty, Set.union_empty,
+      Set.union_singleton, Set.mem_insert_iff, Set.mem_singleton_iff] at hx
+    rcases hx with rfl | rfl
+    · simp only [SetLike.mem_coe, RingHom.mem_ker, map_sub, map_mul, aeval_toMvPolynomial,
+        Matrix.cons_val_zero, MvPolynomial.aeval_X, Matrix.cons_val_one,
+        Matrix.cons_val_fin_one, map_one]
+      exact sub_eq_zero.mpr hderiv.unit.val_inv
+    · simp only [SetLike.mem_coe, RingHom.mem_ker, aeval_toMvPolynomial, Matrix.cons_val_zero]
+      exact hroot
+
+@[simp]
+lemma Henselian.EtaleRootAlgebra.lift_root {B : Type*} [CommRing B] [Algebra R B] (f : R[X])
+    (b : B) (hroot : Polynomial.aeval b f = 0) (hderiv : IsUnit (Polynomial.aeval b f.derivative)) :
+    Henselian.EtaleRootAlgebra.lift f b hroot hderiv (Henselian.EtaleRootAlgebra.root f) = b := by
+  change Ideal.Quotient.liftₐ (idealJ f) (MvPolynomial.aeval ![b, hderiv.unit.inv]) _
+    (Ideal.Quotient.mk (idealJ f) (MvPolynomial.X 0)) = b
+  exact (Ideal.Quotient.lift_mk _ _ _).trans (by simp)
+
 private theorem aeval_zero_of_mem_span {I : Ideal R} {f : R[X]} {a₀ : R}
     (e : Polynomial.eval a₀ f ∈ I)
     (u : IsUnit ((mk I) ((derivative f).eval a₀))) {a : MvPolynomial (Fin 2) R}

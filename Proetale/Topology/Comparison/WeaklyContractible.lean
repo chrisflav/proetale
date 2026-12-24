@@ -3,7 +3,7 @@ Copyright (c) 2026 Christian Merten. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Christian Merten
 -/
-import Proetale.Algebra.WContractible
+import Proetale.Algebra.HenselizationAlong
 import Proetale.Topology.Comparison.Acyclicity
 
 /-!
@@ -12,14 +12,14 @@ import Proetale.Topology.Comparison.Acyclicity
 An object `W` of the affine pro-étale site of a scheme `S` is *weakly contractible* if
 every surjection onto `W` in the affine pro-étale site splits. We show:
 
-- `AlgebraicGeometry.Scheme.AffineProEt.isWeaklyContractible_of_isWContractibleRing`:
-  if the ring of global sections of `W` is w-contractible, then `W` is weakly
-  contractible (every faithfully flat ind-étale algebra over a w-contractible ring has a
-  retraction, `IsWContractibleRing.exists_retraction`).
+- `AlgebraicGeometry.Scheme.AffineProEt.isWeaklyContractible_of_forall_exists_retraction`:
+  if the ring of global sections of `W` is isomorphic to a ring `A` over which every
+  faithfully flat ind-étale algebra splits, then `W` is weakly contractible.
 - `AlgebraicGeometry.Scheme.AffineProEt.exists_isWeaklyContractible_cover`:
   every object of the affine pro-étale site admits a surjection from a weakly
   contractible object (BS, Proposition 4.2.8; blueprint `prop:proet-wc`). This follows
-  from `exists_isWContractibleRing`.
+  directly from `HenselizationAlong.WContractibleCover` and
+  `HenselizationAlong.WContractibleCover.exists_retraction`.
 - `AlgebraicGeometry.Scheme.AffineProEt.surjective_app_of_epi`: an epimorphism of abelian
   sheaves on the pro-étale site is surjective on sections over weakly contractible
   objects.
@@ -44,29 +44,15 @@ onto `W` in the affine pro-étale site splits. -/
 def IsWeaklyContractible (W : S.AffineProEt) : Prop :=
   ∀ ⦃V : S.AffineProEt⦄ (q : V ⟶ W), Surjective q.left → ∃ s : W ⟶ V, s ≫ q = 𝟙 W
 
-/-- If the ring of global sections of `W` is w-contractible, then `W` is a weakly
-contractible object of the affine pro-étale site. We allow an abstract w-contractible
-ring `A` together with a ring isomorphism `Γ(W.left, ⊤) ≃+* A` to avoid transporting
-`IsWContractibleRing` along ring isomorphisms. -/
-theorem isWeaklyContractible_of_isWContractibleRing {W : S.AffineProEt}
-    (A : Type u) [CommRing A] [IsWContractibleRing A] (e : Γ(W.left, ⊤) ≃+* A) :
+/-- If the ring of global sections of `W` is isomorphic to a ring `A` over which every
+faithfully flat ind-étale algebra admits a retraction, then `W` is a weakly contractible
+object of the affine pro-étale site. -/
+theorem isWeaklyContractible_of_forall_exists_retraction {W : S.AffineProEt}
+    (A : Type u) [CommRing A]
+    (hretrA : ∀ (B : Type u) [CommRing B] [Algebra A B] [Algebra.IndEtale A B]
+      [Module.FaithfullyFlat A B], ∃ f : B →+* A, f.comp (algebraMap A B) = RingHom.id A)
+    (e : Γ(W.left, ⊤) ≃+* A) :
     W.IsWeaklyContractible := by
-  -- Let `q : V ⟶ W` with `q.left` surjective. The ring map
-  -- `ρ := q.left.appTop : Γ(W.left, ⊤) ⟶ Γ(V.left, ⊤)` is ind-étale by
-  -- `indEtale_appTop_of_proAffineEtale (proAffineEtale_hom q)`, flat (ind-étale maps are
-  -- weakly étale, hence flat) and surjective on prime spectra (conjugate `q.left.base`
-  -- by `isoSpec`), hence faithfully flat.
-  -- Transfer along `e`: make `Γ(V.left, ⊤)` an `A`-algebra via `ρ.hom.comp e.symm`,
-  -- which is again ind-étale and faithfully flat (composition with a ring isomorphism).
-  -- `IsWContractibleRing.exists_retraction` provides `f : Γ(V.left, ⊤) →+* A` with
-  -- `f.comp (ρ.hom.comp e.symm) = id`. Then `g := e.symm.toRingHom.comp f` satisfies
-  -- `g.comp ρ.hom = RingHom.id`.
-  -- The section of `q` is `s₀ := W.left.isoSpec.hom ≫ Spec.map (CommRingCat.ofHom g) ≫
-  -- V.left.isoSpec.inv` (use `Scheme.isoSpec_hom_naturality` as in
-  -- `exists_surjective_factorization_disjoint` in `Proetale/Topology/Comparison/`
-  -- `Acyclicity.lean`), promoted to `s : W ⟶ V` by `MorphismProperty.Over.homMk` with
-  -- the over-`S` compatibility from `MorphismProperty.Over.w q`, and `s ≫ q = 𝟙 W` is
-  -- checked on `left` components via `MorphismProperty.Over.Hom.ext`.
   intro V q hq
   have hρInd : (q.left.appTop).hom.IndEtale :=
     indEtale_appTop_of_proAffineEtale (proAffineEtale_hom q)
@@ -97,7 +83,7 @@ theorem isWeaklyContractible_of_isWContractibleRing {W : S.AffineProEt}
     rw [h1, h2, h3, hv', h4, h5]
   have hρFF : (q.left.appTop).hom.FaithfullyFlat :=
     RingHom.FaithfullyFlat.iff_flat_and_comap_surjective.mpr ⟨hρFlat, hcomap⟩
-  -- Transfer along `e` to the w-contractible ring `A`.
+  -- Transfer along `e` to `A`.
   have hbij : Function.Bijective e.symm.toRingHom := e.symm.bijective
   have heInd : e.symm.toRingHom.IndEtale := by
     letI := e.symm.toRingHom.toAlgebra
@@ -111,7 +97,7 @@ theorem isWeaklyContractible_of_isWContractibleRing {W : S.AffineProEt}
   letI : Algebra A (Γ(V.left, ⊤)) := ((q.left.appTop).hom.comp e.symm.toRingHom).toAlgebra
   haveI : Algebra.IndEtale A (Γ(V.left, ⊤)) := hσInd
   haveI : Module.FaithfullyFlat A (Γ(V.left, ⊤)) := hσFF
-  obtain ⟨f, hf⟩ := IsWContractibleRing.exists_retraction A (Γ(V.left, ⊤) : Type u)
+  obtain ⟨f, hf⟩ := hretrA (Γ(V.left, ⊤) : Type u)
   have hf' : f.comp ((q.left.appTop).hom.comp e.symm.toRingHom) = RingHom.id A := hf
   -- The retraction on global sections of `W`.
   have hretr : (e.symm.toRingHom.comp f).comp (q.left.appTop).hom =
@@ -159,29 +145,11 @@ theorem isWeaklyContractible_of_isWContractibleRing {W : S.AffineProEt}
 site of `S` admits a surjection from a weakly contractible object. -/
 theorem exists_isWeaklyContractible_cover (U : S.AffineProEt) :
     ∃ (W : S.AffineProEt) (q : W ⟶ U), Surjective q.left ∧ W.IsWeaklyContractible := by
-  -- Apply `exists_isWContractibleRing Γ(U.left, ⊤)` to obtain a faithfully flat
-  -- ind-étale `A'` which is w-contractible. Let
-  -- `q₀ := Spec.map (CommRingCat.ofHom (algebraMap Γ(U.left, ⊤) A')) ≫ U.left.isoSpec.inv`
-  -- and `W := AffineProEt.mk (q₀ ≫ U.hom) _` exactly as in the construction of the
-  -- disjoint union in `exists_surjective_factorization_disjoint`
-  -- (`Proetale/Topology/Comparison/Acyclicity.lean`, lines 60-70): `proAffineEtale q₀`
-  -- via `proAffineEtale_Spec_iff` and the cancellation lemma for isomorphisms, and
-  -- membership for the composite via `proAffineEtale.comp_mem`.
-  -- `q := MorphismProperty.Over.homMk q₀ rfl trivial : W ⟶ U` is surjective since
-  -- faithfully flat ring maps are surjective on prime spectra.
-  -- `W` is weakly contractible by `isWeaklyContractible_of_isWContractibleRing` applied
-  -- with the ring isomorphism `Γ(Spec A', ⊤) ≃+* A'` from `Scheme.ΓSpecIso`.
-  obtain ⟨A', hCRA, hAlgA, hIndA, hFFA, hWCA⟩ :=
-    exists_isWContractibleRing (Γ(U.left, ⊤) : Type u)
-  letI := hCRA
-  letI := hAlgA
-  haveI := hIndA
-  haveI := hFFA
-  haveI := hWCA
+  let A' := HenselizationAlong.WContractibleCover (Γ(U.left, ⊤) : Type u)
   let φA : Γ(U.left, ⊤) ⟶ CommRingCat.of A' :=
     CommRingCat.ofHom (algebraMap (Γ(U.left, ⊤)) A')
   have hφA : φA.hom.IndEtale :=
-    (RingHom.IndEtale.algebraMap_iff (R := (Γ(U.left, ⊤) : Type u)) A').mpr hIndA
+    (RingHom.IndEtale.algebraMap_iff (R := (Γ(U.left, ⊤) : Type u)) A').mpr inferInstance
   let q₀ : Spec (CommRingCat.of A') ⟶ U.left := Spec.map φA ≫ U.left.isoSpec.inv
   have hq₀ : proAffineEtale q₀ :=
     (MorphismProperty.cancel_right_of_respectsIso _ _ _).mpr (proAffineEtale_Spec_iff.mpr hφA)
@@ -201,7 +169,8 @@ theorem exists_isWeaklyContractible_cover (U : S.AffineProEt) :
       rw [Iso.hom_inv_id]
       simp
     rw [h1, h2, hy, h3, h4]
-  exact ⟨W, q, ⟨hq₀surj⟩, isWeaklyContractible_of_isWContractibleRing A'
+  exact ⟨W, q, ⟨hq₀surj⟩, isWeaklyContractible_of_forall_exists_retraction A'
+    (fun B _ _ _ _ ↦ HenselizationAlong.WContractibleCover.exists_retraction _ B)
     ((Scheme.ΓSpecIso (CommRingCat.of A')).commRingCatIsoToRingEquiv)⟩
 
 /-- Restriction of a section of an abelian sheaf along a composite is the composite of the

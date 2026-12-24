@@ -2321,6 +2321,23 @@ end Assemble
 
 end PieceSpread
 
+/-- Local isomorphisms pre-ind-spread along filtered colimits of commutative rings. -/
+instance _root_.CommRingCat.preIndSpreads_isLocalIso :
+    MorphismProperty.PreIndSpreads.{u}
+      (RingHom.toMorphismProperty RingHom.IsLocalIso : MorphismProperty CommRingCat.{u}) where
+  exists_isPushout {J} _ _ D c hc A g hg := by
+    have htE : CommRingCat.etale g := by
+      change g.hom.Etale
+      algebraize [g.hom]
+      have h1 : Algebra.IsLocalIso c.pt A := hg
+      have h2 := Algebra.IsLocalIso.etale c.pt A
+      rw [← g.hom.algebraMap_toAlgebra]
+      exact RingHom.etale_algebraMap.mpr h2
+    obtain ⟨j₀, A₀, f₀, v₀, hpo, hf₀⟩ :=
+      CommRingCat.etale.exists_isPushout_of_isFiltered hc g htE
+    obtain ⟨j₁, A₁, f₁, v₁, hpo₁, hf₁⟩ := exists_isPushout_isLocalIso hc hg hpo hf₀
+    exact ⟨j₁, A₁, f₁, v₁, hpo₁, hf₁⟩
+
 /-- The composition of an ind-Zariski ring homomorphism with a local isomorphism is
 ind-Zariski. This is the key step in the proof that ind-Zariski ring homomorphisms are
 stable under composition. -/
