@@ -58,8 +58,8 @@ theorem isWeaklyContractible_of_forall_exists_retraction {W : S.AffineProEt}
     indEtale_appTop_of_proAffineEtale (proAffineEtale_hom q)
   -- `q.left.appTop` is flat, being ind-étale.
   have hρFlat : (q.left.appTop).hom.Flat := by
-    letI := (q.left.appTop).hom.toAlgebra
-    haveI : Algebra.WeaklyEtale (Γ(W.left, ⊤)) (Γ(V.left, ⊤)) := hρInd.weaklyEtale
+    let := (q.left.appTop).hom.toAlgebra
+    have : Algebra.WeaklyEtale (Γ(W.left, ⊤)) (Γ(V.left, ⊤)) := hρInd.weaklyEtale
     exact inferInstanceAs (Module.Flat (Γ(W.left, ⊤)) (Γ(V.left, ⊤)))
   -- `q.left.appTop` is surjective on prime spectra: `Spec.map q.left.appTop` is conjugate
   -- to the surjective `q.left` via `isoSpec`.
@@ -86,17 +86,17 @@ theorem isWeaklyContractible_of_forall_exists_retraction {W : S.AffineProEt}
   -- Transfer along `e` to `A`.
   have hbij : Function.Bijective e.symm.toRingHom := e.symm.bijective
   have heInd : e.symm.toRingHom.IndEtale := by
-    letI := e.symm.toRingHom.toAlgebra
-    haveI : Algebra.IsLocalIso A (Γ(W.left, ⊤)) := RingHom.IsLocalIso.of_bijective hbij
+    let := e.symm.toRingHom.toAlgebra
+    have : Algebra.IsLocalIso A (Γ(W.left, ⊤)) := RingHom.IsLocalIso.of_bijective hbij
     exact inferInstanceAs (Algebra.IndEtale A (Γ(W.left, ⊤)))
   have heFF : e.symm.toRingHom.FaithfullyFlat := RingHom.FaithfullyFlat.of_bijective hbij
   have hσInd : ((q.left.appTop).hom.comp e.symm.toRingHom).IndEtale :=
     RingHom.IndEtale.comp hρInd heInd
   have hσFF : ((q.left.appTop).hom.comp e.symm.toRingHom).FaithfullyFlat :=
     RingHom.FaithfullyFlat.stableUnderComposition _ _ heFF hρFF
-  letI : Algebra A (Γ(V.left, ⊤)) := ((q.left.appTop).hom.comp e.symm.toRingHom).toAlgebra
-  haveI : Algebra.IndEtale A (Γ(V.left, ⊤)) := hσInd
-  haveI : Module.FaithfullyFlat A (Γ(V.left, ⊤)) := hσFF
+  let : Algebra A (Γ(V.left, ⊤)) := ((q.left.appTop).hom.comp e.symm.toRingHom).toAlgebra
+  have : Algebra.IndEtale A (Γ(V.left, ⊤)) := hσInd
+  have : Module.FaithfullyFlat A (Γ(V.left, ⊤)) := hσFF
   obtain ⟨f, hf⟩ := hretrA (Γ(V.left, ⊤) : Type u)
   have hf' : f.comp ((q.left.appTop).hom.comp e.symm.toRingHom) = RingHom.id A := hf
   -- The retraction on global sections of `W`.
@@ -208,7 +208,7 @@ theorem bijective_sections_pi {W : S.AffineProEt}
   -- `freeAbelianSheafHomEquiv_naturality_left`
   -- (`Proetale/Mathlib/CategoryTheory/Sites/SheafCohomology/LocallyVanish.lean`).
   classical
-  haveI : IsIso (Sigma.desc fun k ↦ (freeAbelianSheafFunctor (ProEt.topology S)).map
+  have : IsIso (Sigma.desc fun k ↦ (freeAbelianSheafFunctor (ProEt.topology S)).map
       ((AffineProEt.toProEt S).map (j k))) :=
     isIso_sigmaDesc_freeAbelianSheafFunctor_map V j hoi hcov hdisj
   let Fk : ι → Sheaf (ProEt.topology S) Ab.{u + 1} :=
@@ -217,7 +217,7 @@ theorem bijective_sections_pi {W : S.AffineProEt}
       (freeAbelianSheafFunctor (ProEt.topology S)).obj ((AffineProEt.toProEt S).obj W) :=
     Sigma.desc fun k ↦ (freeAbelianSheafFunctor (ProEt.topology S)).map
       ((AffineProEt.toProEt S).map (j k))
-  haveI : IsIso d := by
+  have : IsIso d := by
     dsimp only [d]
     infer_instance
   -- Precomposition with the isomorphism `d` is a bijection on hom sets.
@@ -243,7 +243,7 @@ theorem bijective_sections_pi {W : S.AffineProEt}
           (p k), ?_⟩
       funext k
       dsimp only
-      rw [Sigma.ι_desc, Equiv.apply_symm_apply]
+      rw [Sigma.ι_comp_desc, Equiv.apply_symm_apply]
   -- The map of the statement is the composite of the three bijections.
   have key : (fun (t : F.obj.obj (op ((AffineProEt.toProEt S).obj W))) k ↦
         F.obj.map ((AffineProEt.toProEt S).map (j k)).op t) =
@@ -256,7 +256,7 @@ theorem bijective_sections_pi {W : S.AffineProEt}
     funext t k
     have hι : Sigma.ι Fk k ≫ d =
         (freeAbelianSheafFunctor (ProEt.topology S)).map ((AffineProEt.toProEt S).map (j k)) :=
-      Sigma.ι_desc _ k
+      Sigma.ι_comp_desc _ k
     have hcompeq : Sigma.ι Fk k ≫ d ≫
         (freeAbelianSheafHomEquiv (U := (AffineProEt.toProEt S).obj W) (F := F)).symm t =
         (freeAbelianSheafFunctor (ProEt.topology S)).map ((AffineProEt.toProEt S).map (j k)) ≫
@@ -310,11 +310,11 @@ theorem surjective_app_of_epi (φ : F ⟶ G) [Epi φ]
   -- `ConcreteCategory` coercions — use `ConcreteCategory.congr_hom` and `congrArg`
   -- chains instead of `rw` where needed).
   intro t
-  haveI hls : Presheaf.IsLocallySurjective (ProEt.topology S) φ.hom :=
+  have hls : Presheaf.IsLocallySurjective (ProEt.topology S) φ.hom :=
     (Sheaf.isLocallySurjective_iff_epi' (A := Ab.{u + 1}) φ).2 inferInstance
   obtain ⟨W', q, ι, hfin, V, j, hq, hmem, hoi, hcov, hdisj⟩ :=
     exists_singleton_refinement W (hls.imageSieve_mem t)
-  haveI := hfin
+  have := hfin
   -- Split the surjection `q` using weak contractibility of `W`.
   obtain ⟨s, hs⟩ := hW q hq
   -- Glue the local preimages of `t` over the pieces to a section of `F` over `W'`.

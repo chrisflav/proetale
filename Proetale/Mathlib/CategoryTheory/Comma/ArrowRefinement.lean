@@ -101,7 +101,7 @@ lemma isCofiltered : IsCofiltered Φ.FullSubcategory :=
 /-- The domain projection from the refinement category is initial. -/
 lemma initial_leftFunc :
     (Φ.ι ⋙ Arrow.leftFunc : Φ.FullSubcategory ⥤ J).Initial := by
-  letI := isCofiltered Φ hpre hex
+  let := isCofiltered Φ hpre hex
   apply Functor.initial_of_exists_of_isCofiltered
   · intro d
     obtain ⟨u, ⟨f⟩⟩ := exists_hom Φ hpre hex (Arrow.mk (𝟙 d))
@@ -116,7 +116,7 @@ lemma initial_leftFunc :
 /-- The codomain projection from the refinement category is initial. -/
 lemma initial_rightFunc :
     (Φ.ι ⋙ Arrow.rightFunc : Φ.FullSubcategory ⥤ J).Initial := by
-  letI := isCofiltered Φ hpre hex
+  let := isCofiltered Φ hpre hex
   apply Functor.initial_of_exists_of_isCofiltered
   · intro d
     obtain ⟨m, w, hw⟩ := hex d

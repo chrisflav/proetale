@@ -78,12 +78,12 @@ lemma rlp_iff_exists_retraction [P.HasPushouts] [P.IsStableUnderCobaseChange]
       ∃ s : Z ⟶ X, u ≫ s = 𝟙 X ∧ s ≫ f = v := by
   constructor
   · intro hf Z u hu v hv
-    haveI : HasLiftingProperty u f := hf u hu
+    have : HasLiftingProperty u f := hf u hu
     have hsq : CommSq (𝟙 X) u f v := ⟨by simp [hv]⟩
     exact ⟨hsq.lift, hsq.fac_left, hsq.fac_right⟩
   · intro hf A B u hu
     refine ⟨fun {φ} {v} sq ↦ ?_⟩
-    haveI : HasPushout u φ := P.hasPushout φ hu
+    have : HasPushout u φ := P.hasPushout φ hu
     have hQ : P (pushout.inr u φ) := P.pushout_inr u φ hu
     let vQ : pushout u φ ⟶ Y := pushout.desc v f sq.w.symm
     have hvQ : pushout.inr u φ ≫ vQ = f := pushout.inr_desc v f sq.w.symm
@@ -110,8 +110,8 @@ lemma hasOfPrecompProperty_of_codiag [P.HasPushouts] [P.IsStableUnderComposition
       P f → P (pushout.desc (𝟙 Y) (𝟙 Y) rfl : pushout f f ⟶ Y)) :
     P.HasOfPrecompProperty P where
   of_precomp {X Y Z} f g hf hfg := by
-    haveI : HasPushout f f := P.hasPushout f hf
-    haveI : HasPushout (f ≫ g) f := P.hasPushout f hfg
+    have : HasPushout f f := P.hasPushout f hf
+    have : HasPushout (f ≫ g) f := P.hasPushout f hfg
     let p₁ : Z ⟶ pushout (f ≫ g) f := pushout.inl (f ≫ g) f
     let p₂ : Y ⟶ pushout (f ≫ g) f := pushout.inr (f ≫ g) f
     let q : pushout (f ≫ g) f ⟶ Z := pushout.desc (𝟙 Z) g (by simp)
@@ -150,13 +150,13 @@ lemma eq_of_comp_eq_of_rlp [P.HasPushouts] [P.ContainsIdentities]
     {u : A ⟶ B} (hu : P u) {g₁ g₂ : B ⟶ X}
     (hA : u ≫ g₁ = u ≫ g₂) (hY : g₁ ≫ f = g₂ ≫ f) :
     g₁ = g₂ := by
-  haveI : HasPushout u u := P.hasPushout u hu
+  have : HasPushout u u := P.hasPushout u hu
   let codiag : pushout u u ⟶ B := pushout.desc (𝟙 B) (𝟙 B) rfl
   have hcod : P codiag := codiag_mem u hu
   let pair : pushout u u ⟶ X := pushout.desc g₁ g₂ hA
   have hsq : CommSq pair codiag f (g₁ ≫ f) :=
     ⟨pushout.hom_ext (by simp [codiag, pair]) (by simp [codiag, pair, hY])⟩
-  haveI : HasLiftingProperty codiag f := hf codiag hcod
+  have : HasLiftingProperty codiag f := hf codiag hcod
   have h1 : g₁ = hsq.lift := by
     calc g₁ = pushout.inl u u ≫ pair := by simp [pair]
       _ = pushout.inl u u ≫ (codiag ≫ hsq.lift) := by rw [hsq.fac_left]
@@ -175,7 +175,7 @@ lemma existsUnique_lift_of_rlp [P.HasPushouts] [P.ContainsIdentities]
     {A B X Y : C} {f : X ⟶ Y} (hf : P.rlp f)
     {u : A ⟶ B} (hu : P u) {φ : A ⟶ X} {v : B ⟶ Y} (hsq : u ≫ v = φ ≫ f) :
     ∃! g : B ⟶ X, u ≫ g = φ ∧ g ≫ f = v := by
-  haveI : HasLiftingProperty u f := hf u hu
+  have : HasLiftingProperty u f := hf u hu
   have sq : CommSq φ u f v := ⟨hsq.symm⟩
   refine ⟨sq.lift, ⟨sq.fac_left, sq.fac_right⟩, fun g' ⟨hg'1, hg'2⟩ ↦ ?_⟩
   exact eq_of_comp_eq_of_rlp hf hu (hg'1.trans sq.fac_left.symm) (hg'2.trans sq.fac_right.symm)
@@ -257,7 +257,7 @@ lemma rlp_of_comp [P.HasPushouts] [P.ContainsIdentities]
     (hfg : P.rlp (f ≫ g)) (hg : P.rlp g) : P.rlp f := by
   intro A B u hu
   refine ⟨fun {φ} {v} sq ↦ ?_⟩
-  haveI : HasLiftingProperty u (f ≫ g) := hfg u hu
+  have : HasLiftingProperty u (f ≫ g) := hfg u hu
   have sq' : CommSq φ u (f ≫ g) (v ≫ g) := ⟨by rw [← Category.assoc, sq.w, Category.assoc]⟩
   refine CommSq.HasLift.mk'
     { l := sq'.lift
@@ -285,7 +285,7 @@ instance isFiltered_costructuredArrow_under [P.HasPushouts] [P.IsMultiplicative]
       (Y := MorphismProperty.Under.mk (P := P) (Q := ⊤) (𝟙 X) (P.id_mem X))
       (CategoryTheory.Under.homMk Y.hom (id_comp _))⟩
   cocone_objs A B := by
-    haveI : HasPushout A.left.hom B.left.hom := P.hasPushout B.left.hom A.left.prop
+    have : HasPushout A.left.hom B.left.hom := P.hasPushout B.left.hom A.left.prop
     have hQ : P (A.left.hom ≫ pushout.inl A.left.hom B.left.hom) :=
       P.comp_mem _ _ A.left.prop (P.pushout_inl _ _ B.left.prop)
     let QObj : P.Under ⊤ X :=
@@ -307,14 +307,14 @@ instance isFiltered_costructuredArrow_under [P.HasPushouts] [P.IsMultiplicative]
     exact ⟨Z, iA, iB, trivial⟩
   cocone_maps A B α β := by
     let uA : X ⟶ A.left.right := A.left.hom
-    haveI : HasPushout uA uA := P.hasPushout uA A.left.prop
+    have : HasPushout uA uA := P.hasPushout uA A.left.prop
     let codiag : pushout uA uA ⟶ A.left.right := pushout.desc (𝟙 _) (𝟙 _) rfl
     have hcod : P codiag := codiag_mem uA A.left.prop
     have hαw : uA ≫ α.left.right = B.left.hom := by simp [uA]
     have hβw : uA ≫ β.left.right = B.left.hom := by simp [uA]
     let pair : pushout uA uA ⟶ B.left.right :=
       pushout.desc α.left.right β.left.right (hαw.trans hβw.symm)
-    haveI : HasPushout codiag pair := P.hasPushout pair hcod
+    have : HasPushout codiag pair := P.hasPushout pair hcod
     have hQ : P (B.left.hom ≫ pushout.inr codiag pair) :=
       P.comp_mem _ _ B.left.prop (P.pushout_inr codiag pair hcod)
     have hαv : α.left.right ≫ B.hom.right = A.hom.right :=
@@ -359,7 +359,7 @@ instance essentiallySmall_costructuredArrow_under [LocallySmall.{w} C]
   let eq : CategoryTheory.CostructuredArrow (e.inverse ⋙ MorphismProperty.Under.forget P ⊤ X) Y ⥤
       CategoryTheory.CostructuredArrow (MorphismProperty.Under.forget P ⊤ X) Y :=
     CategoryTheory.Comma.map (F₂ := 𝟭 _) (Functor.rightUnitor _).inv (𝟙 _)
-  haveI : eq.IsEquivalence := CategoryTheory.Comma.isEquivalenceMap _ _
+  have : eq.IsEquivalence := CategoryTheory.Comma.isEquivalenceMap _ _
   let f : CategoryTheory.CostructuredArrow (e.inverse ⋙ MorphismProperty.Under.forget P ⊤ X) Y →
       Σ d : D, ((MorphismProperty.Under.forget P ⊤ X).obj (e.inverse.obj d) ⟶ Y) :=
     fun x ↦ ⟨x.left, x.hom⟩
@@ -368,16 +368,16 @@ instance essentiallySmall_costructuredArrow_under [LocallySmall.{w} C]
     obtain rfl : x1 = y1 := congrArg Sigma.fst h
     congr
     exact eq_of_heq (Sigma.ext_iff.mp h).2
-  haveI : Small.{w}
+  have : Small.{w}
       (CategoryTheory.CostructuredArrow (e.inverse ⋙ MorphismProperty.Under.forget P ⊤ X) Y) := by
-    haveI (d : D) :
+    have (d : D) :
         Small.{w} (((MorphismProperty.Under.forget P ⊤ X).obj (e.inverse.obj d)) ⟶ Y) :=
       small_of_injective (CategoryTheory.Under.forget X).map_injective
     exact small_of_injective hf_inj
-  haveI : LocallySmall.{w}
+  have : LocallySmall.{w}
       (CategoryTheory.CostructuredArrow (e.inverse ⋙ MorphismProperty.Under.forget P ⊤ X) Y) :=
     ⟨fun A B ↦ small_of_injective (CategoryTheory.CostructuredArrow.proj _ _).map_injective⟩
-  haveI : EssentiallySmall.{w}
+  have : EssentiallySmall.{w}
       (CategoryTheory.CostructuredArrow (e.inverse ⋙ MorphismProperty.Under.forget P ⊤ X) Y) :=
     essentiallySmall_of_small_of_locallySmall _
   exact essentiallySmall_of_fully_faithful.{w} eq.asEquivalence.inverse
@@ -396,8 +396,8 @@ lemma hasPointwiseLeftKanExtension_underForget [P.HasPushouts] [P.IsMultiplicati
   dsimp [Functor.HasPointwiseLeftKanExtensionAt]
   let J := CategoryTheory.CostructuredArrow (MorphismProperty.Under.forget P ⊤ X) Y
   let e : J ≌ SmallModel.{w} J := equivSmallModel.{w} J
-  haveI : IsFiltered (SmallModel.{w} J) := IsFiltered.of_equivalence e
-  haveI : HasColimitsOfShape (SmallModel.{w} J) (CategoryTheory.Under X) := inferInstance
+  have : IsFiltered (SmallModel.{w} J) := IsFiltered.of_equivalence e
+  have : HasColimitsOfShape (SmallModel.{w} J) (CategoryTheory.Under X) := inferInstance
   exact hasColimit_of_equivalence_comp e.symm
 
 instance hasPointwiseLeftKanExtension_underForget_self [P.HasPushouts] [P.IsMultiplicative]
@@ -473,7 +473,7 @@ lemma ind_henselizationLeft [P.HasPushouts] [P.IsMultiplicative]
   let Y' := CategoryTheory.Under.mk f
   let J := CategoryTheory.CostructuredArrow ι Y'
   let e : J ≌ SmallModel.{w} J := equivSmallModel.{w} J
-  haveI : IsFiltered (SmallModel.{w} J) := IsFiltered.of_equivalence e
+  have : IsFiltered (SmallModel.{w} J) := IsFiltered.of_equivalence e
   let D : SmallModel.{w} J ⥤ C :=
     e.inverse ⋙ CategoryTheory.CostructuredArrow.proj ι Y' ⋙ ι ⋙ CategoryTheory.Under.forget X
   let isoObj : (henselizationFunctor P X).obj Y' ≅
@@ -545,7 +545,7 @@ lemma rlp_henselizationRight [P.HasPushouts] [P.IsMultiplicative]
   let Y' := CategoryTheory.Under.mk f
   let J := CategoryTheory.CostructuredArrow ι Y'
   let e : J ≌ SmallModel.{w} J := equivSmallModel.{w} J
-  haveI : IsFiltered (SmallModel.{w} J) := IsFiltered.of_equivalence e
+  have : IsFiltered (SmallModel.{w} J) := IsFiltered.of_equivalence e
   let isoObj : (henselizationFunctor P X).obj Y' ≅
       colimit (CategoryTheory.CostructuredArrow.proj ι Y' ⋙ ι) :=
     ι.leftKanExtensionObjIsoColimit ι Y'
@@ -658,7 +658,7 @@ lemma rlp_llp_eq_ind [P.HasPushouts] [P.IsMultiplicative]
     P.rlp.llp = ind.{w} P := by
   refine le_antisymm ?_ ind_le_rlp_llp
   intro X Y f hf
-  haveI : HasLiftingProperty f (henselizationRight P f) :=
+  have : HasLiftingProperty f (henselizationRight P f) :=
     hf (henselizationRight P f) (rlp_henselizationRight.{w} P f)
   have hsq : CommSq (henselizationLeft P f) f (henselizationRight P f) (𝟙 Y) :=
     ⟨by simp⟩
@@ -670,7 +670,7 @@ lemma rlp_llp_eq_ind [P.HasPushouts] [P.IsMultiplicative]
       (ind_henselizationLeft.{w} P f) ?_ ?_
     · rw [← Category.assoc, henselizationLeft_comp_right, hr1, comp_id]
     · rw [Category.assoc, hr2, comp_id, id_comp]
-  haveI : IsIso (henselizationRight P f) := ⟨⟨r, hr_left, hr2⟩⟩
+  have : IsIso (henselizationRight P f) := ⟨⟨r, hr_left, hr2⟩⟩
   rw [← henselizationLeft_comp_right P f, (ind.{w} P).cancel_right_of_respectsIso]
   exact ind_henselizationLeft.{w} P f
 

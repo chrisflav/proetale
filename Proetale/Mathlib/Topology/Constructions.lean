@@ -10,4 +10,4 @@ theorem Prod.continuous_toSigma [DiscreteTopology α] : Continuous (Prod.toSigma
   use {a}, ((Sigma.mk (β := fun _ ↦ β) a) ⁻¹' U)
   refine ⟨by simp, hU a, by simp, hab, fun t hT ↦ ?_⟩
   simp only [Set.mem_prod, Set.mem_singleton_iff, Set.mem_preimage] at hT
-  simpa [← hT.1] using hT.2
+  simpa [← hT.1, Prod.toSigma] using hT.2

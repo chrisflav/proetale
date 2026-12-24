@@ -77,7 +77,7 @@ lemma ind_hasOfPrecompProperty_ind [HasPushouts C] [P.IsStableUnderCobaseChange]
     (hP : P ≤ isFinitelyPresentable.{w'} C) :
     (ind.{w'} P).HasOfPrecompProperty (ind.{w'} P) where
   of_precomp {X Y Z} f g hf hfg := by
-    haveI : (ind.{w'} P).HasOfPrecompProperty P := ind_hasOfPrecompProperty hP
+    have : (ind.{w'} P).HasOfPrecompProperty P := ind_hasOfPrecompProperty hP
     rw [← ind_ind hP]
     obtain ⟨I, _, _, B, t, c, hc, htc⟩ := hf
     -- Each composite `Bᵢ ⟶ Y ⟶ Z` is ind-`P`.
@@ -345,7 +345,7 @@ ind-étale, then so is `g : S →+* T`. -/
 lemma _root_.RingHom.IndEtale.of_comp {R S T : Type u} [CommRing R] [CommRing S] [CommRing T]
     {f : R →+* S} {g : S →+* T} (hf : f.IndEtale) (hgf : (g.comp f).IndEtale) :
     g.IndEtale := by
-  haveI : (MorphismProperty.ind.{u} CommRingCat.etale.{u}).HasOfPrecompProperty
+  have : (MorphismProperty.ind.{u} CommRingCat.etale.{u}).HasOfPrecompProperty
       (MorphismProperty.ind.{u} CommRingCat.etale.{u}) :=
     MorphismProperty.ind_hasOfPrecompProperty_ind CommRingCat.etale_le_isFinitelyPresentable.{u}
   rw [RingHom.IndEtale.iff_ind_etale] at hf hgf ⊢
@@ -371,7 +371,7 @@ lemma proAffineEtale.app_mem {J : Type u} [SmallCategory J] [IsCofiltered J]
 /-- A pro-affine-étale morphism into an affine scheme is weakly étale. -/
 lemma proAffineEtale.weaklyEtale {X Y : Scheme.{u}} [IsAffine Y] {f : X ⟶ Y}
     (hf : proAffineEtale f) : WeaklyEtale f := by
-  haveI : IsAffine X := hf.isAffine
+  have : IsAffine X := hf.isAffine
   rw [proAffineEtale_iff_appTop] at hf
   rw [HasRingHomProperty.iff_of_isAffine (P := @WeaklyEtale) (Q := RingHom.WeaklyEtale)]
   exact hf.weaklyEtale
@@ -379,23 +379,23 @@ lemma proAffineEtale.weaklyEtale {X Y : Scheme.{u}} [IsAffine Y] {f : X ⟶ Y}
 /-- Every pro-affine étale morphism is weakly-étale. -/
 lemma proAffineEtale_le_weaklyEtale : proAffineEtale ≤ @WeaklyEtale := by
   intro X S f hf
-  haveI hX : IsAffine X := hf.isAffine
+  have hX : IsAffine X := hf.isAffine
   obtain ⟨J, _, _, D, t, s, hs, hts⟩ := hf
   obtain ⟨j₀⟩ : Nonempty J := IsCofiltered.nonempty
-  haveI : IsAffine (D.obj j₀) := ofObjectProperty_top_right_iff.mp (hts j₀).1.2
-  haveI : Etale (t.app j₀) := (hts j₀).1.1
-  haveI : WeaklyEtale (s.app j₀) :=
+  have : IsAffine (D.obj j₀) := ofObjectProperty_top_right_iff.mp (hts j₀).1.2
+  have : Etale (t.app j₀) := (hts j₀).1.1
+  have : WeaklyEtale (s.app j₀) :=
     (proAffineEtale.app_mem hs (fun j ↦ (hts j).1) j₀).weaklyEtale
   rw [← (hts j₀).2]
   infer_instance
 
 instance : proAffineEtale.HasOfPostcompProperty proAffineEtale where
   of_postcomp {X Y Z} f g hg hfg := by
-    haveI hX : IsAffine X := hfg.isAffine
-    haveI hY : IsAffine Y := hg.isAffine
+    have hX : IsAffine X := hfg.isAffine
+    have hY : IsAffine Y := hg.isAffine
     obtain ⟨J, _, _, D, t, s, hs, hts⟩ := hg
     obtain ⟨j₀⟩ : Nonempty J := IsCofiltered.nonempty
-    haveI : IsAffine (D.obj j₀) := ofObjectProperty_top_right_iff.mp (hts j₀).1.2
+    have : IsAffine (D.obj j₀) := ofObjectProperty_top_right_iff.mp (hts j₀).1.2
     have hπ : proAffineEtale (s.app j₀) :=
       proAffineEtale.app_mem hs (fun j ↦ (hts j).1) j₀
     -- The composite `X ⟶ Y ⟶ D.obj j₀` is pro-affine-étale: it descends to a finite
@@ -404,13 +404,13 @@ instance : proAffineEtale.HasOfPostcompProperty proAffineEtale where
     have hfπ : proAffineEtale (f ≫ s.app j₀) := by
       obtain ⟨K, _, _, E, u, r, hr, hur⟩ := hfg
       have hAffE (k : K) : IsAffine (E.obj k) := ofObjectProperty_top_right_iff.mp (hur k).1.2
-      haveI : ∀ {i j : K} (a : i ⟶ j), IsAffineHom (E.map a) := fun {i j} a ↦ by
-        haveI := hAffE i; haveI := hAffE j; infer_instance
-      haveI : ∀ k : K, CompactSpace (E.obj k) := fun k ↦ by
-        haveI := hAffE k; infer_instance
-      haveI : ∀ k : K, QuasiSeparatedSpace (E.obj k) := fun k ↦ by
-        haveI := hAffE k; infer_instance
-      haveI : Etale (t.app j₀) := (hts j₀).1.1
+      have : ∀ {i j : K} (a : i ⟶ j), IsAffineHom (E.map a) := fun {i j} a ↦ by
+        have := hAffE i; have := hAffE j; infer_instance
+      have : ∀ k : K, CompactSpace (E.obj k) := fun k ↦ by
+        have := hAffE k; infer_instance
+      have : ∀ k : K, QuasiSeparatedSpace (E.obj k) := fun k ↦ by
+        have := hAffE k; infer_instance
+      have : Etale (t.app j₀) := (hts j₀).1.1
       have hcomm : (Cone.mk X r).π ≫ u =
           (Functor.const K).map ((f ≫ s.app j₀) ≫ t.app j₀) := by
         ext k
@@ -439,7 +439,7 @@ instance : proAffineEtale.HasOfPostcompProperty proAffineEtale where
         rw [← Category.assoc, show r.app l.left ≫ E.map l.hom = r.app k₀ from by
           simpa using (r.naturality l.hom).symm]
         exact hq1
-    haveI : IsAffine (((Functor.const J).obj Y).obj j₀) := hY
+    have : IsAffine (((Functor.const J).obj Y).obj j₀) := hY
     rw [proAffineEtale_iff_appTop] at hπ hfπ ⊢
     rw [Scheme.Hom.comp_appTop, CommRingCat.hom_comp] at hfπ
     exact RingHom.IndEtale.of_comp hπ hfπ
@@ -457,15 +457,15 @@ requires `P.IsStableUnderBaseChange` and `P.op ≤ isFinitelyPresentable Scheme�
 which are not available for `Etale ⊓ ofObjectProperty (IsAffine ·) ⊤`. -/
 instance : proAffineEtale.IsStableUnderComposition where
   comp_mem {X Y Z} f g hf hg := by
-    haveI hX : IsAffine X := hf.isAffine
-    haveI hY : IsAffine Y := hg.isAffine
+    have hX : IsAffine X := hf.isAffine
+    have hY : IsAffine Y := hg.isAffine
     obtain ⟨J, _, _, D, t, s, hs, hts⟩ := hg
     obtain ⟨j₀⟩ : Nonempty J := IsCofiltered.nonempty
-    haveI : IsAffine (D.obj j₀) := ofObjectProperty_top_right_iff.mp (hts j₀).1.2
+    have : IsAffine (D.obj j₀) := ofObjectProperty_top_right_iff.mp (hts j₀).1.2
     have hπ : proAffineEtale (s.app j₀) :=
       proAffineEtale.app_mem hs (fun j ↦ (hts j).1) j₀
     have hfπ : proAffineEtale (f ≫ s.app j₀) := by
-      haveI : IsAffine (((Functor.const J).obj Y).obj j₀) := hY
+      have : IsAffine (((Functor.const J).obj Y).obj j₀) := hY
       rw [proAffineEtale_iff_appTop] at hπ hf ⊢
       rw [Scheme.Hom.comp_appTop, CommRingCat.hom_comp]
       exact RingHom.IndEtale.comp hf hπ

@@ -123,7 +123,7 @@ lemma bijective_of_bijective [IsWLocalRing R] [IsWLocalRing S] {f : R →+* S} (
       exact hcomap_inj <| by rw [hcomm, hcomm, hq₁'_val, hq₂'_val, heq]
     rw [← hq₁'_val, hφ_inj hφ_eq, hq₂'_val]
   -- Surjectivity: via going-down, it suffices to hit every closed point of `Spec R`.
-  · letI : Algebra R S := f.toAlgebra
+  · let : Algebra R S := f.toAlgebra
     have : Module.Flat R S :=
       RingHom.flat_of_flat_localRingHom fun P _ ↦ .of_bijective (hs.localRingHom P)
     apply Algebra.HasGoingDown.specComap_surjective_of_closedPoints_subset_preimage

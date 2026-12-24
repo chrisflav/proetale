@@ -3,6 +3,7 @@ Copyright (c) 2026 Christian Merten. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Christian Merten
 -/
+import Mathlib.CategoryTheory.Abelian.Exact
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 
 /-!
@@ -90,7 +91,7 @@ theorem eq_zero_of_resolution {Z G : C} (m : ℕ)
         { τ₁ := 𝟙 _, τ₂ := 𝟙 _, τ₃ := kernel.ι ε }).mpr (hexs 0)
     -- The restriction of `η` to `T 1` vanishes by the `Ext`-vanishing assumption, so the
     -- induction hypothesis applied to the truncated resolution shows `η = 0`.
-    haveI : Subsingleton (Ext (T (0 + 1)) G (m + 1)) :=
+    have : Subsingleton (Ext (T (0 + 1)) G (m + 1)) :=
       hT (0 + 1) (m + 1) (by omega) (by omega)
     have hη0 : η = 0 :=
       IH (fun n ↦ T (n + 1)) (fun n ↦ d (n + 1)) (kernel.lift ε (d 0) hdε)

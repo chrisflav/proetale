@@ -49,7 +49,7 @@ instance : IsLocalization (Generalization.submonoid f I) (Generalization f I) :=
 noncomputable
 def toLocQuotient (f : A) (I : Ideal A) :
     Generalization f I →ₐ[A] Localization.Away (Ideal.Quotient.mk I f) :=
-  IsLocalization.liftAlgHom (f := Algebra.ofId _ _) (M := submonoid f I) fun y ↦ y.2
+  IsLocalization.liftAlgHom (f := Algebra.ofId _ _) (M := submonoid f I) fun y ↦ y.property
 
 /--
 The kernel of the canonical map from the generalization at `(f, I)` to `(A ⧸ I)_f`.
@@ -58,7 +58,7 @@ maps homeomorphically to `D(f) ∩ V(I)`.
 -/
 noncomputable
 def ideal (f : A) (I : Ideal A) : Ideal (Generalization f I) :=
-  RingHom.ker (toLocQuotient f I)
+  RingHom.ker (toLocQuotient f I).toRingHom
 
 instance indZariski : Algebra.IndZariski A (Generalization f I) := by
   dsimp [Generalization]
@@ -129,7 +129,7 @@ lemma range_algebraMap_generalization (f : A) (I : Ideal A) :
     generalizationHull (locClosedSubset f I) := by
   rw [PrimeSpectrum.localization_comap_range (Generalization f I) (submonoid f I)]
   ext p
-  simp only [Set.mem_setOf_eq, mem_generalizationHull_iff]
+  simp only [Set.mem_ofPred_eq, mem_generalizationHull_iff]
   refine ⟨fun hdisj ↦ ?_, ?_⟩
   · have hf_not_rad : f ∉ Ideal.radical (p.asIdeal ⊔ I) := by
       rw [Ideal.mem_radical_iff]
@@ -174,7 +174,7 @@ private lemma exists_mem_zeroLocus_ideal_specComap_eq {f : A} {I : Ideal A}
       q.asIdeal q.isPrime hq_disj⟩, ?_, ?_⟩
   · rw [PrimeSpectrum.mem_zeroLocus]
     intro z hz
-    simp only [ideal, SetLike.mem_coe, RingHom.mem_ker] at hz
+    simp only [ideal, SetLike.mem_coe, RingHom.mem_ker, AlgHom.coe_toRingHom] at hz
     obtain ⟨a, s, hzas⟩ := IsLocalization.exists_mk'_eq (submonoid f I) z
     rw [← hzas] at hz ⊢
     have hz' : algebraMap A (Localization.Away (Ideal.Quotient.mk I f)) a = 0 := by
@@ -218,7 +218,7 @@ lemma bijOn_algebraMap_generalization_specComap_zeroLocus_ideal (f : A) (I : Ide
     rw [PrimeSpectrum.mem_zeroLocus]
     intro a ha
     refine hy ?_
-    simp only [ideal, SetLike.mem_coe, RingHom.mem_ker]
+    simp only [ideal, SetLike.mem_coe, RingHom.mem_ker, AlgHom.coe_toRingHom]
     rw [(toLocQuotient f I).commutes, IsScalarTower.algebraMap_apply A (A ⧸ I)]
     simp [Ideal.Quotient.eq_zero_iff_mem.mpr ha]
   · exact (PrimeSpectrum.localization_comap_isEmbedding (Generalization f I)
@@ -236,7 +236,7 @@ lemma exists_specializes_zeroLocus_ideal {f : A} (I : Ideal A)
   obtain ⟨y, hy_mem, hy_eq⟩ := exists_mem_zeroLocus_ideal_specComap_eq hq_loc
   refine ⟨y, hy_mem, ?_⟩
   rw [← (PrimeSpectrum.localization_comap_isEmbedding (Generalization f I)
-    (submonoid f I)).specializes_iff, hy_eq]
+    (submonoid f I)).isInducing.specializes_iff, hy_eq]
   exact hpq
 
 /-- An element of the form `algebraMap A _ a` in `Generalization f I` is killed by
@@ -257,7 +257,7 @@ lemma map_ideal_le {f f' : A} {I I' : Ideal A}
     (ideal f I).map (map h_sub).toRingHom ≤ ideal f' I' := by
   rw [Ideal.map_le_iff_le_comap]
   intro z hz
-  simp only [Ideal.mem_comap, ideal, RingHom.mem_ker] at hz ⊢
+  simp only [Ideal.mem_comap, ideal, RingHom.mem_ker, AlgHom.coe_toRingHom] at hz ⊢
   obtain ⟨a, s, rfl⟩ := IsLocalization.exists_mk'_eq (submonoid f I) z
   have h_alg_zero : toLocQuotient f I (algebraMap A _ a) = 0 := by
     have := congr_arg (toLocQuotient f I) (IsLocalization.mk'_spec _ a s)
@@ -274,7 +274,7 @@ lemma map_ideal_le {f f' : A} {I I' : Ideal A}
   have hmk' := congr_arg (toLocQuotient f' I' ∘ map h_sub)
     (IsLocalization.mk'_spec (Generalization f I) a s)
   simp only [Function.comp_apply, map_mul, AlgHom.commutes, h_alg_zero'] at hmk'
-  exact (submonoid_le h_sub s.2).mul_left_eq_zero.mp hmk'
+  exact (submonoid_le h_sub s.property).mul_left_eq_zero.mp hmk'
 
 end Generalization
 
@@ -375,7 +375,7 @@ lemma Stratification.Index.function_restrict_dvd_function {E F : Finset A}
     (i : Stratification.Index F) (h : E ⊆ F) :
     (i.restrict h).function ∣ i.function := by
   classical
-  simpa only [function, restrict_left] using
+  simpa only [function, restrict_left, id_eq] using
     Finset.prod_dvd_prod_of_subset _ _ id Finset.inter_subset_right
 
 lemma Stratification.Index.ideal_restrict_le {E F : Finset A}
@@ -557,13 +557,14 @@ lemma ProdStrata.locClosedSubset_subset_restrict {E F : Finset A} (h : E ⊆ F)
     (i : Stratification.Index F) :
     Generalization.locClosedSubset i.function i.ideal ⊆
       Generalization.locClosedSubset (i.restrict h).function (i.restrict h).ideal := by
+  classical
   rw [locClosedSubset_function_ideal, locClosedSubset_function_ideal]
-  exact stratum_anti (by simp) (by simp)
+  exact stratum_anti Finset.inter_subset_right Finset.inter_subset_right
 
 /-- If `E ⊆ F`, this is the canonical map `A_E → A_F`. -/
 noncomputable def ProdStrata.map {E F : Finset A} (h : E ⊆ F) :
     ProdStrata E →ₐ[A] ProdStrata F :=
-  Pi.algHom _ _ fun i ↦
+  AlgHom.pi fun i ↦
     AlgHom.comp (Generalization.map (locClosedSubset_subset_restrict h i))
       (Pi.evalAlgHom _ _ (i.restrict h))
 
@@ -578,7 +579,7 @@ lemma ProdStrata.map_ideal_le {E F : Finset A} (h : E ⊆ F) :
   rw [Ideal.map_le_iff_le_comap]
   intro x hx
   refine (Ideal.mem_pi _ _).mpr fun i ↦ ?_
-  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_apply]
+  simp only [AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass, map_apply]
   exact Generalization.map_ideal_le _ (i.ideal_restrict_le h) (i.function_restrict_dvd_function h)
     (Ideal.mem_map_of_mem _ ((Ideal.mem_pi _ _).mp hx _))
 
@@ -688,7 +689,7 @@ lemma ιRingHom_map_apply {E G : Finset A} (h : E ⊆ G) (c : ProdStrata E) :
   have key : ((diag A).map (homOfLE h) ≫ colimit.ι (diag A) G).hom c =
       (colimit.ι (diag A) E).hom c :=
     congrArg (fun f ↦ f.hom c) hw
-  simpa [diag] using key
+  exact key
 
 noncomputable def ideal : Ideal (WLocalization A) :=
   ⨆ E : Finset A, Ideal.map (ιRingHom A E) (ProdStrata.ideal E)
@@ -1096,7 +1097,7 @@ lemma bijOn_specComap_zeroLocus_map (I : Ideal A)
     have hm : m.asIdeal.IsMaximal := by
       simpa [isClosed_singleton_iff_isMaximal] using hI (Ideal.le_comap_of_map_le hq)
     have : q.asIdeal.LiesOver m.asIdeal := ⟨PrimeSpectrum.ext_iff.mp hm_def⟩
-    letI := Localization.AtPrime.algebraOfLiesOver m.asIdeal q.asIdeal
+    let := Localization.AtPrime.algebraOfLiesOver m.asIdeal q.asIdeal
     have : Algebra.IsSeparable m.asIdeal.ResidueField q.asIdeal.ResidueField :=
       Algebra.IndEtale.isSeparable_residueField (R := A) (S := WLocalization A) m.asIdeal
         q.asIdeal

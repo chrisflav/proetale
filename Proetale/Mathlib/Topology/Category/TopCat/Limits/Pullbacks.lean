@@ -19,12 +19,12 @@ theorem TopCat.isClosedEmbedding_pullback_to_prod {X Y Z : TopCat.{u}} [T2Space 
     Topology.IsClosedEmbedding ⇑(prod.lift (pullback.fst f g) (pullback.snd f g)) := by
   refine ⟨isEmbedding_pullback_to_prod f g, ?_⟩
   suffices s1 : Set.range (prod.lift (pullback.fst f g) (pullback.snd f g)) =
-      (homeoOfIso (prodIsoProd X Y)) ⁻¹' (Prod.map f.hom g.hom ⁻¹' Set.range fun x ↦ (x, x)) by
+      (homeoOfIso (prodIsoProd X Y)) ⁻¹' (Prod.map f.hom g.hom ⁻¹' Set.diagonal Z) by
     rw [s1, (TopCat.homeoOfIso (TopCat.prodIsoProd X Y)).isClosed_preimage]
     exact .preimage (.prodMap (map_continuous f.hom) (map_continuous g.hom))
-      (t2Space_iff_diagonal_closed.mp ‹T2Space Z›)
+      (t2_iff_isClosed_diagonal.mp ‹T2Space Z›)
   ext x
-  simp only [Set.mem_range, Set.range_diag, Set.mem_preimage, Set.mem_diagonal_iff, Prod.map_fst,
+  simp only [Set.mem_range, Set.mem_preimage, Set.mem_diagonal_iff, Prod.map_fst,
     Prod.map_snd]
   constructor
   · rintro ⟨a, rfl⟩

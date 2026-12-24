@@ -3,6 +3,10 @@ Copyright (c) 2026 Christian Merten. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Christian Merten
 -/
+import Mathlib.RingTheory.Etale.StandardEtale
+import Mathlib.RingTheory.QuasiFinite.Basic
+import Mathlib.RingTheory.Spectrum.Prime.Chevalley
+import Mathlib.RingTheory.Unramified.LocalStructure
 import Proetale.Mathlib.RingTheory.Henselian
 import Proetale.Mathlib.RingTheory.Etale.Prod
 import Proetale.Algebra.ProEtaleContraction
@@ -77,9 +81,9 @@ theorem Algebra.Etale.exists_algHom_localization_atPrime_comap_eq
     ∃ ρ : C →ₐ[A] Localization.AtPrime m,
       (maximalIdeal (Localization.AtPrime m)).comap ρ.toRingHom = q := by
   classical
-  haveI : q.LiesOver m := ⟨hq.symm⟩
+  have : q.LiesOver m := ⟨hq.symm⟩
   -- Step 1: choose `g` isolating `q` among the (finitely many) primes over `m`.
-  obtain ⟨g, hgq, hg⟩ := Ideal.exists_not_mem_forall_mem_of_ne_of_liesOver m q
+  obtain ⟨g, hgq, hg⟩ := Ideal.exists_notMem_forall_mem_of_ne_of_liesOver m q
   set Cg := Localization.Away g with hCgdef
   have hdisj : Disjoint (Submonoid.powers g : Set C) (q : Set C) := by
     rw [Set.disjoint_left]
@@ -111,8 +115,8 @@ theorem Algebra.Etale.exists_algHom_localization_atPrime_comap_eq
     conv_lhs => rw [← IsLocalization.map_under (Submonoid.powers g) Cg Q]
     rw [show Q.under C = q from hpq]
   -- Étale instances for `Cg`.
-  haveI : Algebra.Etale C Cg := Algebra.Etale.of_isLocalizationAway g
-  haveI : Algebra.Etale A Cg := Algebra.Etale.comp A C Cg
+  have : Algebra.Etale C Cg := Algebra.Etale.of_isLocalizationAway g
+  have : Algebra.Etale A Cg := Algebra.Etale.comp A C Cg
   -- Step 2: the image `U` of `Spec Cg → Spec A` is open and contains `m`.
   set U : Set (PrimeSpectrum A) := Set.range (PrimeSpectrum.comap (algebraMap A Cg)) with hUdef
   have hU_open : IsOpen U :=
@@ -129,7 +133,7 @@ theorem Algebra.Etale.exists_algHom_localization_atPrime_comap_eq
     have : ¬m ≤ p.asIdeal := by
       intro hle
       exact hpm (((Ideal.IsMaximal.eq_of_le ‹_› p.isPrime.ne_top hle)).symm)
-    obtain ⟨a, ham, hap⟩ := SetLike.not_le_iff_exists.mp this
+    obtain ⟨a, ham, hap⟩ := not_le_iff_exists_mem_notMem.mp this
     refine Set.mem_iUnion.mpr ⟨⟨a, ham⟩, ?_⟩
     simpa [PrimeSpectrum.basicOpen] using hap
   obtain ⟨t, ht⟩ := (hU_open.isClosed_compl.isCompact).elim_finite_subcover
@@ -137,7 +141,7 @@ theorem Algebra.Etale.exists_algHom_localization_atPrime_comap_eq
     (fun a ↦ (PrimeSpectrum.basicOpen _).isOpen) hZ_sub
   -- Step 3: the étale `A`-algebra `C' = Cg × ∏ A_a` with surjective spectrum map.
   set D : Type u := Π a : t, Localization.Away ((a : m) : A) with hDdef
-  haveI : ∀ a : t, Algebra.Etale A (Localization.Away ((a : m) : A)) :=
+  have : ∀ a : t, Algebra.Etale A (Localization.Away ((a : m) : A)) :=
     fun a ↦ Algebra.Etale.of_isLocalizationAway ((a : m) : A)
   set C' : Type u := Cg × D with hC'def
   have hfst_alg : algebraMap A Cg = (RingHom.fst Cg D).comp (algebraMap A C') :=
@@ -179,7 +183,7 @@ theorem Algebra.Etale.exists_algHom_localization_atPrime_comap_eq
     have : σ (e a) = ((a : m) : A) * σ (0, Pi.single a ↑hu.unit⁻¹) := by
       rw [← hmul, map_mul, hσa]
     rw [this]
-    exact m.mul_mem_right _ (a : m).2
+    exact m.mul_mem_right _ (a : m).property
   have h10 : ((1, 0) : C') ∉ Ideal.comap σ m := by
     intro h
     rw [Ideal.mem_comap] at h
@@ -197,7 +201,7 @@ theorem Algebra.Etale.exists_algHom_localization_atPrime_comap_eq
       exact Ideal.add_mem m h (Ideal.sum_mem m fun a _ ↦ he_mem a)
     exact (Ideal.IsMaximal.ne_top ‹_›) ((Ideal.eq_top_iff_one m).mpr this)
   set P : Ideal C' := Ideal.comap σ m with hPdef
-  haveI hP_prime : P.IsPrime := Ideal.IsPrime.comap σ
+  have hP_prime : P.IsPrime := Ideal.IsPrime.comap σ
   have hP_over : P.comap (algebraMap A C') = m := by
     rw [hPdef, Ideal.comap_comap, hσ, Ideal.comap_id]
   -- the kernel of the first projection is contained in `P`
@@ -211,7 +215,7 @@ theorem Algebra.Etale.exists_algHom_localization_atPrime_comap_eq
     have : x * ((1, 0) : C') ∈ P := hmul ▸ P.zero_mem
     exact (hP_prime.mem_or_mem this).resolve_right h10
   have hfst_surj : Function.Surjective (RingHom.fst Cg D) := Prod.fst_surjective
-  haveI hpg_prime : (P.map (RingHom.fst Cg D)).IsPrime :=
+  have hpg_prime : (P.map (RingHom.fst Cg D)).IsPrime :=
     Ideal.map_isPrime_of_surjective hfst_surj hker_fst
   have hP_eq : (P.map (RingHom.fst Cg D)).comap (RingHom.fst Cg D) = P := by
     rw [Ideal.comap_map_of_surjective _ hfst_surj]
@@ -241,7 +245,7 @@ theorem Algebra.Etale.exists_algHom_localization_atPrime_comap_eq
   have hψ_comp : ψ.comp (RingHom.fst Cg D) = algebraMap C' L :=
     RingHom.liftOfRightInverse_comp _ _ _ _
   set σL : L →+* Localization.AtPrime m := Localization.localRingHom P m σ rfl with hσLdef
-  haveI : IsLocalHom σL := Localization.isLocalHom_localRingHom P m σ rfl
+  have : IsLocalHom σL := Localization.isLocalHom_localRingHom P m σ rfl
   have hσL : (maximalIdeal (Localization.AtPrime m)).comap σL = maximalIdeal L := by
     ext x
     rw [Ideal.mem_comap, mem_maximalIdeal, mem_maximalIdeal, mem_nonunits_iff,
@@ -316,7 +320,7 @@ theorem IsSepClosed.residueField_localization_atPrime_of_forall_retraction :
       Ideal.algebraMap_residueField_surjective m _
   obtain ⟨F, hF_map, -, hF_monic⟩ := Polynomial.lifts_and_degree_eq_and_monic hlift hpm
   set Q : StandardEtalePair A := hF_monic.standardEtalePair with hQdef
-  haveI : Fact (Irreducible p) := ⟨hpirr⟩
+  have : Fact (Irreducible p) := ⟨hpirr⟩
   -- the root of `p` is an `AdjoinRoot p`-point of the standard étale algebra
   have haevalp : Polynomial.aeval (AdjoinRoot.root p) p = 0 := by
     rw [Polynomial.aeval_def, AdjoinRoot.algebraMap_eq]
@@ -331,7 +335,7 @@ theorem IsSepClosed.residueField_localization_atPrime_of_forall_retraction :
     rw [map_add, map_mul, map_mul, map_one, haevalp, mul_zero, zero_add] at h1
     exact IsUnit.of_mul_eq_one _ ((mul_comm _ _).trans h1)
   set φK : Q.Ring →ₐ[A] AdjoinRoot p := Q.lift (AdjoinRoot.root p) ⟨hroot0, hroot1⟩ with hφKdef
-  haveI : (RingHom.ker φK.toRingHom).IsPrime := RingHom.ker_isPrime _
+  have : (RingHom.ker φK.toRingHom).IsPrime := RingHom.ker_isPrime _
   have hover : (RingHom.ker φK.toRingHom).comap (algebraMap A Q.Ring) = m := by
     ext x
     rw [Ideal.mem_comap, RingHom.mem_ker]
@@ -407,7 +411,7 @@ theorem HenselianLocalRing.localization_atPrime_of_forall_retraction :
     rw [hx₀def, Polynomial.aeval_algebraMap_apply, hGd]
     exact hu2.map _
   set φ : Q.Ring →ₐ[A] m.ResidueField := Q.lift x₀ ⟨hx1, hx2⟩ with hφdef
-  haveI : (RingHom.ker φ.toRingHom).IsPrime := RingHom.ker_isPrime _
+  have : (RingHom.ker φ.toRingHom).IsPrime := RingHom.ker_isPrime _
   have hover : (RingHom.ker φ.toRingHom).comap (algebraMap A Q.Ring) = m := by
     ext x
     rw [Ideal.mem_comap, RingHom.mem_ker]

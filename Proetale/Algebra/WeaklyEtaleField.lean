@@ -62,12 +62,10 @@ private lemma exists_eq_mul_self_mul_tensor_of_intermediateField {L : Type*} [Fi
       map_smul, smul_eq_mul]
   have hr : ∀ (c : E ⊗[k] E) (z : L ⊗[k] L), r (ι c * z) = c * r z := by
     intro c z
-    induction c using TensorProduct.induction_on with
-    | zero => simp
+    induction c using TensorProduct.inductionOn with
     | add c c' hc hc' => simp only [map_add, add_mul, hc, hc']
     | tmul c₁ c₂ =>
-      induction z using TensorProduct.induction_on with
-      | zero => simp
+      induction z using TensorProduct.inductionOn with
       | add z z' hz hz' => simp only [map_add, mul_add, hz, hz']
       | tmul z₁ z₂ =>
         simp only [ι, r, Algebra.TensorProduct.map_tmul, IntermediateField.coe_val,
@@ -116,7 +114,7 @@ private lemma ker_algebraMap_localization_eq_of_isField {R : Type u} [CommRing R
   refine le_antisymm (fun x hx ↦ ?_) (fun x hx ↦ ?_)
   · obtain ⟨s, hs⟩ := (IsLocalization.map_eq_zero_iff p.primeCompl _ x).mp hx
     have hmem : ↑s * x ∈ p := by rw [hs]; exact p.zero_mem
-    exact (‹p.IsPrime›.mem_or_mem hmem).resolve_left s.2
+    exact (‹p.IsPrime›.mem_or_mem hmem).resolve_left s.property
   · have h0 : Ideal.map (algebraMap R (Localization.AtPrime p)) p = ⊥ := by
       rw [Localization.AtPrime.map_eq_maximalIdeal]
       exact IsLocalRing.isField_iff_maximalIdeal_eq.mp hf
@@ -130,17 +128,17 @@ separable algebraic over `k`. -/
 private lemma isMaximal_isSeparable_of_mem_minimalPrimes [WeaklyEtale k R]
     (A : Subalgebra k R) {q : Ideal A} (hq : q ∈ minimalPrimes A) :
     q.IsMaximal ∧ Algebra.IsSeparable k (A ⧸ q) ∧ Algebra.IsIntegral k (A ⧸ q) := by
-  haveI : Ring.AbsolutelyFlat R := .of_flat_lmul' k R (flat_lmul' k R)
+  have : Ring.AbsolutelyFlat R := .of_flat_lmul' k R (flat_lmul' k R)
   obtain ⟨p, hp, hcomap⟩ := Ideal.exists_comap_eq_of_mem_minimalPrimes_of_injective
     (f := algebraMap A R) Subtype.val_injective q hq
-  haveI := hp
+  have := hp
   have hfield : IsField (Localization.AtPrime p) :=
     Ring.AbsolutelyFlat.isField_of_isLocalization_prime R p _
-  letI : Field (Localization.AtPrime p) := hfield.toField
-  haveI : WeaklyEtale R (Localization.AtPrime p) := .of_isLocalization R p.primeCompl _
-  haveI : WeaklyEtale k (Localization.AtPrime p) := .trans k R (Localization.AtPrime p)
-  haveI : Algebra.IsSeparable k (Localization.AtPrime p) := isAlgebraic
-  haveI : Algebra.IsAlgebraic k (Localization.AtPrime p) :=
+  let : Field (Localization.AtPrime p) := hfield.toField
+  have : WeaklyEtale R (Localization.AtPrime p) := .of_isLocalization R p.primeCompl _
+  have : WeaklyEtale k (Localization.AtPrime p) := .trans k R (Localization.AtPrime p)
+  have : Algebra.IsSeparable k (Localization.AtPrime p) := isAlgebraic
+  have : Algebra.IsAlgebraic k (Localization.AtPrime p) :=
     ⟨fun x ↦ (Algebra.IsSeparable.isSeparable k x).isIntegral.isAlgebraic⟩
   -- The induced embedding `A ⧸ q → R_p`.
   let f : A →ₐ[k] Localization.AtPrime p :=
@@ -170,18 +168,18 @@ private lemma isMaximal_isSeparable_of_mem_minimalPrimes [WeaklyEtale k R]
 
 /-- Any finitely-generated subalgebra of a weakly étale algebra is étale. -/
 lemma etale_of_fg [WeaklyEtale k R] (A : Subalgebra k R) (hA : A.FG) : Etale k A := by
-  haveI : Ring.AbsolutelyFlat R := .of_flat_lmul' k R (flat_lmul' k R)
-  haveI : Algebra.FiniteType k A := hA.finiteType
-  haveI : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing k A
-  haveI : IsReduced A := isReduced_of_injective A.val Subtype.val_injective
+  have : Ring.AbsolutelyFlat R := .of_flat_lmul' k R (flat_lmul' k R)
+  have : Algebra.FiniteType k A := hA.finiteType
+  have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing k A
+  have : IsReduced A := isReduced_of_injective A.val Subtype.val_injective
   -- Every prime of `A` contains a minimal prime, which is maximal by the key lemma.
   have hmax : ∀ q : Ideal A, q.IsPrime → q.IsMaximal := fun q hq ↦ by
-    haveI := hq
+    have := hq
     obtain ⟨q₀, hq₀, hle⟩ := Ideal.exists_minimalPrimes_le (I := (⊥ : Ideal A)) (J := q) bot_le
     have h := (isMaximal_isSeparable_of_mem_minimalPrimes A hq₀).1
     exact h.eq_of_le hq.ne_top hle ▸ h
-  haveI : Ring.KrullDimLE 0 A := Ring.krullDimLE_zero_iff.mpr hmax
-  haveI : IsArtinianRing A := IsNoetherianRing.isArtinianRing_of_krullDimLE_zero
+  have : Ring.KrullDimLE 0 A := Ring.krullDimLE_zero_iff.mpr hmax
+  have : IsArtinianRing A := IsNoetherianRing.isArtinianRing_of_krullDimLE_zero
   have hmin : ∀ I : MaximalSpectrum A, I.asIdeal ∈ minimalPrimes A := fun I ↦ by
     obtain ⟨q₀, hq₀, hle⟩ := Ideal.exists_minimalPrimes_le (I := (⊥ : Ideal A))
       (J := I.asIdeal) bot_le
@@ -192,8 +190,8 @@ lemma etale_of_fg [WeaklyEtale k R] (A : Subalgebra k R) (hA : A.FG) : Etale k A
   refine ⟨MaximalSpectrum A, inferInstance, fun I ↦ A ⧸ I.asIdeal,
     fun I ↦ Ideal.Quotient.field I.asIdeal, fun I ↦ inferInstance,
     (IsArtinianRing.equivPi A).restrictScalars k, fun I ↦ ⟨?_, ?_⟩⟩
-  · haveI := (isMaximal_isSeparable_of_mem_minimalPrimes A (hmin I)).2.2
-    haveI : Algebra.FiniteType k (A ⧸ I.asIdeal) :=
+  · have := (isMaximal_isSeparable_of_mem_minimalPrimes A (hmin I)).2.2
+    have : Algebra.FiniteType k (A ⧸ I.asIdeal) :=
       .of_surjective (Ideal.Quotient.mkₐ k I.asIdeal) (Ideal.Quotient.mkₐ_surjective k _)
     exact Algebra.IsIntegral.finite
   · exact (isMaximal_isSeparable_of_mem_minimalPrimes A (hmin I)).2.1

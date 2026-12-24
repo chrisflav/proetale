@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Christian Merten
 -/
 import Mathlib
-import Proetale.Mathlib.CategoryTheory.NatIso
 
 /-!
 # Local properties of sheafs
@@ -67,7 +66,7 @@ lemma _root_.CategoryTheory.Functor.IsCoverDense.of_coversTop {C D : Type*} [Cat
   constructor
   intro U
   let S := hX.cover U
-  refine J.transitive S.2 _ ?_
+  refine J.transitive S.property _ ?_
   rintro Y f ⟨i, ⟨g⟩⟩
   refine J.superset_covering (CategoryTheory.Sieve.le_pullback_coverByImage _ _) ?_
   have := (H i).is_cover (Over.mk g)
@@ -101,16 +100,18 @@ lemma _root_.CategoryTheory.Functor.IsCoverDense.comp_iff_of_isCoverDense {C D E
     [Category* C] [Category* D] [Category* E] {F : C ⥤ D} {G : D ⥤ E} {J : GrothendieckTopology E}
     [G.IsCoverDense J] [G.Full] [G.Faithful] :
     (F ⋙ G).IsCoverDense J ↔ F.IsCoverDense (G.inducedTopology J) := by
-  refine ⟨fun ⟨h⟩ => ⟨fun U => J.superset_covering ?_ (h (G.obj U))⟩,
-    fun ⟨h⟩ => ⟨fun U => ?_⟩⟩
+  refine ⟨fun ⟨h⟩ => ⟨fun U => ?_⟩, fun ⟨h⟩ => ⟨fun U => ?_⟩⟩
   · -- forward direction
+    rw [Functor.mem_inducedTopology_iff_of_isCoverDense]
+    refine J.superset_covering ?_ (h (G.obj U))
     rintro Y f ⟨⟨Z, lift, map, rfl⟩⟩
     refine ⟨F.obj Z, G.preimage map, lift, ⟨⟨Z, 𝟙 _, G.preimage map, ?_⟩⟩, by simp⟩
     simp
   · -- reverse direction: F cover-dense in induced ⟹ F⋙G cover-dense in J
     apply J.transitive (G.is_cover_of_isCoverDense J U)
     rintro Y _ ⟨⟨X, lift_b, map_b, rfl⟩⟩
-    refine J.superset_covering ?_ (J.pullback_stable lift_b (h X))
+    have hX := (Functor.mem_inducedTopology_iff_of_isCoverDense G J _).mp (h X)
+    refine J.superset_covering ?_ (J.pullback_stable lift_b hX)
     rintro V c ⟨T, k, h_c, ⟨⟨W, lift_a, map_a, hfac⟩⟩, hac⟩
     refine ⟨⟨W, h_c ≫ G.map lift_a, G.map map_a ≫ map_b, ?_⟩⟩
     rw [reassoc_of% hac, ← hfac, G.map_comp]

@@ -13,13 +13,12 @@ import Mathlib.CategoryTheory.MorphismProperty.Ind
 import Mathlib.RingTheory.Flat.CategoryTheory
 import Mathlib.RingTheory.RingHom.FaithfullyFlat
 
-import Proetale.Mathlib.RingTheory.RingHom.Flat
+import Mathlib.RingTheory.RingHom.Flat
 import Proetale.Mathlib.Algebra.Category.CommAlgCat.Limits
 import Proetale.Mathlib.Algebra.Homology.ShortComplex.Exact
 import Proetale.Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import Proetale.Algebra.Ind
 import Proetale.Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
-import Proetale.Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 
 /-!
 # Ind-(faithfully flat) is faithfully flat
@@ -116,7 +115,7 @@ lemma faithfullyFlat_of_colimitPresentation {S : CommAlgCat.{u} R}
     rw [← flat_iff, flat, ObjectProperty.inverseImage, ← ModuleCat.ind_flat R,
       ← ObjectProperty.prop_inverseImage_iff (ModuleCat.flat.{u} R).ind]
     refine ObjectProperty.ind_inverseImage_le _ _ _ ⟨J, ‹_›, ‹_›, pres, fun j ↦ ?_⟩
-    exact (h j).1
+    exact (h j).toFlat
   refine Module.FaithfullyFlat.of_nontrivial_tensor_quotient fun m hm ↦ ?_
   let qpres : ColimitPresentation J (CommAlgCat.of R <| (R ⧸ m) ⊗[R] S) :=
     pres.map <| MonoidalCategory.tensorLeft (CommAlgCat.of R (R ⧸ m))

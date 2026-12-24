@@ -1,6 +1,6 @@
 import Proetale.Pro.Basic
-import Proetale.Mathlib.CategoryTheory.Limits.Preserves.Shapes.Multiequalizer
-import Proetale.Mathlib.CategoryTheory.Sites.PrecoverageGenerating
+import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Multiequalizer
+import Mathlib.CategoryTheory.Sites.Precoverage.Generates
 import Mathlib.CategoryTheory.Sites.Hypercover.SheafOfTypes
 import Mathlib.CategoryTheory.Sites.Hypercover.Saturate
 import Mathlib.CategoryTheory.Sites.Finite
@@ -146,7 +146,9 @@ def Limits.RelativeLimitPresentation.restrict
     (.self _)
     (.self _)
     { natTrans.app j := pres.diag.map j.hom
-      natTrans.naturality := by simp [← Functor.map_comp] }
+      natTrans.naturality := fun _ _ g ↦
+        (pres.diag.map_comp g.left _).symm.trans
+          ((congrArg pres.diag.map (Over.w g)).trans (Category.comp_id _).symm) }
     (.self f)
     (by
       apply ((RelativeLimitPresentation.self (F := F) (J := Over j) _)).isLimit.hom_ext
@@ -166,8 +168,10 @@ def Limits.RelativeLimitPresentation.restrictHom
     (V : D) (fst : V ⟶ F.obj U) (snd : V ⟶ X)
     (hg : IsPullback fst snd (F.map f) (pres.π.app j)) :
     (pres.restrict _ _ _ _ hg).Hom (pres.precomp (Over.forget _)) where
-  natTrans.app j := pullback.fst _ _
+  natTrans.app _ := pullback.fst _ _
+  natTrans.naturality _ _ _ := pullback.lift_fst _ _ _
 
+set_option backward.isDefEq.respectTransparency false in
 @[simp]
 lemma Limits.RelativeLimitPresentation.restrictHom_map
     {C D : Type*} [Category* C] [HasPullbacks C] [Category* D] {F : C ⥤ D} {J : Type*} [Category* J]
@@ -178,13 +182,12 @@ lemma Limits.RelativeLimitPresentation.restrictHom_map
     (V : D) (fst : V ⟶ F.obj U) (snd : V ⟶ X)
     (hg : IsPullback fst snd (F.map f) (pres.π.app j)) :
     (pres.restrictHom _ _ _ _ hg).map = snd := by
-  refine (pres.precomp (Over.forget j)).isLimit.hom_ext ?_
-  intro i
-  simp only [RelativeLimitPresentation.precomp_diag, Functor.comp_obj, Over.forget_obj,
-    RelativeLimitPresentation.Hom.map_π, Functor.const_obj_obj,
-    RelativeLimitPresentation.restrict_diag_obj, RelativeLimitPresentation.restrict_π_app,
-    RelativeLimitPresentation.restrictHom_natTrans_app]
-  simp
+  have : CategoryTheory.IsConnected (Over j) := IsCofiltered.isConnected _
+  refine (pres.precomp (Over.forget j)).isLimit.hom_ext fun i ↦ ?_
+  rw [RelativeLimitPresentation.Hom.map_π]
+  exact ((IsPullback.map F (.of_hasPullback
+    (pres.diag.map i.hom) ((Hom.self f).natTrans.app i))).lift_fst _ _ _).trans
+      (by simp [RelativeLimitPresentation.precomp])
 
 @[simps]
 noncomputable
@@ -221,7 +224,7 @@ lemma GrothendieckTopology.toGrothendieck_toPrecoverage {C : Type*} [Category* C
   refine J.toPrecoverage.generate_mem_toGrothendieck ?_
   simpa [GrothendieckTopology.mem_toPrecoverage_iff]
 
-def PreZeroHypercover.RelativeLimitPresentation.sieve₁_mem
+theorem PreZeroHypercover.RelativeLimitPresentation.sieve₁_mem
     {I : Type*} [Category* I] {X : D}
     {E : PreZeroHypercover.{w} X} (pres : E.RelativeLimitPresentation F I)
     (h : ∀ j, (pres.preZeroHypercover j).sieve₀ ∈ J (pres.pres.diag.obj j))
@@ -232,7 +235,8 @@ def PreZeroHypercover.RelativeLimitPresentation.sieve₁_mem
     (pres.onePullbacks.preOneHypercover a).sieve₁ p₁ p₂ ∈ J W := by
   let E' : Precoverage.ZeroHypercover J.toPrecoverage _ :=
     ⟨pres.preZeroHypercover a, h _⟩
-  simpa using (E'.toOneHypercover).mem₁ _ _ p₁ p₂ w
+  rw [← GrothendieckTopology.toGrothendieck_toPrecoverage J]
+  exact (E'.toOneHypercover).mem₁ _ _ p₁ p₂ w
 
 def PreZeroHypercover.IsRelativelyPresentable {X : D} (E : PreZeroHypercover.{w} X) : Prop :=
   ∃ (I : Type t) (_ : SmallCategory I) (_ : IsCofiltered I)
@@ -251,7 +255,7 @@ lemma PreZeroHypercover.IsRelativelyPresentable.toPreOneHypercover {X : D} (E : 
 end
 
 def Precoverage.relativelyPresentable : Precoverage D where
-  coverings _ R := PreZeroHypercover.IsRelativelyPresentable.{w} F J R.preZeroHypercover
+  coverings _ := { R | PreZeroHypercover.IsRelativelyPresentable.{w} F J R.preZeroHypercover }
 
 lemma Presieve.finite_uncurry_iff {X : C} (R : Presieve X) :
     R.uncurry.Finite ↔ R.preZeroHypercover.Finite :=

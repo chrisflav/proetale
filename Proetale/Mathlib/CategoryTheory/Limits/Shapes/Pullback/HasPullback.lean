@@ -25,7 +25,7 @@ lemma pushout.inl_map {X Y Z X' Y' Z' : C}
     (f : Z ⟶ X) (g : Z ⟶ Y) [HasPushout f g]
     (f' : Z' ⟶ X') (g' : Z' ⟶ Y') [HasPushout f' g']
     (i₁ : X ⟶ X') (i₂ : Y ⟶ Y') (i₃ : Z ⟶ Z')
-    (e₁ : f ≫ i₁ = i₃ ≫ f') (e₂ : g ≫ i₂ = i₃ ≫ g') :
+    (e₁ : i₃ ≫ f' = f ≫ i₁) (e₂ : i₃ ≫ g' = g ≫ i₂) :
     pushout.inl f g ≫ pushout.map f g f' g' i₁ i₂ i₃ e₁ e₂ = i₁ ≫ pushout.inl f' g' :=
   pushout.inl_desc _ _ _
 
@@ -35,7 +35,7 @@ lemma pushout.inr_map {X Y Z X' Y' Z' : C}
     (f : Z ⟶ X) (g : Z ⟶ Y) [HasPushout f g]
     (f' : Z' ⟶ X') (g' : Z' ⟶ Y') [HasPushout f' g']
     (i₁ : X ⟶ X') (i₂ : Y ⟶ Y') (i₃ : Z ⟶ Z')
-    (e₁ : f ≫ i₁ = i₃ ≫ f') (e₂ : g ≫ i₂ = i₃ ≫ g') :
+    (e₁ : i₃ ≫ f' = f ≫ i₁) (e₂ : i₃ ≫ g' = g ≫ i₂) :
     pushout.inr f g ≫ pushout.map f g f' g' i₁ i₂ i₃ e₁ e₂ = i₂ ≫ pushout.inr f' g' :=
   pushout.inr_desc _ _ _
 

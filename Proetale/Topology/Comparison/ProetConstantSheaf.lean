@@ -162,10 +162,10 @@ private lemma isLocallyInjective_constantToTopologicalPresheaf :
     have h1 := (constantToTopologicalPresheaf_app X M V m₁).symm.trans
       (h.trans (constantToTopologicalPresheaf_app X M V m₂))
     have h2 : m₁ = m₂ :=
-      ULift.ext _ _ (ContinuousMap.congr_fun (congrArg ULift.down h1) v)
+      ULift.ext (ContinuousMap.congr_fun (congrArg ULift.down h1) v)
     rw [h2, Presheaf.equalizerSieve_self_eq_top]
     exact (ProEt.topology X).top_mem _
-  · haveI : IsEmpty V.unop.left := not_nonempty_iff.mp hV
+  · have : IsEmpty V.unop.left := not_nonempty_iff.mp hV
     exact (ProEt.topology X).superset_covering bot_le (ProEt.bot_mem_topology V.unop)
 
 /-- `constantToTopologicalPresheaf` is locally surjective: a continuous map to the
@@ -253,9 +253,9 @@ instance isIso_constantToTopologicalSheafLifted :
   -- two arguments above, hence a `J.W`-equivalence, so its sheafification is an
   -- isomorphism; the map in question is the sheafification composed with the counit
   -- of the sheafification adjunction at a sheaf, which is an isomorphism.)
-  haveI := isLocallyInjective_constantToTopologicalPresheaf X M
-  haveI := isLocallySurjective_constantToTopologicalPresheaf X M
-  haveI : IsIso ((presheafToSheaf (ProEt.topology X) Ab.{u + 1}).map
+  have := isLocallyInjective_constantToTopologicalPresheaf X M
+  have := isLocallySurjective_constantToTopologicalPresheaf X M
+  have : IsIso ((presheafToSheaf (ProEt.topology X) Ab.{u + 1}).map
       (constantToTopologicalPresheaf X M)) := by
     rw [← GrothendieckTopology.W_iff]
     exact (ProEt.topology X).W_of_isLocallyBijective _

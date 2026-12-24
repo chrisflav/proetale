@@ -31,7 +31,7 @@ lemma WLocalSpace.isHomeomorph_connectedComponents_closedPoints (X : Type*) [Top
     (IsClosed.isClosedEmbedding_subtypeVal WLocalSpace.isClosed_closedPoints).compactSpace
   have : T2Space (ConnectedComponents X) := t2Space_connectedComponent
   rw [isHomeomorph_iff_continuous_bijective]
-  refine ⟨ConnectedComponents.continuous_coe.comp continuous_subtype_val, ?_, ?_⟩
+  refine ⟨ConnectedComponents.continuous_coe.comp continuous_subtypeVal, ?_, ?_⟩
   · rintro ⟨x, hx⟩ ⟨y, hy⟩ heq
     simp only [Function.comp_apply] at heq
     by_contra hxy

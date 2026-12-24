@@ -72,7 +72,7 @@ lemma subsingleton_ext_coproduct_one {ι : Type t} (A : ι → C) [HasCoproduct 
   let S : ShortComplex C := ShortComplex.mk (Injective.ι B) (cokernel.π (Injective.ι B))
     (cokernel.condition _)
   have hS : S.ShortExact := { exact := ShortComplex.exact_cokernel _ }
-  haveI hinj : Injective S.X₂ := inferInstanceAs (Injective (Injective.under B))
+  have hinj : Injective S.X₂ := inferInstanceAs (Injective (Injective.under B))
   refine subsingleton_of_forall_eq 0 fun ξ ↦ ?_
   obtain ⟨η, hη⟩ := Ext.covariant_sequence_exact₁ _ hS ξ (Ext.eq_zero_of_injective _) rfl
   obtain ⟨s, rfl⟩ : ∃ s, Ext.mk₀ s = η := ⟨_, Ext.mk₀_homEquiv₀_apply η⟩
@@ -86,7 +86,7 @@ lemma subsingleton_ext_coproduct_one {ι : Type t} (A : ι → C) [HasCoproduct 
     exact ⟨tᵢ, (Ext.mk₀_bijective _ _).1 hx₂⟩
   choose lift hlift using hlift
   have hfac : s = Limits.Sigma.desc lift ≫ S.g :=
-    Limits.Sigma.hom_ext _ _ fun i ↦ by rw [Limits.Sigma.ι_desc_assoc, hlift i]
+    Limits.Sigma.hom_ext _ _ fun i ↦ by rw [Limits.Sigma.ι_comp_desc_assoc, hlift i]
   rw [← hη, hfac, ← Ext.mk₀_comp_mk₀, ← Ext.mk₀_comp_comp, hS.comp_extClass, Ext.comp_zero]
 
 /-- Vanishing of `Ext`-groups out of the components of a coproduct in a range of positive
@@ -108,7 +108,7 @@ lemma subsingleton_ext_coproduct {ι : Type t} (A : ι → C) [HasCoproduct A] (
     let S : ShortComplex C := ShortComplex.mk (Injective.ι B) (cokernel.π (Injective.ι B))
       (cokernel.condition _)
     have hS : S.ShortExact := { exact := ShortComplex.exact_cokernel _ }
-    haveI hinj : Injective S.X₂ := inferInstanceAs (Injective (Injective.under B))
+    have hinj : Injective S.X₂ := inferInstanceAs (Injective (Injective.under B))
     -- The componentwise vanishing transfers to the cokernel `S.X₃` with bound lowered by one.
     have hQ : ∀ (i : ι) (q' : ℕ), 0 < q' → q' ≤ n + 1 → Subsingleton (Ext (A i) S.X₃ q') := by
       intro i q' hq' hq''
@@ -168,12 +168,6 @@ instance (ι : Type (u + 1)) :
     HasColimitsOfShape (Discrete ι) (Sheaf (ProEt.topology S) Ab.{u + 1}) :=
   Sheaf.instHasColimitsOfShape
 
-instance : HasFilteredColimitsOfSize.{u, u + 1} Ab.{u + 1} :=
-  hasFilteredColimitsOfSize_of_univLE.{u, u + 1, u + 1, u + 1}
-
-instance : AB5OfSize.{u, u + 1} Ab.{u + 1} :=
-  AB5OfSize_of_univLE.{u, u + 1, u + 1, u + 1} Ab.{u + 1}
-
 /-- The category of abelian sheaves on the small étale site of `S : Scheme.{u}` (with
 coefficients in `Ab.{u + 1}`) is Grothendieck abelian. -/
 instance : IsGrothendieckAbelian.{u + 1} (Sheaf S.smallEtaleTopology Ab.{u + 1}) := by
@@ -191,7 +185,7 @@ noncomputable instance preservesFiniteLimits_lan :
   intro J _ _
   apply preservesLimitsOfShape_of_evaluation
   intro K
-  haveI : IsFiltered (CostructuredArrow (toProEtale S).op K) :=
+  have : IsFiltered (CostructuredArrow (toProEtale S).op K) :=
     IsFiltered.of_equivalence (structuredArrowOpEquivalence (toProEtale S) (unop K))
   exact preservesLimitsOfShape_of_natIso
     (Functor.lanEvaluationIsoColim' (toProEtale S).op K).symm
@@ -201,12 +195,12 @@ instance : PreservesFiniteLimits (ProEt.sheafPullback S Ab.{u + 1}) :=
     (smallEtaleTopology S) (ProEt.topology S)
 
 instance : PreservesFiniteColimits (ProEt.sheafPullback S Ab.{u + 1}) :=
-  haveI : PreservesColimitsOfSize.{0, 0} (ProEt.sheafPullback S Ab.{u + 1}) :=
+  have : PreservesColimitsOfSize.{0, 0} (ProEt.sheafPullback S Ab.{u + 1}) :=
     (ProEt.sheafAdjunction S Ab.{u + 1}).leftAdjoint_preservesColimits
   PreservesColimitsOfSize.preservesFiniteColimits _
 
 instance : (ProEt.sheafPullback S Ab.{u + 1}).Additive := by
-  haveI : (ProEt.sheafPullback S Ab.{u + 1}).IsLeftAdjoint :=
+  have : (ProEt.sheafPullback S Ab.{u + 1}).IsLeftAdjoint :=
     (ProEt.sheafAdjunction S Ab.{u + 1}).isLeftAdjoint
   exact Functor.additive_of_preserves_binary_products _
 
@@ -255,7 +249,7 @@ lemma isLocallySurjective_generatorTo (X : Sheaf S.smallEtaleTopology Ab.{u + 1}
       Sigma.ι (generatorFamily S X) i) ≫ generatorTo S X =
       (freeAbelianSheafFunctor S.smallEtaleTopology).map hg.lift ≫
         freeAbelianSheafHomEquiv.symm i.2 := by
-    rw [Category.assoc, generatorTo, Sigma.ι_desc]
+    rw [Category.assoc, generatorTo, Sigma.ι_comp_desc]
   have h2 := freeAbelianSheafHomEquiv_naturality_right
     ((freeAbelianSheafFunctor S.smallEtaleTopology).map hg.lift ≫
       Sigma.ι (generatorFamily S X) i) (generatorTo S X)
@@ -301,7 +295,7 @@ lemma exists_epi_acyclic (X : Sheaf S.smallEtaleTopology Ab.{u + 1}) :
         Subsingleton (Ext ((ProEt.sheafPullback S Ab.{u + 1}).obj P)
           ((ProEt.sheafPullback S Ab.{u + 1}).obj I) (n + 1)) := by
   refine ⟨∐ generatorFamily S X, generatorTo S X, inferInstance, fun I hI n ↦ ?_⟩
-  haveI : PreservesColimitsOfSize.{u + 1, u + 1} (ProEt.sheafPullback S Ab.{u + 1}) :=
+  have : PreservesColimitsOfSize.{u + 1, u + 1} (ProEt.sheafPullback S Ab.{u + 1}) :=
     (ProEt.sheafAdjunction S Ab.{u + 1}).leftAdjoint_preservesColimits
   refine Abelian.Ext.subsingleton_of_iso
     (PreservesCoproduct.iso (ProEt.sheafPullback S Ab.{u + 1}) (generatorFamily S X)).symm _ ?_

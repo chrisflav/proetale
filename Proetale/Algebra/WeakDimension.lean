@@ -28,7 +28,7 @@ lemma exists_eq_mul_of_surjective_flat {R S : Type*} [CommRing R] [CommRing S]
     (x : R) (hx : f x = 0) : ∃ y : R, f y = 1 ∧ y * x = 0 := by
   algebraize [f]
   have e : (R ⧸ RingHom.ker f) ≃ₐ[R] S :=
-    AlgEquiv.ofRingEquiv (f := f.quotientKerEquivOfSurjective hsurj) fun _ ↦ rfl
+    AlgEquiv.ofCommutes (e := f.quotientKerEquivOfSurjective hsurj) fun _ ↦ rfl
   have : (RingHom.ker f).Pure := Module.Flat.of_linearEquiv e.toLinearEquiv
   obtain ⟨z, hzker, hxz⟩ := Ideal.exists_eq_mul_of_pure (show x ∈ RingHom.ker f from hx)
   refine ⟨1 - z, ?_, ?_⟩
@@ -127,7 +127,7 @@ lemma pi_of_isValuationRing {ι : Type*} (R : ι → Type*) [∀ i, CommRing (R 
     have h1 := congrFun hx i
     by_cases h : f i = 0
     · simpa [hgdef, h] using h1
-    · simp only [hgdef, Pi.mul_apply, Pi.zero_apply, if_neg h] at h1
+    · simp only [hgdef, Pi.mul_apply, Pi.zero_apply, ite_eq_right h] at h1
       exact (mul_eq_zero.mp h1).resolve_right h
   -- The span of the idempotent `e` is a retract of the ring, hence flat.
   have hflat_e : Module.Flat (Π i, R i) (Ideal.span {e}) := by
@@ -285,7 +285,7 @@ theorem tfae : [AbsolutelyFlat R,
 
 instance (priority := low) [AbsolutelyFlat R] : IsReduced R := by
   have h : AbsolutelyFlat R ↔ IsReduced R ∧ ∀ P : Ideal R, P.IsPrime → P.IsMaximal :=
-    (tfae R).out 0 1
+    (tfae R).out 1 2
   exact (h.mp ‹_›).1
 
 variable (R S M : Type*) [CommRing R] [CommRing S] [Algebra R S]
@@ -301,12 +301,12 @@ theorem _root_.Module.Flat.of_flat_lmul'_of_flat [Module.Flat R M] : Module.Flat
   obtain ⟨t, ht, ht'⟩ := exists_eq_mul_of_surjective_flat' _ h (fun x ↦ ⟨1 ⊗ₜ[R] x, by simp⟩)
     (fun i : Fin l ↦ (1 : S) ⊗ₜ[R] (f i) - (f i) ⊗ₜ[R] (1 : S)) (fun i ↦ by simp)
   obtain ⟨s, rfl⟩ := TensorProduct.exists_finset t
-  simp only [AlgHom.toRingHom_eq_coe, map_sum, RingHom.coe_coe,
+  simp only [AlgHom.toRingHom_eq_ofClass, map_sum, RingHom.coe_ofClass,
     Algebra.TensorProduct.lmul'_apply_tmul] at ht
   simp only [Finset.sum_mul, mul_sub, Algebra.TensorProduct.tmul_mul_tmul, sub_eq_zero] at ht'
   let φ (i : Fin l) : S ⊗[R] S →ₗ[R] S ⊗[R] M :=
     LinearMap.lTensor S (LinearMap.toSpanSingleton S M (x i))
-  have hg : ∑ y : s ×ˢ Finset.univ, (y.1.1.1 * f y.1.2) ⊗ₜ[R] (y.1.1.2 • x y.1.2) = 0 := by
+  have hg : ∑ y : s ×ˢ Finset.univ, (y.val.1.1 * f y.val.2) ⊗ₜ[R] (y.val.1.2 • x y.val.2) = 0 := by
     simp only [Finset.sum_coe_sort _
         (fun y : (S × S) × Fin l ↦ (y.1.1 * f y.2) ⊗ₜ[R] (y.1.2 • x y.2)),
       Finset.sum_product, Finset.sum_comm (s := s)]
@@ -315,13 +315,14 @@ theorem _root_.Module.Flat.of_flat_lmul'_of_flat [Module.Flat R M] : Module.Flat
       smul_zero, tmul_zero, Finset.sum_const_zero]
   obtain ⟨l', g, y, ha, ha'⟩ := vanishesTrivially_of_sum_tmul_eq_zero_of_rTensor_injective R
     (Module.Flat.rTensor_preserves_injective_linearMap _ (Submodule.subtype_injective _)) hg
-  refine ⟨l', fun i j ↦ s.attach.sum fun x ↦ x.1.1 * (algebraMap R S) (g ⟨⟨x.1, i⟩, by simp⟩ j),
+  refine ⟨l', fun i j ↦ s.attach.sum fun x ↦ x.val.1 * (algebraMap R S) (g ⟨⟨x.val, i⟩, by simp⟩ j),
     y, fun i ↦ ?_, fun j ↦ ?_⟩
   · simp only [Finset.sum_smul, mul_smul, Finset.sum_comm, ← Finset.smul_sum, algebraMap_smul]
     simp only [← ha, ← mul_smul, ← Finset.sum_smul, ← Finset.sum_coe_sort_eq_attach,
       Finset.sum_coe_sort _ fun (i : S × S) ↦ i.1 * i.2, ht, one_smul]
   · simp only [Finset.mul_sum, ← ha' j, ← Finset.sum_product_right']
-    exact Finset.sum_bij' (fun a _ ↦ ⟨⟨a.1, a.2⟩, by simp⟩) (fun a _ ↦ ⟨⟨a.1.1, by grind⟩, a.1.2⟩)
+    exact Finset.sum_bij' (fun a _ ↦ ⟨⟨a.1, a.2⟩, by simp⟩)
+      (fun a _ ↦ ⟨⟨a.val.1, by grind⟩, a.val.2⟩)
       (by simp) (by simp) (by simp) (by simp)
       (by simp_rw [← mul_assoc, mul_comm (f _), mul_comm (_ * _), Algebra.smul_def,
         forall_true_iff])
@@ -367,7 +368,7 @@ theorem IsIntegrallyClosedIn.exists_weakDimensionLEOne_isEpi_exact
           (IsScalarTower.toAlgHom A S T).toLinearMap ∘ₗ LinearMap.snd A L S) := by
   classical
   -- The image of `A` in `L` is integrally closed in `L`.
-  haveI hicr : IsIntegrallyClosedIn (algebraMap A L).range L := by
+  have hicr : IsIntegrallyClosedIn (algebraMap A L).range L := by
     rw [Subring.isIntegrallyClosedIn_iff]
     intro x hx
     obtain ⟨p, hp, hpe⟩ := hx
@@ -388,13 +389,13 @@ theorem IsIntegrallyClosedIn.exists_weakDimensionLEOne_isEpi_exact
   -- For every element of `L` not in `A`, choose a valuation subring avoiding it.
   let ι := {x : L // x ∉ (algebraMap A L).range}
   choose V hVle hVx using fun x : ι ↦
-    Subring.exists_le_valuationSubring_of_isIntegrallyClosedIn x.2
+    Subring.exists_le_valuationSubring_of_isIntegrallyClosedIn x.property
   -- The algebra structures on `S = Π Vₓ` and `T = Π L`.
-  letI : ∀ x : ι, Algebra A (V x) := fun x ↦
+  let : ∀ x : ι, Algebra A (V x) := fun x ↦
     ((algebraMap A L).codRestrict (V x).toSubring fun a ↦ hVle x ⟨a, rfl⟩).toAlgebra
-  letI : Algebra (Π x : ι, V x) (ι → L) :=
-    (Pi.ringHom fun x ↦ (V x).subtype.comp (Pi.evalRingHom _ x)).toAlgebra
-  haveI : IsScalarTower A (Π x : ι, V x) (ι → L) :=
+  let : Algebra (Π x : ι, V x) (ι → L) :=
+    (RingHom.pi fun x ↦ (V x).subtype.comp (Pi.evalRingHom _ x)).toAlgebra
+  have : IsScalarTower A (Π x : ι, V x) (ι → L) :=
     .of_algebraMap_eq fun a ↦ funext fun x ↦ rfl
   -- Componentwise non-vanishing characterizes non-zerodivisors of `S`.
   have hreg : ∀ s : Π x : ι, V x, (∀ x, s x ≠ 0) →
@@ -425,7 +426,7 @@ theorem IsIntegrallyClosedIn.exists_weakDimensionLEOne_isEpi_exact
     simp only [Pi.single_eq_same, Pi.zero_apply] at h2
     exact one_ne_zero h2
   -- `T` is the localization of `S` at its non-zerodivisors.
-  haveI hloc : IsLocalization (nonZeroDivisors (Π x : ι, V x)) (ι → L) := by
+  have hloc : IsLocalization (nonZeroDivisors (Π x : ι, V x)) (ι → L) := by
     refine ⟨fun ⟨s, hs⟩ ↦ ?_, fun z ↦ ?_, fun {a b} h ↦ ⟨1, ?_⟩⟩
     · rw [Pi.isUnit_iff]
       intro x
@@ -433,7 +434,7 @@ theorem IsIntegrallyClosedIn.exists_weakDimensionLEOne_isEpi_exact
       exact fun h ↦ hregcomp s hs x (Subtype.ext h)
     · choose p hp using fun x : ι ↦ IsLocalization.surj (nonZeroDivisors (V x)) (z x)
       refine ⟨⟨fun x ↦ (p x).1, ⟨fun x ↦ (p x).2,
-        hreg _ fun x ↦ nonZeroDivisors.ne_zero (p x).2.2⟩⟩, funext fun x ↦ ?_⟩
+        hreg _ fun x ↦ nonZeroDivisors.ne_zero (p x).2.property⟩⟩, funext fun x ↦ ?_⟩
       exact hp x
     · have : a = b := funext fun x ↦ Subtype.ext (congrFun h x)
       rw [this]
@@ -456,7 +457,7 @@ theorem IsIntegrallyClosedIn.exists_weakDimensionLEOne_isEpi_exact
       exact h1
     have hl : l ∈ (algebraMap A L).range := by
       by_contra h
-      have hmem := (s ⟨l, h⟩).2
+      have hmem := (s ⟨l, h⟩).property
       rw [← hls ⟨l, h⟩] at hmem
       exact hVx ⟨l, h⟩ hmem
     obtain ⟨a, ha⟩ := hl
@@ -480,9 +481,9 @@ lemma Algebra.IsEpi.tensorProductMap {R S T B : Type*} [CommRing R] [CommRing S]
     letI := (Algebra.TensorProduct.map (IsScalarTower.toAlgHom R S T)
       (AlgHom.id R B)).toRingHom.toAlgebra
     Algebra.IsEpi (S ⊗[R] B) (T ⊗[R] B) := by
-  letI : Algebra (S ⊗[R] B) (T ⊗[R] B) := (Algebra.TensorProduct.map
+  let : Algebra (S ⊗[R] B) (T ⊗[R] B) := (Algebra.TensorProduct.map
     (IsScalarTower.toAlgHom R S T) (AlgHom.id R B)).toRingHom.toAlgebra
-  haveI : IsScalarTower S (S ⊗[R] B) (T ⊗[R] B) := .of_algebraMap_eq fun s ↦ by
+  have : IsScalarTower S (S ⊗[R] B) (T ⊗[R] B) := .of_algebraMap_eq fun s ↦ by
     change algebraMap S (T ⊗[R] B) s = (Algebra.TensorProduct.map (IsScalarTower.toAlgHom R S T)
       (AlgHom.id R B)) (algebraMap S (S ⊗[R] B) s)
     rw [Algebra.TensorProduct.algebraMap_apply, Algebra.TensorProduct.algebraMap_apply,
@@ -502,7 +503,7 @@ lemma Algebra.IsEpi.tensorProductMap {R S T B : Type*} [CommRing R] [CommRing S]
   have key : ∀ t : T, (1 : T ⊗[R] B) ⊗ₜ[S ⊗[R] B] (t ⊗ₜ[R] (1 : B)) =
       (t ⊗ₜ[R] (1 : B)) ⊗ₜ[S ⊗[R] B] (1 : T ⊗[R] B) := by
     intro t
-    haveI : SMulCommClass (S ⊗[R] B) S (T ⊗[R] B) :=
+    have : SMulCommClass (S ⊗[R] B) S (T ⊗[R] B) :=
       ⟨fun c s x ↦ by simp only [Algebra.smul_def]; ring⟩
     let φ : T →ₗ[S] T →ₗ[S] ((T ⊗[R] B) ⊗[S ⊗[R] B] (T ⊗[R] B)) := LinearMap.mk₂ S
       (fun u v ↦ (u ⊗ₜ[R] (1 : B)) ⊗ₜ[S ⊗[R] B] (v ⊗ₜ[R] (1 : B)))
@@ -514,8 +515,7 @@ lemma Algebra.IsEpi.tensorProductMap {R S T B : Type*} [CommRing R] [CommRing S]
     have h2 := congrArg (_root_.TensorProduct.lift φ) h
     simpa [φ, ← Algebra.TensorProduct.one_def] using h2
   intro y
-  induction y using TensorProduct.induction_on with
-  | zero => rw [TensorProduct.tmul_zero, TensorProduct.zero_tmul]
+  induction y using TensorProduct.inductionOn with
   | add y₁ y₂ h₁ h₂ => rw [TensorProduct.tmul_add, TensorProduct.add_tmul, h₁, h₂]
   | tmul t b =>
     have h1 : (t ⊗ₜ[R] b : T ⊗[R] B) =
@@ -557,26 +557,25 @@ theorem Algebra.WeaklyEtale.isIntegrallyClosedIn_tensorProduct
     Algebra.TensorProduct.map (IsScalarTower.toAlgHom A S T) (AlgHom.id A B) with hgdef
   set hL : L ⊗[A] B →ₐ[A] T ⊗[A] B :=
     Algebra.TensorProduct.map (IsScalarTower.toAlgHom A L T) (AlgHom.id A B) with hLdef
-  letI : Algebra (S ⊗[A] B) (T ⊗[A] B) := g.toRingHom.toAlgebra
+  let : Algebra (S ⊗[A] B) (T ⊗[A] B) := g.toRingHom.toAlgebra
   -- `S ⊗[A] B` has weak dimension at most one, and `S ⊗[A] B → T ⊗[A] B` is a flat,
   -- injective ring epimorphism. Hence `S ⊗[A] B` is integrally closed in `T ⊗[A] B`.
-  haveI : Ring.WeakDimensionLEOne (S ⊗[A] B) :=
+  have : Ring.WeakDimensionLEOne (S ⊗[A] B) :=
     Ring.WeakDimensionLEOne.of_weaklyEtale (R := S)
-  haveI : Module.Flat (S ⊗[A] B) (T ⊗[A] B) :=
+  have : Module.Flat (S ⊗[A] B) (T ⊗[A] B) :=
     RingHom.Flat.tensorProductMap (RingHom.flat_algebraMap_iff.mpr hMflat) (RingHom.Flat.id B)
   have hg_eq : ∀ v, g v = (IsScalarTower.toAlgHom A S T).toLinearMap.rTensor B v := by
     intro v
-    induction v using TensorProduct.induction_on with
-    | zero => simp
+    induction v using TensorProduct.inductionOn with
     | add a b ha hb => simp [ha, hb]
     | tmul s b => simp [hgdef]
   have hginj : Function.Injective g := fun a b hab ↦
     Module.Flat.rTensor_preserves_injective_linearMap (M := B) _
       (FaithfulSMul.algebraMap_injective S T) (by rw [← hg_eq a, ← hg_eq b]; exact hab)
-  haveI : FaithfulSMul (S ⊗[A] B) (T ⊗[A] B) :=
+  have : FaithfulSMul (S ⊗[A] B) (T ⊗[A] B) :=
     (faithfulSMul_iff_algebraMap_injective _ _).mpr hginj
-  haveI : Algebra.IsEpi (S ⊗[A] B) (T ⊗[A] B) := Algebra.IsEpi.tensorProductMap
-  haveI hic : IsIntegrallyClosedIn (S ⊗[A] B) (T ⊗[A] B) :=
+  have : Algebra.IsEpi (S ⊗[A] B) (T ⊗[A] B) := Algebra.IsEpi.tensorProductMap
+  have hic : IsIntegrallyClosedIn (S ⊗[A] B) (T ⊗[A] B) :=
     Ring.WeakDimensionLEOne.isIntegrallyClosedIn_of_isEpi (S ⊗[A] B)
   -- The base changed sequence `0 → B → (L × S) ⊗[A] B → T ⊗[A] B` is exact.
   have hexactB := Module.Flat.rTensor_exact B hexact
@@ -588,7 +587,6 @@ theorem Algebra.WeaklyEtale.isIntegrallyClosedIn_tensorProduct
       hL (e w).1 - g (e w).2 := by
     intro w
     induction w with
-    | zero => simp
     | add w₁ w₂ h₁ h₂ =>
       simp only [map_add, h₁, h₂, Prod.fst_add, Prod.snd_add]
       ring

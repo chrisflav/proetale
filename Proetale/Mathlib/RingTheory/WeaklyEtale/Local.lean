@@ -36,9 +36,9 @@ lemma of_span_eq_top_target_of_isLocalizationAway
     [∀ i, Algebra.WeaklyEtale R (T i)] :
     Algebra.WeaklyEtale R S := by
   classical
-  let idx : Set.range s → ι := fun r ↦ r.2.choose
-  have hidx (r : Set.range s) : s (idx r) = r.1 := r.2.choose_spec
-  have hloc : ∀ r : Set.range s, IsLocalization.Away r.1 (T (idx r)) := fun r =>
+  let idx : Set.range s → ι := fun r ↦ r.property.choose
+  have hidx (r : Set.range s) : s (idx r) = r.val := r.property.choose_spec
+  have hloc : ∀ r : Set.range s, IsLocalization.Away r.val (T (idx r)) := fun r =>
     hidx r ▸ (inferInstance : IsLocalization.Away (s (idx r)) (T (idx r)))
   refine ⟨?_, ?_⟩
   · exact Module.flat_of_isLocalized_span S S (Set.range s) hs

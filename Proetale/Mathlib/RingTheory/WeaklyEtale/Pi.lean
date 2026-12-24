@@ -28,7 +28,7 @@ instance WeaklyEtale.pi {A : Type u} [CommRing A]
     [∀ i, Algebra.WeaklyEtale A (B i)] :
     Algebra.WeaklyEtale A (∀ i, B i) := by
   classical
-  letI (i : ι) : Algebra (∀ j, B j) (B i) := (Pi.evalAlgHom A B i).toAlgebra
+  let (i : ι) : Algebra (∀ j, B j) (B i) := (Pi.evalAlgHom A B i).toAlgebra
   have (i : ι) : IsLocalization.Away (Pi.single i 1 : ∀ j, B j) (B i) := by
     refine IsLocalization.away_of_isIdempotentElem ?_ (RingHom.ker_evalRingHom _ _)
       ((Pi.evalRingHom B i).surjective)

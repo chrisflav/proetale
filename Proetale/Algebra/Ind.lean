@@ -6,7 +6,8 @@ Authors: Jiedong Jiang, Christian Merten
 import Mathlib.Algebra.Category.CommAlgCat.Basic
 import Mathlib.CategoryTheory.MorphismProperty.Ind
 import Mathlib.RingTheory.RingHomProperties
-import Proetale.Mathlib.CategoryTheory.ObjectProperty.Ind
+import Mathlib.CategoryTheory.ObjectProperty.Ind
+import Proetale.Mathlib.CategoryTheory.Limits.FilteredColimitCommutesProduct
 
 variable {R : Type*} [CommRing R]
 

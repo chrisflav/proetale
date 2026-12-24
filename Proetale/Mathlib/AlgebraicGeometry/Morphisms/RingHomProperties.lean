@@ -46,22 +46,22 @@ theorem hasOfPostcompProperty
     · rw [IsZariskiLocalAtTarget.iff_of_iSup_eq_top (P := P) _
         (g.iSup_preimage_eq_top (iSup_affineOpens_eq_top Z))]
       intro U
-      have h' : P ((f ∣_ (g ⁻¹ᵁ U.1)) ≫ (g ∣_ U.1)) := by
-        simpa [morphismRestrict_comp] using IsZariskiLocalAtTarget.restrict h U.1
-      exact this _ _ (IsZariskiLocalAtTarget.restrict hg U.1) h' U.2
+      have h' : P ((f ∣_ (g ⁻¹ᵁ U.val)) ≫ (g ∣_ U.val)) := by
+        simpa [morphismRestrict_comp] using IsZariskiLocalAtTarget.restrict h U.val
+      exact this _ _ (IsZariskiLocalAtTarget.restrict hg U.val) h' U.property
     wlog hY : IsAffine Y generalizing X Y
     · rw [IsZariskiLocalAtTarget.iff_of_iSup_eq_top (P := P) _ (iSup_affineOpens_eq_top Y)]
       intro U
-      have h' : P ((f ∣_ U.1) ≫ (U.1.ι ≫ g)) := by
+      have h' : P ((f ∣_ U.val) ≫ (U.val.ι ≫ g)) := by
         simpa [morphismRestrict_ι_assoc, Category.assoc] using
-          comp_of_isOpenImmersion P (f ⁻¹ᵁ U.1).ι (f ≫ g) h
-      exact this _ _ (hW_comp U.1.ι hg) h' U.2
+          comp_of_isOpenImmersion P (f ⁻¹ᵁ U.val).ι (f ≫ g) h
+      exact this _ _ (hW_comp U.val.ι hg) h' U.property
     wlog hX : IsAffine X generalizing X
     · rw [IsZariskiLocalAtSource.iff_of_iSup_eq_top (P := P) _ (iSup_affineOpens_eq_top X)]
       intro U
-      have h' : P (U.1.ι ≫ f ≫ g) := comp_of_isOpenImmersion P U.1.ι (f ≫ g) h
+      have h' : P (U.val.ι ≫ f ≫ g) := comp_of_isOpenImmersion P U.val.ι (f ≫ g) h
       rw [← Category.assoc] at h'
-      exact this _ h' U.2
+      exact this _ h' U.property
     rw [iff_of_isAffine (P := P)] at h ⊢
     rw [Scheme.Hom.comp_appTop, CommRingCat.hom_comp] at h
     exact hQQ' _ _ (hW hg) h

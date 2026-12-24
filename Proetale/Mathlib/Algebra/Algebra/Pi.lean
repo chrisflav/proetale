@@ -20,7 +20,7 @@ def AlgEquiv.piFinTwo (A : Type*) [CommSemiring A] (R : Fin 2 → Type*)
     [∀ i, Semiring (R i)] [∀ i, Algebra A (R i)] :
     (∀ i : Fin 2, R i) ≃ₐ[A] R 0 × R 1 :=
   { RingEquiv.piFinTwo R with
-    commutes' := fun _ => rfl }
+    map_smul' := fun _ _ => rfl }
 
 -- `_root_.Finite` is required below because `AlgHom.Finite` is in scope inside this namespace.
 namespace AlgHom

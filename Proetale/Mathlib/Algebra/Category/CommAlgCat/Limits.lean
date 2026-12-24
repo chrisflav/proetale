@@ -4,7 +4,7 @@ import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 import Mathlib.CategoryTheory.Filtered.Connected
 import Mathlib.CategoryTheory.Limits.Preserves.Filtered
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
-import Proetale.Mathlib.Algebra.Category.AlgCat.FilteredColimits
+import Mathlib.Algebra.Category.AlgCat.FilteredColimits
 import Proetale.Mathlib.CategoryTheory.Limits.FilteredColimitCommutesProduct
 
 universe u
@@ -21,7 +21,7 @@ instance preservesColimitsOfShape_tensorLeft
     {J : Type*} [Category J] [IsFiltered J] (M : CommAlgCat R) :
     PreservesColimitsOfShape J (MonoidalCategory.tensorLeft M) := by
   classical
-  haveI : CategoryTheory.IsConnected J := CategoryTheory.IsFiltered.isConnected J
+  have : CategoryTheory.IsConnected J := CategoryTheory.IsFiltered.isConnected J
   refine ⟨?_⟩
   intro K
   refine ⟨?_⟩
@@ -69,8 +69,12 @@ instance preservesColimitsOfShape_tensorLeft
               apply CommAlgCat.hom_ext
               ext x
               simp [binaryCofan, whiskerLeft_hom]
-            simpa [Category.assoc, hinr] using
-              congrArg (fun f => (binaryCofan M (K.obj j)).inr ≫ f) hu } }
+            have hcomp :
+                (binaryCofan M (K.obj j)).inr ≫ (M ◁ K.map u ≫ s.ι.app j') =
+                  (binaryCofan M (K.obj j)).inr ≫ s.ι.app j :=
+              congrArg (fun f => (binaryCofan M (K.obj j)).inr ≫ f) hu
+            rw [← Category.assoc, hinr, Category.assoc] at hcomp
+            simpa using hcomp } }
   let rightMap (s : Cocone (K ⋙ MonoidalCategory.tensorLeft M)) : c.pt ⟶ s.pt :=
     hc.desc (rightCocone s)
   let descFun (s : Cocone (K ⋙ MonoidalCategory.tensorLeft M)) : t.pt ⟶ s.pt :=
@@ -175,7 +179,8 @@ instance preservesColimitsOfShape_tensorLeft
         have h'' :
             c.ι.app j ≫ (binaryCofan M c.pt).inr ≫ m =
               (binaryCofan M (K.obj j)).inr ≫ s.ι.app j := by
-          simpa [Category.assoc, hinr] using h'
+          rw [← Category.assoc, hinr, Category.assoc] at h'
+          exact h'
         -- Rewrite the RHS using the definition of `rightMap`.
         rw [rightMap_eq s j]
         simpa [Category.assoc] using h''
@@ -205,8 +210,6 @@ instance preservesFilteredColimitsOfSize_forget_algCat (R : Type u) [CommRing R]
   preserves_filtered_colimits J _ _ := by
     have h : forget₂ (CommAlgCat.{u} R) (AlgCat.{u} R) ⋙ forget (AlgCat.{u} R) =
         forget (CommAlgCat.{u} R) := HasForget₂.forget_comp
-    have : HasColimitsOfShape J (AlgCat.{u} R) :=
-      { has_colimit := fun F ↦ ⟨_, AlgCat.FilteredColimits.colimitCoconeIsColimit F⟩ }
     have : PreservesColimitsOfShape J (forget (AlgCat.{u} R)) :=
       PreservesFilteredColimitsOfSize.preserves_filtered_colimits J
     have : ReflectsColimitsOfShape J (forget (AlgCat.{u} R)) :=
@@ -248,7 +251,7 @@ def piFan : Fan S :=
 
 /-- The categorical product of `R`-algebras is the type theoretic product. -/
 def isLimitPiFan : IsLimit (piFan S) where
-  lift s := ofHom <| Pi.algHom R (fun i ↦ S i) (fun i ↦ (s.π.app ⟨i⟩).hom)
+  lift s := ofHom <| AlgHom.pi (fun i ↦ (s.π.app ⟨i⟩).hom)
   fac s := fun ⟨i⟩ ↦ by
     apply CommAlgCat.hom_ext
     ext x
@@ -258,8 +261,8 @@ def isLimitPiFan : IsLimit (piFan S) where
     ext x
     funext i
     have hi := DFunLike.congr_fun (congrArg CommAlgCat.Hom.hom (hm ⟨i⟩)) x
-    simp only [piFan_pt, Functor.const_obj_obj, Discrete.functor_obj_eq_as,
-      ConcreteCategory.hom_ofHom, Pi.algHom_apply] at hi ⊢
+    simp only [Functor.const_obj_obj, Discrete.functor_obj_eq_as,
+      ConcreteCategory.hom_ofHom] at hi ⊢
     exact hi
 
 end Pi

@@ -26,7 +26,7 @@ lemma Submodule.FG.exists_mem_smul_eq_zero {N : Submodule R M}
     ∃ t ∈ S, ∀ x ∈ N, t • x = 0 := by
   classical
   obtain ⟨s, hs⟩ := hN
-  choose t ht ht' using fun x : s ↦ h (x : M) (hs ▸ Submodule.subset_span x.2)
+  choose t ht ht' using fun x : s ↦ h (x : M) (hs ▸ Submodule.subset_span x.property)
   refine ⟨∏ x ∈ s.attach, t x, S.prod_mem fun x _ ↦ ht x, fun m hm ↦ ?_⟩
   have hann : ∏ x ∈ s.attach, t x ∈ N.annihilator := by
     rw [← hs, Submodule.mem_annihilator_span]

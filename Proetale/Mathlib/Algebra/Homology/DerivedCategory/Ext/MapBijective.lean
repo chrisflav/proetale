@@ -73,7 +73,7 @@ lemma Functor.mapExt_bijective_of_exists_epi
     (X Y : C) (n : ℕ) : Function.Bijective (F.mapExtAddHom X Y n) := by
   refine F.mapExt_bijective_of_subsingleton_ext_injective ?_ X Y n
   intro X I hI n
-  haveI := hI
+  have := hI
   induction n generalizing X with
   | zero =>
     obtain ⟨P, π, hπ, hPacyc⟩ := hP X

@@ -2,6 +2,7 @@ name = "proetale"
 version = "0.1.0"
 keywords = ["math"]
 defaultTargets = ["Proetale", "Challenge", "Solution"]
+allowNonModules = true
 
 [leanOptions]
 pp.unicode.fun = true # pretty-prints `fun a ↦ b`
@@ -16,12 +17,7 @@ warn.sorry = false
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"
-rev = "9a568f0b75d28670664e6d6862d6e01c4625e380"
-
-[[require]]
-name = "upstreamer"
-git = "https://github.com/chrisflav/upstreamer"
-rev = "main"
+rev = "db1147ef951c3603b77d00d6f64e13642ba0e7de"
 
 [[lean_lib]]
 name = "Proetale"

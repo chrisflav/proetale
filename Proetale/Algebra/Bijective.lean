@@ -1,3 +1,8 @@
+import Mathlib.Algebra.Algebra.Epi
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+import Mathlib.RingTheory.KrullDimension.Zero
+import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+import Mathlib.RingTheory.Spectrum.Prime.Topology
 import Proetale.Algebra.WeaklyEtale
 
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
@@ -57,9 +62,9 @@ lemma bijective_comap_lmul'_of_bijective_of_bijective
       apply PrimeSpectrum.ext
       simp only [PrimeSpectrum.comap_asIdeal, Ideal.comap_comap, hcomm]
     exact hq₁.trans (congrArg PrimeSpectrum.asIdeal (hf.injective heq))
-  haveI hqprime : q.IsPrime := by rw [hq₁]; infer_instance
+  have hqprime : q.IsPrime := by rw [hq₁]; infer_instance
   set p : Ideal R := q.comap (algebraMap R S) with hp
-  haveI : q.LiesOver p := ⟨hp⟩
+  have : q.LiesOver p := ⟨hp⟩
   -- The two induced maps `κ(q) → κ(P)` agree, since both restrict to the same map on
   -- `κ(p)` and `κ(p) → κ(q)` is surjective.
   have hρ : Function.Bijective (Ideal.ResidueField.map p q (algebraMap R S) hp) := h p q
@@ -89,7 +94,6 @@ lemma bijective_comap_lmul'_of_bijective_of_bijective
       algebraMap (S ⊗[R] S) P.asIdeal.ResidueField (ι₁ (μ x)) := by
     intro x
     induction x with
-    | zero => simp only [map_zero]
     | tmul s t =>
       calc algebraMap (S ⊗[R] S) P.asIdeal.ResidueField (s ⊗ₜ[R] t)
           = algebraMap (S ⊗[R] S) P.asIdeal.ResidueField (ι₁ s) *
@@ -118,7 +122,7 @@ lemma bijective_of_bijective_of_flat [Module.Flat R S]
   refine ⟨?_, hf'⟩
   rw [RingHom.injective_iff_ker_eq_bot]
   have e : (R ⧸ RingHom.ker (algebraMap R S)) ≃ₐ[R] S :=
-    AlgEquiv.ofRingEquiv (f := (algebraMap R S).quotientKerEquivOfSurjective hf') fun _ ↦ rfl
+    AlgEquiv.ofCommutes (e := (algebraMap R S).quotientKerEquivOfSurjective hf') fun _ ↦ rfl
   have : (RingHom.ker (algebraMap R S)).Pure := Module.Flat.of_linearEquiv e.toLinearEquiv
   have : (⊥ : Ideal R).Pure := Module.Flat.of_linearEquiv (Submodule.quotEquivOfEqBot ⊥ rfl)
   rw [← Ideal.zeroLocus_inj_of_pure, PrimeSpectrum.zeroLocus_bot, Set.eq_univ_iff_forall]
@@ -159,8 +163,8 @@ lemma WeaklyEtale.bijective_algebraMap_of_bijective_residueFieldMap
   -- The multiplication map `S ⊗[R] S → S` is flat, surjective and bijective on prime
   -- spectra, hence bijective.
   have hμ : Function.Bijective (TensorProduct.lmul' (S := S) R) := by
-    letI : Algebra (S ⊗[R] S) S := (TensorProduct.lmul' (S := S) R).toRingHom.toAlgebra
-    haveI : Module.Flat (S ⊗[R] S) S := WeaklyEtale.flat_lmul' R S
+    let : Algebra (S ⊗[R] S) S := (TensorProduct.lmul' (S := S) R).toRingHom.toAlgebra
+    have : Module.Flat (S ⊗[R] S) S := WeaklyEtale.flat_lmul' R S
     have halg : algebraMap (S ⊗[R] S) S = (TensorProduct.lmul' (S := S) R).toRingHom :=
       RingHom.algebraMap_toAlgebra _
     have hsurj : Function.Surjective (algebraMap (S ⊗[R] S) S) := by

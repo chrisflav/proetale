@@ -171,7 +171,7 @@ theorem existsUnique_continuousMap_padicInt {U : Type*} [TopologicalSpace U]
       (Pi.evalRingHom (fun k ↦ ZMod (ℓ ^ k)) k1).comp R.subtype := by
     intro k1 k2 hk
     refine RingHom.ext fun s ↦ ?_
-    exact s.2 k1 k2 hk
+    exact s.property k1 k2 hk
   have hmem : ∀ x : U, (fun n ↦ g n x) ∈ R := fun x m n h ↦ hg' x m n h
   -- The candidate map, via the universal property of `ℤ_[ℓ]`.
   have hφ : ∀ (n : ℕ) (x : U),
@@ -182,7 +182,7 @@ theorem existsUnique_continuousMap_padicInt {U : Type*} [TopologicalSpace U]
       (g n).continuous.congr fun x ↦ (hφ n x).symm
   refine ⟨⟨fun x ↦ PadicInt.lift compat ⟨fun k ↦ g k x, hmem x⟩, hcont⟩, hφ, ?_⟩
   intro f' hf'
-  ext x
+  ext1 x
   exact PadicInt.ext_of_toZModPow.mp fun n ↦ (hf' n x).trans (hφ n x).symm
 
 end Padic
@@ -585,7 +585,7 @@ private noncomputable def isLimitEllAdicCone : IsLimit (ellAdicCone X ℓ) := by
       have q3a : (ContinuousMap.mk ((PadicInt.toZModPow (p := ℓ) n)).toAddMonoidHom
           (continuous_toZModPow ℓ n)).comp y'.down = g n := congrArg ULift.down (q2 n)
       exact ContinuousMap.congr_fun q3a x
-    exact ULift.ext y' (ULift.up f) (huniq y'.down q3)
+    exact ULift.ext (huniq y'.down q3)
 
 end LimitCone
 
@@ -645,7 +645,7 @@ lemma ellAdicSheafLimitIso_hom_π (n : ℕ) :
 lemma epi_transition_zmodSystem_sheafPullback (n : ℕ) :
     Epi (SequentialSystem.transition
       (zmodSystem X ℓ ⋙ ProEt.sheafPullback X Ab.{u + 1}) n) := by
-  haveI : (ProEt.sheafPullback X Ab.{u + 1}).PreservesEpimorphisms :=
+  have : (ProEt.sheafPullback X Ab.{u + 1}).PreservesEpimorphisms :=
     Functor.preservesEpimorphisms_of_adjunction (ProEt.sheafAdjunction X Ab.{u + 1})
   exact SequentialSystem.epi_transition_whisker _ (epi_transition_zmodSystem X ℓ) n
 

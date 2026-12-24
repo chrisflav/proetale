@@ -64,7 +64,7 @@ lemma Algebra.BijectiveOnStalks.indZariski_of_isWLocal [Algebra R S] [IsWLocalRi
       PrimeSpectrum.comap (algebraMap R S) y := fun y ↦
     ConcreteCategory.congr_hom (pb.lift_snd a b w) y
   -- The continuous map `Spec S → Spec A'` over `Spec R` as a `HomOver`.
-  haveI : Algebra.BijectiveOnStalks R A' :=
+  have : Algebra.BijectiveOnStalks R A' :=
     RingHom.bijectiveOnStalks_algebraMap.mp <|
       RingHom.IndZariski.bijectiveOnStalks
         ((RingHom.IndZariski.algebraMap_iff (R := R) (S := A')).mpr inferInstance)
@@ -77,7 +77,7 @@ lemma Algebra.BijectiveOnStalks.indZariski_of_isWLocal [Algebra R S] [IsWLocalRi
     DFunLike.congr_fun
       (Algebra.BijectiveOnStalks.continuousMap_of_algHom_algHom_of_continuousMap R A' S Φ) p
   -- `Spec A'` is w-local.
-  haveI : IsWLocalRing A' := ⟨ConnectedComponents.wlocalSpace_of_isPullback pb⟩
+  have : IsWLocalRing A' := ⟨ConnectedComponents.wlocalSpace_of_isPullback pb⟩
   -- `g` is a w-local map.
   have hgw : RingHom.IsWLocal g.toRingHom := by
     refine ⟨PrimeSpectrum.isSpectralMap_comap _, fun n hn ↦ ?_⟩
@@ -98,7 +98,8 @@ lemma Algebra.BijectiveOnStalks.indZariski_of_isWLocal [Algebra R S] [IsWLocalRi
   -- `g` is bijective on connected components.
   have hb : (PrimeSpectrum.continuous_comap g.toRingHom).connectedComponentsMap.Bijective := by
     have hL := ConnectedComponents.lift_bijective_of_isPullback pb
-    set L := Continuous.connectedComponentsLift (PullbackProfinite.projT R T i).2 with hLdef
+    set L := Continuous.connectedComponentsLift
+      (PullbackProfinite.projT R T i).continuous_toFun with hLdef
     have hkey : ∀ c, L ((PrimeSpectrum.continuous_comap g.toRingHom).connectedComponentsMap c)
         = c := by
       intro c
@@ -126,7 +127,7 @@ lemma RingHom.BijectiveOnStalks.indZariski_of_isWLocal {f : R →+* S} [IsWLocal
     [IsWLocalRing S] (hf : f.IsWLocal) (hf' : f.BijectiveOnStalks) :
     f.IndZariski := by
   algebraize [f]
-  haveI : Algebra.BijectiveOnStalks R S := hf'.toAlgebra
+  have : Algebra.BijectiveOnStalks R S := hf'.toAlgebra
   rw [← RingHom.algebraMap_toAlgebra f, RingHom.IndZariski.algebraMap_iff]
   exact Algebra.BijectiveOnStalks.indZariski_of_isWLocal R S
     (by rwa [RingHom.algebraMap_toAlgebra])

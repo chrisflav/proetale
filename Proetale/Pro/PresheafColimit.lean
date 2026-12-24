@@ -3,7 +3,7 @@ Copyright (c) 2025 Christian Merten. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Christian Merten
 -/
-import Proetale.Mathlib.CategoryTheory.Limits.FunctorToTypes
+import Mathlib.CategoryTheory.Presentable.Basic
 import Proetale.Mathlib.CategoryTheory.Limits.Preserves.Limits
 import Proetale.Mathlib.CategoryTheory.Sites.Continuous
 import Proetale.Mathlib.CategoryTheory.Comma.StructuredArrow.Basic
@@ -94,7 +94,7 @@ noncomputable def isColimitCocone : IsColimit (cocone L F K c) := by
       colimit.pre _ _ ≫
       (Functor.leftKanExtensionObjIsoColimit L F c.pt).inv
   have heq : e = colimit.desc _ (cocone L F K c) :=
-    colimit.hom_ext fun j ↦ by simp [e]
+    colimit.hom_ext fun j ↦ by simp [e]; rfl
   suffices IsIso (colimit.desc _ (cocone L F K c)) by
     convert IsColimit.ofPointIso (colimit.isColimit <| K ⋙ F)
     assumption
