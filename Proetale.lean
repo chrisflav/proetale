@@ -5,6 +5,7 @@ import Proetale.Algebra.Etale
 import Proetale.Algebra.FaithfullyFlat
 import Proetale.Algebra.FilteredLocalColimit
 import Proetale.Algebra.HenselianLocalRing
+import Proetale.Algebra.IdentifiesLocalRings
 import Proetale.Algebra.Ind
 import Proetale.Algebra.IndBijectiveOnStalks
 import Proetale.Algebra.IndEtale
@@ -14,6 +15,8 @@ import Proetale.Algebra.IntegralLocal
 import Proetale.Algebra.LocalIso
 import Proetale.Algebra.Preliminaries.Ideal
 import Proetale.Algebra.ProEtaleContraction
+import Proetale.Algebra.PullbackProfinite
+import Proetale.Algebra.RetractionsStrictlyHenselian
 import Proetale.Algebra.StalkAlgebraic
 import Proetale.Algebra.StalkIso
 import Proetale.Algebra.WContractible
@@ -24,6 +27,7 @@ import Proetale.Algebra.WStrictLocalization
 import Proetale.Algebra.WeakDimension
 import Proetale.Algebra.WeaklyEtale
 import Proetale.Algebra.WeaklyEtaleField
+import Proetale.Algebra.WeaklyEtaleIndEtale
 import Proetale.Basic
 import Proetale.FromPi1.Etale
 import Proetale.Mathlib.Algebra.Algebra.Pi
