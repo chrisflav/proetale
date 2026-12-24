@@ -3,9 +3,9 @@ Copyright (c) 2025 Jiedong Jiang, Christian Merten. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jiedong Jiang, Christian Merten
 -/
+import Proetale.Algebra.HenselizationAlong
 import Proetale.Algebra.WLocalization.Ideal
 import Proetale.Topology.SpectralSpace.WLocal.Pullback
-import Proetale.Algebra.WStrictLocalization
 import Proetale.Algebra.IndEtale
 import Proetale.Algebra.IndWeaklyEtale
 import Proetale.Algebra.IndZariski
@@ -810,27 +810,20 @@ lemma exists_isWContractibleRing_of_isWStrictlyLocal
     WContractification.PullbackProfinite.faithfullyFlat R T i hi,
     { extremallyDisconnected_connectedComponents := inferInstance }⟩
 
-/-- Any ring has an ind-étale, faithfully flat cover that is w-contractible. -/
+/-- Any ring has an ind-étale, faithfully flat cover that is w-contractible, given directly
+by the generalized Henselization `HenselizationAlong.WContractibleCover R`. -/
 theorem exists_isWContractibleRing :
     ∃ (S : Type u) (_ : CommRing S) (_ : Algebra R S),
-      Algebra.IndEtale R S ∧ Module.FaithfullyFlat R S ∧ IsWContractibleRing S := by
-  obtain ⟨S, _, _, _, _, _⟩ :=
-    exists_isWContractibleRing_of_isWStrictlyLocal (WStrictLocalization R)
-  letI : Algebra R S := Algebra.compHom _ (algebraMap R (WStrictLocalization R))
-  have : IsScalarTower R (WStrictLocalization R) S := .of_algebraMap_eq' rfl
-  refine ⟨S, inferInstance, inferInstance, ?_, ?_, inferInstance⟩
-  · exact Algebra.IndEtale.trans _ (WStrictLocalization R) _
-  · exact Module.FaithfullyFlat.trans _ (WStrictLocalization R) _
+      Algebra.IndEtale R S ∧ Module.FaithfullyFlat R S ∧ IsWContractibleRing S :=
+  ⟨HenselizationAlong.WContractibleCover R, inferInstance, inferInstance, inferInstance,
+    inferInstance, { extremallyDisconnected_connectedComponents := inferInstance }⟩
 
 /-- Any ring has an ind-étale, faithfully flat cover for which every ind-étale
-faithfully flat cover splits. -/
+faithfully flat cover splits, proved directly from `HenselizationAlong.WContractibleCover`. -/
 theorem exists_forall_exists_retraction :
     ∃ (S : Type u) (_ : CommRing S) (_ : Algebra R S),
       Algebra.IndEtale R S ∧ Module.FaithfullyFlat R S ∧
       ∀ (T : Type u) [CommRing T] [Algebra S T] [Algebra.IndEtale S T] [Module.FaithfullyFlat S T],
-        ∃ (f : T →+* S), f.comp (algebraMap S T) = RingHom.id S := by
-  obtain ⟨S, _, _, _, _, _⟩ := exists_isWContractibleRing R
-  use S, inferInstance, inferInstance, inferInstance, inferInstance
-  intro T _ _ _ _
-  obtain ⟨f, hf⟩ := IsWContractibleRing.exists_retraction S T
-  use f, hf
+        ∃ (f : T →+* S), f.comp (algebraMap S T) = RingHom.id S :=
+  ⟨HenselizationAlong.WContractibleCover R, inferInstance, inferInstance, inferInstance,
+    inferInstance, fun T _ _ _ _ ↦ HenselizationAlong.WContractibleCover.exists_retraction R T⟩
