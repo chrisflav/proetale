@@ -59,6 +59,7 @@ import Proetale.Mathlib.CategoryTheory.CofilteredSystem
 import Proetale.Mathlib.CategoryTheory.Comma.ArrowRefinement
 import Proetale.Mathlib.CategoryTheory.Comma.StructuredArrow.Basic
 import Proetale.Mathlib.CategoryTheory.Filtered.Basic
+import Proetale.Mathlib.CategoryTheory.Functor.Flat
 import Proetale.Mathlib.CategoryTheory.Limits.Comma
 import Proetale.Mathlib.CategoryTheory.Limits.FilteredColimitCommutesProduct
 import Proetale.Mathlib.CategoryTheory.Limits.FunctorToTypes
