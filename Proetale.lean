@@ -143,8 +143,16 @@ import Proetale.Topology.Comparison.Acyclicity
 import Proetale.Topology.Comparison.Affine
 import Proetale.Topology.Comparison.CechColimit
 import Proetale.Topology.Comparison.CohomologyComparison
+import Proetale.Topology.Comparison.ContinuousComparison
+import Proetale.Topology.Comparison.EllAdic
+import Proetale.Topology.Comparison.EllAdicCanonical
+import Proetale.Topology.Comparison.EllAdicLimit
 import Proetale.Topology.Comparison.FreeSheaf
+import Proetale.Topology.Comparison.LimitComparison
+import Proetale.Topology.Comparison.ProetConstantSheaf
+import Proetale.Topology.Comparison.RepleteExact
 import Proetale.Topology.Comparison.SectionsColimit
+import Proetale.Topology.Comparison.WeaklyContractible
 import Proetale.Topology.Flat.CompactOpenCovered
 import Proetale.Topology.Flat.ConstantSheaf
 import Proetale.Topology.Flat.QuasiCompactCover
