@@ -19,36 +19,36 @@ import Proetale.Mathlib.RingTheory.Henselian
 /-!
 # `P`-Henselian ring homomorphisms and generalized Henselization along a ring homomorphism
 
-Given a morphism property `P` of `CommRingCat` satisfying `HenselizationAlong.GoodProperty P`
-(contains identities, closed under composition, pushouts, and codiagonals, pre-ind-spreads,
-and essentially small under any ring `R` — in particular `P = CommRingCat.etale` or
-`P = CommRingCat.isLocalIso`), we develop the general theory of **`P`-Henselian ring
-homomorphisms** and the **generalized `P`-Henselization along a ring homomorphism**.
+Given a morphism property `P` of `CommRingCat` (in particular `P = CommRingCat.etale` or
+`P = CommRingCat.isLocalIso`), we instantiate the general categorical Kan-extension /
+orthogonal-factorization-system framework from
+`Proetale.Mathlib.CategoryTheory.MorphismProperty.Henselization` on `CommRingCat` to obtain
+**`P`-Henselian ring homomorphisms** and the **generalized `P`-Henselization along a ring
+homomorphism**, and then develop its commutative-algebra applications.
 
 ## Main definitions and results
 
 - **`P`-Henselian ring homomorphisms (Section 1)**:
-  - `RingHom.IsHenselianAlong P f`: right lifting property for retractions of `P`-maps over `f`.
-    Specializes to `RingHom.IsHenselian` (`P = CommRingCat.etale`) and `RingHom.IsZariskian`
+  - `RingHom.IsHenselianAlong P f := P.rlp (CommRingCat.ofHom f)`, specializing to
+    `RingHom.IsHenselian` (`P = CommRingCat.etale`) and `RingHom.IsZariskian`
     (`P = CommRingCat.isLocalIso`).
-  - Closure under isomorphisms, composition (`comp`), and right cancellation (`of_comp`).
-  - Automatic uniqueness and full orthogonal lifting against `P` (`existsUnique_lift_of_mem`)
-    and `Ind-P` (`existsUnique_lift_of_ind`), making `(Ind-P, IsHenselianAlong P)` an
-    orthogonal factorization system on `CommRingCat`.
+  - Equivalent to existence of retractions for `P`-maps over `f` (`iff_exists_retraction`),
+    unique right lifting against `P` and `Ind-P` (`existsUnique_lift_of_mem`,
+    `existsUnique_lift_of_ind`), closure under composition (`comp`), and right cancellation
+    (`of_comp`) — all deduced directly from the general categorical API.
   - For any `P ≥ isLocalIso`, `ker f ≤ Ideal.jacobson ⊥` (`ker_le_jacobson`).
   - For any Henselian homomorphism `f : R →+* A`, `(R, ker f)` is a Henselian pair
     (`RingHom.IsHenselian.henselianRing_ker`).
 
 - **Generalized `P`-Henselization and universal property (Section 2)**:
-  - `HenselizationAlong P R A := colim_{(B, B →_R A), R → B ∈ P} B` is `Ind-P` over `R`
-    (`ind_mem`, `indEtale`, `indZariski`).
-  - Its canonical map `toBase : HenselizationAlong P R A →ₐ[R] A` is **`P`-Henselian**
-    (`isHenselianAlong_toBase`, `isHenselian_toBase`, `isZariskian_toBase`).
-  - **Universal property** (`existsUnique_lift`, `lift`, `liftEquiv`): `(H_P(R → A), toBase)` is
-    initial among all factorizations `R → S → A` with `S → A` `P`-Henselian.
-  - **Characterization** (`isHenselianAlong_iff_bijective_algebraMap`): `R → A` is `P`-Henselian
-    iff `R → H_P(R → A)` is bijective.
-  - Functoriality (`mapRingHom`) and invariance under `Ind-P` base change (`bijective_map_of_ind`).
+  - `HenselizationAlong P R A` is defined as
+    `MorphismProperty.henselizationObj P (CommRingCat.ofHom (algebraMap R A))`,
+    the pointwise left Kan extension / density comonad object in `CommRingCat`, immediately
+    inheriting `Ind-P` (`ind_mem`, `indEtale`, `indZariski`), `P`-Henselianity of `toBase`
+    (`isHenselianAlong_toBase`, `isHenselian_toBase`, `isZariskian_toBase`), the universal
+    property (`existsUnique_lift`, `lift`, `liftEquiv`), the characterization
+    `isHenselianAlong_iff_bijective_algebraMap`, functoriality (`mapRingHom`), and invariance
+    under `Ind-P` base change (`bijective_map_of_ind`) directly from the categorical theorems.
 
 - **Zariskian maps into a product of fields (Section 3)** & **Ind-Zariski cover (Section 4)**:
   - For any Zariskian homomorphism `f : H →+* ∏_{i : I} K_i` into a product of fields:
@@ -80,13 +80,6 @@ homomorphisms** and the **generalized `P`-Henselization along a ring homomorphis
     coprime factorizations of monic polynomials uniquely.
   - `HenselianRing.exists_retraction_of_standardEtale`: Henselian pairs lift all standard étale
     sections (and conversely `(Ideal.Quotient.mk I).IsHenselian → HenselianRing R I` in Section 1).
-
-- **Categorical bridge — Kan extensions and orthogonal factorization systems (Section 8)**:
-  - Connects `RingHom.IsHenselianAlong P` and `HenselizationAlong P R A` to the general
-    categorical construction in `Proetale.Mathlib.CategoryTheory.MorphismProperty.Henselization`:
-    `RingHom.isHenselianAlong_iff_rlp`, `HenselizationAlong.isoHenselizationObj`, and
-    `MorphismProperty.IsWeakFactorizationSystem` instances for `(ind-étale, Henselian)` and
-    `(ind-Zariski, Zariskian)` on `CommRingCat`.
 -/
 
 universe u
@@ -117,10 +110,6 @@ instance : isLocalIso.{u}.IsMultiplicative where
     exact RingHom.IsLocalIso.of_bijective Function.bijective_id
   comp_mem {_ _ _} _ _ hf hg := RingHom.IsLocalIso.comp hg hf
 
-instance : isLocalIso.{u}.IsStableUnderCobaseChange := by
-  rw [isLocalIso, RingHom.isStableUnderCobaseChange_toMorphismProperty_iff]
-  exact RingHom.IsLocalIso.isStableUnderBaseChange
-
 instance (R : CommRingCat.{u}) :
     EssentiallySmall.{u} (MorphismProperty.Under isLocalIso.{u} ⊤ R) :=
   essentiallySmall_of_le (fun _ _ _ hf ↦
@@ -145,25 +134,20 @@ lemma isLocalIso_of_etale_of_surjective {X Y : CommRingCat.{u}} (f : X ⟶ Y)
   haveI : Algebra.IsLocalIso X Y := inferInstance
   rwa [← f.hom.algebraMap_toAlgebra, RingHom.isLocalIso_algebraMap]
 
+instance : etale.{u}.HasOfPrecompProperty etale.{u} where
+  of_precomp {X Y Z} f g hf hfg := by
+    change g.hom.Etale
+    algebraize [f.hom, g.hom, (f ≫ g).hom]
+    haveI : Algebra.Etale X Y := hf
+    haveI : Algebra.Etale X Z := hfg
+    haveI : IsScalarTower X Y Z := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+    haveI : Algebra.Etale Y Z := Algebra.Etale.of_restrictScalars X Y Z
+    rwa [← g.hom.algebraMap_toAlgebra, RingHom.etale_algebraMap]
+
 /-- For any étale morphism `f : X ⟶ Y`, the codiagonal `pushout f f ⟶ Y` is étale. -/
 lemma etale_codiag {X Y : CommRingCat.{u}} (f : X ⟶ Y) (hf : etale f) :
-    etale (pushout.desc (𝟙 Y) (𝟙 Y) rfl : pushout f f ⟶ Y) := by
-  set Z : CommRingCat.{u} := pushout f f
-  have hinl : etale (pushout.inl f f) := etale.pushout_inl f f hf
-  set g : Y ⟶ Z := pushout.inl f f
-  set h : Z ⟶ Y := pushout.desc (𝟙 Y) (𝟙 Y) rfl
-  have hgh : g ≫ h = 𝟙 Y := pushout.inl_desc _ _ _
-  change h.hom.Etale
-  algebraize [g.hom, h.hom]
-  haveI : Algebra.Etale Y Z := hinl
-  have hcomp : h.hom.comp g.hom = RingHom.id Y := congrArg CommRingCat.Hom.hom hgh
-  haveI : IsScalarTower Y Z Y :=
-    IsScalarTower.of_algebraMap_eq fun y ↦ by
-      change y = h.hom (g.hom y)
-      exact (RingHom.congr_fun hcomp y).symm
-  haveI : Algebra.Etale Y Y := inferInstance
-  haveI : Algebra.Etale Z Y := Algebra.Etale.of_restrictScalars Y Z Y
-  rwa [← h.hom.algebraMap_toAlgebra, RingHom.etale_algebraMap]
+    etale (pushout.desc (𝟙 Y) (𝟙 Y) rfl : pushout f f ⟶ Y) :=
+  MorphismProperty.codiag_mem f hf
 
 /-- For any local isomorphism `f : X ⟶ Y`, the codiagonal `pushout f f ⟶ Y` is a local
 isomorphism. -/
@@ -176,44 +160,21 @@ lemma isLocalIso_codiag {X Y : CommRingCat.{u}} (f : X ⟶ Y) (hf : isLocalIso f
     (pushout.inl_desc (𝟙 Y) (𝟙 Y) (rfl : f ≫ 𝟙 Y = f ≫ 𝟙 Y))
   exact h
 
+instance : isLocalIso.{u}.HasOfPrecompProperty isLocalIso.{u} :=
+  MorphismProperty.hasOfPrecompProperty_of_codiag fun f _ hf ↦ isLocalIso_codiag f hf
+
 end CommRingCat
 
 /-! ## Section 1: `P`-Henselian ring homomorphisms -/
 
-namespace HenselizationAlong
-
-/-- Hypotheses on a morphism property `P` of `CommRingCat` ensuring that
-`(Ind-P, IsHenselianAlong P)` forms an orthogonal factorization system on `CommRingCat`, with
-factorization given by the filtered colimit `HenselizationAlong P R A`. -/
-class GoodProperty (P : MorphismProperty CommRingCat.{u}) : Prop extends
-    P.IsMultiplicative, P.IsStableUnderCobaseChange, MorphismProperty.PreIndSpreads.{u} P where
-  respectsIso : P.RespectsIso := by infer_instance
-  codiag_mem : ∀ {X Y : CommRingCat.{u}} (f : X ⟶ Y),
-    P f → P (pushout.desc (𝟙 Y) (𝟙 Y) rfl : pushout f f ⟶ Y)
-  essentiallySmall_under : ∀ (R : CommRingCat.{u}),
-    EssentiallySmall.{u} (MorphismProperty.Under P ⊤ R)
-
-attribute [instance] GoodProperty.respectsIso GoodProperty.essentiallySmall_under
-
-instance : GoodProperty CommRingCat.etale.{u} where
-  codiag_mem := CommRingCat.etale_codiag
-  essentiallySmall_under _ := inferInstance
-
-instance : GoodProperty CommRingCat.isLocalIso.{u} where
-  codiag_mem := CommRingCat.isLocalIso_codiag
-  essentiallySmall_under _ := inferInstance
-
-end HenselizationAlong
-
-/-- A ring homomorphism `f : R →+* A` is **`P`-Henselian** if every `P`-morphism `u : R →+* C`
-equipped with a factorization `v : C →+* A` of `f` admits a retraction `s : C →+* R` over `A`.
-When `HenselizationAlong.GoodProperty P` holds, this is equivalent to unique right lifting
-against `P`, unique right lifting against `Ind-P`, and bijectivity of `R → H_P(R → A)`. -/
+/-- A ring homomorphism `f : R →+* A` is **`P`-Henselian** if `CommRingCat.ofHom f` has the right
+lifting property against `P` (`P.rlp (CommRingCat.ofHom f)`).
+Under the standard closure properties on `P`, this is equivalent to existence of retractions for
+`P`-maps over `f`, unique right lifting against `P` and `Ind-P`, and bijectivity of
+`R → H_P(R → A)`. -/
 def RingHom.IsHenselianAlong (P : MorphismProperty CommRingCat.{u})
     {R A : Type u} [CommRing R] [CommRing A] (f : R →+* A) : Prop :=
-  ∀ ⦃C : Type u⦄ [CommRing C] (u : R →+* C), P (CommRingCat.ofHom u) →
-    ∀ (v : C →+* A), v.comp u = f →
-      ∃ s : C →+* R, s.comp u = RingHom.id R ∧ f.comp s = v
+  P.rlp (CommRingCat.ofHom f)
 
 /-- A ring homomorphism `f : R →+* A` is **Henselian** if it is `etale`-Henselian
 (has the right lifting property against étale ring homomorphisms). -/
@@ -233,7 +194,7 @@ variable {P P₁ P₂ : MorphismProperty CommRingCat.{u}}
 `f` is `P₁`-Henselian. -/
 lemma mono (hP : P₁ ≤ P₂) {R A : Type u} [CommRing R] [CommRing A] {f : R →+* A}
     (hf : f.IsHenselianAlong P₂) : f.IsHenselianAlong P₁ :=
-  fun _ _ u hu v hv ↦ hf u (hP _ hu) v hv
+  fun _ _ u hu ↦ hf u (hP _ hu)
 
 /-- Every Henselian ring homomorphism is Zariskian. -/
 lemma _root_.RingHom.IsHenselian.isZariskian {R A : Type u} [CommRing R] [CommRing A]
@@ -243,161 +204,100 @@ lemma _root_.RingHom.IsHenselian.isZariskian {R A : Type u} [CommRing R] [CommRi
 /-- Every bijective ring homomorphism is `P`-Henselian for any `P`. -/
 lemma of_bijective {R A : Type u} [CommRing R] [CommRing A] {f : R →+* A}
     (hf : Function.Bijective f) : f.IsHenselianAlong P := by
-  let e : R ≃+* A := RingEquiv.ofBijective f hf
-  intro C _ u _ v hv
-  refine ⟨e.symm.toRingHom.comp v, ?_, ?_⟩
-  · ext r
-    change e.symm (v (u r)) = r
-    rw [← RingHom.comp_apply, hv]
-    exact e.symm_apply_apply r
-  · ext c
-    change e (e.symm (v c)) = v c
-    exact e.apply_symm_apply (v c)
+  haveI : IsIso (CommRingCat.ofHom f) :=
+    (ConcreteCategory.isIso_iff_bijective (CommRingCat.ofHom f)).mpr hf
+  exact MorphismProperty.rlp_of_isIso P (CommRingCat.ofHom f)
 
 /-- The identity ring homomorphism is `P`-Henselian for any `P`. -/
 lemma id (R : Type u) [CommRing R] : (RingHom.id R).IsHenselianAlong P :=
   of_bijective Function.bijective_id
 
+/-- **Composition**: the composite of two `P`-Henselian ring homomorphisms is `P`-Henselian. -/
+theorem comp {R S A : Type u} [CommRing R] [CommRing S] [CommRing A]
+    {f : R →+* S} {g : S →+* A} (hg : g.IsHenselianAlong P) (hf : f.IsHenselianAlong P) :
+    (g.comp f).IsHenselianAlong P :=
+  P.rlp.comp_mem (CommRingCat.ofHom f) (CommRingCat.ofHom g) hf hg
+
 /-- Precomposing a `P`-Henselian ring homomorphism with a ring isomorphism preserves
 `P`-Henselianity. -/
-lemma of_comp_ringEquiv [HenselizationAlong.GoodProperty P]
-    {R R' A : Type u} [CommRing R] [CommRing R'] [CommRing A]
+lemma of_comp_ringEquiv {R R' A : Type u} [CommRing R] [CommRing R'] [CommRing A]
     (e : R ≃+* R') {f : R' →+* A} (hf : f.IsHenselianAlong P) :
-    (f.comp e.toRingHom).IsHenselianAlong P := by
-  intro C _ u hu v hv
-  have hu' : P (CommRingCat.ofHom (u.comp e.symm.toRingHom)) := by
-    have hcomp : CommRingCat.ofHom (u.comp e.symm.toRingHom) =
-        (CommRingCat.ofHom e.symm.toRingHom) ≫ CommRingCat.ofHom u := rfl
-    rw [hcomp]
-    haveI : IsIso (CommRingCat.ofHom e.symm.toRingHom) :=
-      (RingEquiv.toCommRingCatIso e.symm).isIso_hom
-    exact P.comp_mem _ _ (P.of_isIso _) hu
-  have hv' : v.comp (u.comp e.symm.toRingHom) = f := by
-    ext x
-    change (v.comp u) (e.symm x) = f x
-    rw [hv]
-    simp
-  obtain ⟨s, hs1, hs2⟩ := hf (u.comp e.symm.toRingHom) hu' v hv'
-  refine ⟨e.symm.toRingHom.comp s, ?_, ?_⟩
-  · ext r
-    change e.symm (s (u r)) = r
-    have h1 := RingHom.congr_fun hs1 (e r)
-    simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
-      RingEquiv.symm_apply_apply, RingHom.id_apply] at h1
-    rw [h1, RingEquiv.symm_apply_apply]
-  · ext c
-    change f (e (e.symm (s c))) = v c
-    rw [RingEquiv.apply_symm_apply]
-    exact RingHom.congr_fun hs2 c
+    (f.comp e.toRingHom).IsHenselianAlong P :=
+  hf.comp (of_bijective e.bijective)
 
 /-- Postcomposing a `P`-Henselian ring homomorphism with a ring isomorphism preserves
 `P`-Henselianity. -/
 lemma of_ringEquiv_comp {R A A' : Type u} [CommRing R] [CommRing A] [CommRing A']
     (e : A ≃+* A') {f : R →+* A} (hf : f.IsHenselianAlong P) :
-    (e.toRingHom.comp f).IsHenselianAlong P := by
-  intro C _ u hu v hv
-  have hv' : (e.symm.toRingHom.comp v).comp u = f := by
-    ext r
-    change e.symm ((v.comp u) r) = f r
-    rw [hv]
-    exact e.symm_apply_apply (f r)
-  obtain ⟨s, hs1, hs2⟩ := hf u hu (e.symm.toRingHom.comp v) hv'
-  refine ⟨s, hs1, ?_⟩
-  ext c
-  change e (f (s c)) = v c
-  rw [← RingHom.comp_apply, hs2]
-  exact e.apply_symm_apply (v c)
+    (e.toRingHom.comp f).IsHenselianAlong P :=
+  (of_bijective e.bijective).comp hf
 
-/-- **Uniqueness of lifts over `A`**: if `f : R →+* A` is `P`-Henselian, `g : B →+* C` lies in
-`P`, and `s₁, s₂ : C →+* R` agree on `B` and after composing with `f`, then `s₁ = s₂`. -/
-theorem eq_of_comp_eq [HenselizationAlong.GoodProperty P]
+/-- Characterization of `P`-Henselianity via existence of retractions for `P`-maps over `f`,
+deduced from `MorphismProperty.rlp_iff_exists_retraction`. -/
+theorem iff_exists_retraction [P.IsStableUnderCobaseChange]
+    {R A : Type u} [CommRing R] [CommRing A] {f : R →+* A} :
+    f.IsHenselianAlong P ↔
+      ∀ ⦃C : Type u⦄ [CommRing C] (u : R →+* C), P (CommRingCat.ofHom u) →
+        ∀ (v : C →+* A), v.comp u = f →
+          ∃ s : C →+* R, s.comp u = RingHom.id R ∧ f.comp s = v := by
+  change P.rlp (CommRingCat.ofHom f) ↔ _
+  rw [MorphismProperty.rlp_iff_exists_retraction]
+  constructor
+  · intro hf C _ u hu v hv
+    obtain ⟨s, hs1, hs2⟩ := hf (CommRingCat.ofHom u) hu (CommRingCat.ofHom v)
+      (CommRingCat.hom_ext hv)
+    exact ⟨s.hom, congrArg CommRingCat.Hom.hom hs1, congrArg CommRingCat.Hom.hom hs2⟩
+  · intro hf Z u hu v hv
+    obtain ⟨s, hs1, hs2⟩ := hf u.hom hu v.hom (congrArg CommRingCat.Hom.hom hv)
+    exact ⟨CommRingCat.ofHom s, CommRingCat.hom_ext hs1, CommRingCat.hom_ext hs2⟩
+
+lemma of_exists_retraction [P.IsStableUnderCobaseChange]
+    {R A : Type u} [CommRing R] [CommRing A] {f : R →+* A}
+    (h : ∀ ⦃C : Type u⦄ [CommRing C] (u : R →+* C), P (CommRingCat.ofHom u) →
+      ∀ (v : C →+* A), v.comp u = f →
+        ∃ s : C →+* R, s.comp u = RingHom.id R ∧ f.comp s = v) :
+    f.IsHenselianAlong P :=
+  iff_exists_retraction.mpr h
+
+/-- Every `P`-morphism `u : R →+* C` over a `P`-Henselian homomorphism `f : R →+* A` admits a
+retraction `s : C →+* R` over `A`. -/
+lemma exists_retraction [P.IsStableUnderCobaseChange]
+    {R A C : Type u} [CommRing R] [CommRing A] [CommRing C]
+    {f : R →+* A} (hf : f.IsHenselianAlong P)
+    (u : R →+* C) (hu : P (CommRingCat.ofHom u)) (v : C →+* A) (hv : v.comp u = f) :
+    ∃ s : C →+* R, s.comp u = RingHom.id R ∧ f.comp s = v :=
+  iff_exists_retraction.mp hf u hu v hv
+
+/-- **Uniqueness of lifts over `A`** (from `MorphismProperty.eq_of_comp_eq_of_rlp`). -/
+theorem eq_of_comp_eq [P.ContainsIdentities] [P.IsStableUnderCobaseChange]
+    [P.HasOfPrecompProperty P]
     {R A B C : Type u} [CommRing R] [CommRing A] [CommRing B] [CommRing C]
     {f : R →+* A} (hf : f.IsHenselianAlong P)
     (g : B →+* C) (hg : P (CommRingCat.ofHom g))
     (s₁ s₂ : C →+* R) (hB : s₁.comp g = s₂.comp g) (hA : f.comp s₁ = f.comp s₂) :
-    s₁ = s₂ := by
-  set gC := CommRingCat.ofHom g
-  set s₁C := CommRingCat.ofHom s₁
-  set s₂C := CommRingCat.ofHom s₂
-  have hBC : gC ≫ s₁C = gC ≫ s₂C := CommRingCat.hom_ext hB
-  let Δ : pushout gC gC ⟶ CommRingCat.of C := pushout.desc (𝟙 _) (𝟙 _) rfl
-  have hΔ : P Δ := HenselizationAlong.GoodProperty.codiag_mem gC hg
-  let s₁₂ : pushout gC gC ⟶ CommRingCat.of R := pushout.desc s₁C s₂C hBC
-  let q : CommRingCat.of R ⟶ pushout Δ s₁₂ := pushout.inr Δ s₁₂
-  have hq : P q := P.pushout_inr Δ s₁₂ hΔ
-  have hqeq : s₁C ≫ q = s₂C ≫ q := by
-    have h1 : pushout.inl gC gC ≫ s₁₂ ≫ q = s₁C ≫ q := by rw [pushout.inl_desc_assoc]
-    have h2 : pushout.inr gC gC ≫ s₁₂ ≫ q = s₂C ≫ q := by rw [pushout.inr_desc_assoc]
-    rw [← h1, ← h2, pushout.condition.symm, pushout.inl_desc_assoc, pushout.inr_desc_assoc]
-  let fC := CommRingCat.ofHom f
-  have hAC : s₁C ≫ fC = s₂C ≫ fC := CommRingCat.hom_ext hA
-  have hΔf : Δ ≫ s₁C ≫ fC = s₁₂ ≫ fC := by
-    apply pushout.hom_ext
-    · rw [pushout.inl_desc_assoc, Category.id_comp, pushout.inl_desc_assoc]
-    · rw [pushout.inr_desc_assoc, Category.id_comp, pushout.inr_desc_assoc, hAC]
-  let vC : pushout Δ s₁₂ ⟶ CommRingCat.of A := pushout.desc (s₁C ≫ fC) fC hΔf
-  have hvC : vC.hom.comp q.hom = f :=
-    congrArg CommRingCat.Hom.hom (pushout.inr_desc (s₁C ≫ fC) fC hΔf)
-  obtain ⟨r, hr, -⟩ := hf q.hom hq vC.hom hvC
-  ext c
-  have hq_c : q.hom (s₁ c) = q.hom (s₂ c) :=
-    DFunLike.congr_fun (congrArg CommRingCat.Hom.hom hqeq) c
-  calc s₁ c = r (q.hom (s₁ c)) := (RingHom.congr_fun hr (s₁ c)).symm
-    _ = r (q.hom (s₂ c)) := by rw [hq_c]
-    _ = s₂ c := RingHom.congr_fun hr (s₂ c)
+    s₁ = s₂ :=
+  congrArg CommRingCat.Hom.hom <|
+    MorphismProperty.eq_of_comp_eq_of_rlp hf hg
+      (CommRingCat.hom_ext hB) (CommRingCat.hom_ext hA)
 
-/-- **Unique right lifting property against `P`**: if `f : R →+* A` is `P`-Henselian and
-`u : R₀ →+* B` is in `P`, then every commutative square `v ∘ u = f ∘ φ` admits a unique
-diagonal filler `g : B →+* R`. -/
-theorem existsUnique_lift_of_mem [HenselizationAlong.GoodProperty P]
+/-- **Unique right lifting property against `P`**
+(from `MorphismProperty.existsUnique_lift_of_rlp`). -/
+theorem existsUnique_lift_of_mem [P.ContainsIdentities] [P.IsStableUnderCobaseChange]
+    [P.HasOfPrecompProperty P]
     {R₀ B R A : Type u} [CommRing R₀] [CommRing B] [CommRing R] [CommRing A]
     {f : R →+* A} (hf : f.IsHenselianAlong P)
     (u : R₀ →+* B) (hu : P (CommRingCat.ofHom u))
     (φ : R₀ →+* R) (v : B →+* A) (hsq : v.comp u = f.comp φ) :
     ∃! g : B →+* R, g.comp u = φ ∧ f.comp g = v := by
-  let uC := CommRingCat.ofHom u
-  let φC := CommRingCat.ofHom φ
-  let Q : CommRingCat.{u} := pushout uC φC
-  have hQ : P (pushout.inr uC φC) := P.pushout_inr uC φC hu
-  have hsqC : uC ≫ CommRingCat.ofHom v = φC ≫ CommRingCat.ofHom f := CommRingCat.hom_ext hsq
-  let vQ : Q ⟶ CommRingCat.of A :=
-    pushout.desc (CommRingCat.ofHom v) (CommRingCat.ofHom f) hsqC
-  have hvQ : vQ.hom.comp (pushout.inr uC φC).hom = f :=
-    congrArg CommRingCat.Hom.hom
-      (pushout.inr_desc (CommRingCat.ofHom v) (CommRingCat.ofHom f) hsqC)
-  have hvQl : vQ.hom.comp (pushout.inl uC φC).hom = v :=
-    congrArg CommRingCat.Hom.hom
-      (pushout.inl_desc (CommRingCat.ofHom v) (CommRingCat.ofHom f) hsqC)
-  obtain ⟨s, hs1, hs2⟩ := hf (pushout.inr uC φC).hom hQ vQ.hom hvQ
-  refine ⟨s.comp (pushout.inl uC φC).hom, ⟨?_, ?_⟩, ?_⟩
-  · ext r₀
-    have hcond : (pushout.inl uC φC).hom (u r₀) = (pushout.inr uC φC).hom (φ r₀) :=
-      DFunLike.congr_fun (congrArg CommRingCat.Hom.hom (pushout.condition (f := uC) (g := φC))) r₀
-    change s ((pushout.inl uC φC).hom (u r₀)) = φ r₀
-    rw [hcond]
-    exact RingHom.congr_fun hs1 (φ r₀)
-  · ext b
-    change f (s ((pushout.inl uC φC).hom b)) = v b
-    rw [← RingHom.comp_apply, hs2]
-    exact RingHom.congr_fun hvQl b
-  · intro g' ⟨hg'1, hg'2⟩
-    refine hf.eq_of_comp_eq u hu g' (s.comp (pushout.inl uC φC).hom) ?_ ?_
-    · rw [hg'1]
-      ext r₀
-      have hcond : (pushout.inl uC φC).hom (u r₀) = (pushout.inr uC φC).hom (φ r₀) :=
-        DFunLike.congr_fun
-          (congrArg CommRingCat.Hom.hom (pushout.condition (f := uC) (g := φC))) r₀
-      change φ r₀ = s ((pushout.inl uC φC).hom (u r₀))
-      rw [hcond]
-      exact (RingHom.congr_fun hs1 (φ r₀)).symm
-    · rw [hg'2]
-      ext b
-      change v b = f (s ((pushout.inl uC φC).hom b))
-      rw [← RingHom.comp_apply, hs2]
-      exact (RingHom.congr_fun hvQl b).symm
+  obtain ⟨g, ⟨hg1, hg2⟩, hg_uniq⟩ :=
+    MorphismProperty.existsUnique_lift_of_rlp hf hu (CommRingCat.hom_ext hsq)
+  exact ⟨g.hom, ⟨congrArg CommRingCat.Hom.hom hg1, congrArg CommRingCat.Hom.hom hg2⟩,
+    fun g' ⟨hg'1, hg'2⟩ ↦ congrArg CommRingCat.Hom.hom <|
+      hg_uniq (CommRingCat.ofHom g') ⟨CommRingCat.hom_ext hg'1, CommRingCat.hom_ext hg'2⟩⟩
 
 /-- Unique retraction for `P`-maps over a `P`-Henselian ring homomorphism `f : R →+* A`. -/
-theorem existsUnique_retraction_of_mem [HenselizationAlong.GoodProperty P]
+theorem existsUnique_retraction_of_mem [P.ContainsIdentities] [P.IsStableUnderCobaseChange]
+    [P.HasOfPrecompProperty P]
     {R A C : Type u} [CommRing R] [CommRing A] [CommRing C]
     {f : R →+* A} (hf : f.IsHenselianAlong P)
     (u : R →+* C) (hu : P (CommRingCat.ofHom u))
@@ -405,111 +305,45 @@ theorem existsUnique_retraction_of_mem [HenselizationAlong.GoodProperty P]
     ∃! s : C →+* R, s.comp u = RingHom.id R ∧ f.comp s = v :=
   hf.existsUnique_lift_of_mem u hu (RingHom.id R) v (by simpa using hv)
 
-/-- **Composition**: the composite of two `P`-Henselian ring homomorphisms is `P`-Henselian. -/
-theorem comp [HenselizationAlong.GoodProperty P]
-    {R S A : Type u} [CommRing R] [CommRing S] [CommRing A]
-    {f : R →+* S} {g : S →+* A} (hg : g.IsHenselianAlong P) (hf : f.IsHenselianAlong P) :
-    (g.comp f).IsHenselianAlong P := by
-  intro C _ u hu v hv
-  obtain ⟨w, ⟨hw1, hw2⟩, -⟩ := hg.existsUnique_lift_of_mem u hu f v hv
-  obtain ⟨s, hs1, hs2⟩ := hf u hu w hw1
-  refine ⟨s, hs1, ?_⟩
-  rw [RingHom.comp_assoc, hs2, hw2]
-
-/-- **Right cancellation**: if `g ∘ f` and `g` are `P`-Henselian, then `f` is `P`-Henselian. -/
-theorem of_comp [HenselizationAlong.GoodProperty P]
+/-- **Right cancellation**: if `g ∘ f` and `g` are `P`-Henselian, then `f` is `P`-Henselian
+(from `MorphismProperty.rlp_of_comp`). -/
+theorem of_comp [P.ContainsIdentities] [P.IsStableUnderCobaseChange] [P.HasOfPrecompProperty P]
     {R S A : Type u} [CommRing R] [CommRing S] [CommRing A]
     {f : R →+* S} {g : S →+* A} (hgf : (g.comp f).IsHenselianAlong P) (hg : g.IsHenselianAlong P) :
-    f.IsHenselianAlong P := by
-  intro C _ u hu v hv
-  have hvg : (g.comp v).comp u = g.comp f := by rw [RingHom.comp_assoc, hv]
-  obtain ⟨s, hs1, hs2⟩ := hgf u hu (g.comp v) hvg
-  refine ⟨s, hs1, ?_⟩
-  refine hg.eq_of_comp_eq u hu (f.comp s) v ?_ ?_
-  · rw [RingHom.comp_assoc, hs1, RingHom.comp_id, hv]
-  · rw [← RingHom.comp_assoc, hs2]
+    f.IsHenselianAlong P :=
+  MorphismProperty.rlp_of_comp (f := CommRingCat.ofHom f) (g := CommRingCat.ofHom g) hgf hg
 
-/-- **Uniqueness of lifts from `Ind-P`-maps**: if `f : R →+* A` is `P`-Henselian,
-`u : R₀ →+* D` lies in `Ind-P`, and `g₁, g₂ : D →+* R` agree on `R₀` and after composing with
-`f`, then `g₁ = g₂`. -/
-theorem eq_of_comp_ind_eq [HenselizationAlong.GoodProperty P]
+/-- **Uniqueness of lifts from `Ind-P`-maps**
+(from `MorphismProperty.eq_of_comp_ind_eq_of_rlp`). -/
+theorem eq_of_comp_ind_eq [P.ContainsIdentities] [P.IsStableUnderCobaseChange]
+    [P.HasOfPrecompProperty P]
     {R₀ D R A : Type u} [CommRing R₀] [CommRing D] [CommRing R] [CommRing A]
     {f : R →+* A} (hf : f.IsHenselianAlong P)
     (u : R₀ →+* D) (hu : MorphismProperty.ind.{u} P (CommRingCat.ofHom u))
     (g₁ g₂ : D →+* R) (hR₀ : g₁.comp u = g₂.comp u) (hA : f.comp g₁ = f.comp g₂) :
-    g₁ = g₂ := by
-  obtain ⟨J, _, _, F, t, s_ι, hs_colim, hts⟩ := hu
-  have htot : CommRingCat.ofHom g₁ = CommRingCat.ofHom g₂ := by
-    apply hs_colim.hom_ext; intro j
-    apply CommRingCat.hom_ext
-    refine hf.eq_of_comp_eq (t.app j).hom (hts j).1
-      (g₁.comp (s_ι.app j).hom) (g₂.comp (s_ι.app j).hom) ?_ ?_
-    · have htj : (s_ι.app j).hom.comp (t.app j).hom = u :=
-        congrArg CommRingCat.Hom.hom (hts j).2
-      rw [RingHom.comp_assoc, htj, RingHom.comp_assoc, htj, hR₀]
-    · rw [← RingHom.comp_assoc, ← RingHom.comp_assoc, hA]
-  exact congrArg CommRingCat.Hom.hom htot
+    g₁ = g₂ :=
+  congrArg CommRingCat.Hom.hom <|
+    MorphismProperty.eq_of_comp_ind_eq_of_rlp hf hu
+      (CommRingCat.hom_ext hR₀) (CommRingCat.hom_ext hA)
 
-/-- **Unique right lifting property against `Ind-P`**: if `f : R →+* A` is `P`-Henselian and
-`u : R₀ →+* D` lies in `Ind-P`, then every commutative square `v ∘ u = f ∘ φ` admits a unique
-diagonal filler `g : D →+* R`. -/
-theorem existsUnique_lift_of_ind [HenselizationAlong.GoodProperty P]
+/-- **Unique right lifting property against `Ind-P`**
+(from `MorphismProperty.existsUnique_lift_of_ind_of_rlp`). -/
+theorem existsUnique_lift_of_ind [P.ContainsIdentities] [P.IsStableUnderCobaseChange]
+    [P.HasOfPrecompProperty P]
     {R₀ D R A : Type u} [CommRing R₀] [CommRing D] [CommRing R] [CommRing A]
     {f : R →+* A} (hf : f.IsHenselianAlong P)
     (u : R₀ →+* D) (hu : MorphismProperty.ind.{u} P (CommRingCat.ofHom u))
     (φ : R₀ →+* R) (v : D →+* A) (hsq : v.comp u = f.comp φ) :
     ∃! g : D →+* R, g.comp u = φ ∧ f.comp g = v := by
-  obtain ⟨J, _, _, F, t, s_ι, hs_colim, hts⟩ := hu
-  have hstep : ∀ j : J, ∃! gj : F.obj j →+* R,
-      gj.comp (t.app j).hom = φ ∧ f.comp gj = v.comp (s_ι.app j).hom := by
-    intro j
-    refine hf.existsUnique_lift_of_mem (t.app j).hom (hts j).1 φ (v.comp (s_ι.app j).hom) ?_
-    have htj : (s_ι.app j).hom.comp (t.app j).hom = u :=
-      congrArg CommRingCat.Hom.hom (hts j).2
-    rw [RingHom.comp_assoc, htj, hsq]
-  let gStage (j : J) : F.obj j ⟶ CommRingCat.of R :=
-    CommRingCat.ofHom (hstep j).choose
-  have hgStage_nat : ∀ {j₁ j₂ : J} (α : j₁ ⟶ j₂), F.map α ≫ gStage j₂ = gStage j₁ := by
-    intro j₁ j₂ α
-    apply CommRingCat.hom_ext
-    refine (hstep j₁).choose_spec.2 ((gStage j₂).hom.comp (F.map α).hom) ⟨?_, ?_⟩
-    · have ht_nat : (F.map α).hom.comp (t.app j₁).hom = (t.app j₂).hom := by
-        have h := t.naturality α
-        simp only [Functor.const_obj_map] at h
-        exact congrArg CommRingCat.Hom.hom h.symm
-      rw [RingHom.comp_assoc, ht_nat]
-      exact (hstep j₂).choose_spec.1.1
-    · have hs_nat : (s_ι.app j₂).hom.comp (F.map α).hom = (s_ι.app j₁).hom := by
-        have h := s_ι.naturality α
-        simp only [Functor.const_obj_map] at h
-        exact congrArg CommRingCat.Hom.hom h
-      change f.comp ((hstep j₂).choose.comp (F.map α).hom) = v.comp (s_ι.app j₁).hom
-      rw [← RingHom.comp_assoc, (hstep j₂).choose_spec.1.2, RingHom.comp_assoc, hs_nat]
-  let gCocone : Cocone F :=
-    { pt := CommRingCat.of R
-      ι := { app := gStage, naturality := fun _ _ α ↦ by simpa using hgStage_nat α } }
-  let gCat : CommRingCat.of D ⟶ CommRingCat.of R := hs_colim.desc gCocone
-  have hg_comp : gCat.hom.comp u = φ := by
-    obtain ⟨j₀⟩ := IsFiltered.nonempty (C := J)
-    have htj : (s_ι.app j₀).hom.comp (t.app j₀).hom = u :=
-      congrArg CommRingCat.Hom.hom (hts j₀).2
-    have hfac : gCat.hom.comp (s_ι.app j₀).hom = (gStage j₀).hom :=
-      congrArg CommRingCat.Hom.hom (hs_colim.fac gCocone j₀)
-    rw [← htj, ← RingHom.comp_assoc, hfac]
-    exact (hstep j₀).choose_spec.1.1
-  have hfg : f.comp gCat.hom = v := by
-    have htot : gCat ≫ CommRingCat.ofHom f = CommRingCat.ofHom v := by
-      apply hs_colim.hom_ext; intro j
-      have hfac : s_ι.app j ≫ gCat = gStage j := hs_colim.fac gCocone j
-      rw [← Category.assoc, hfac]
-      exact CommRingCat.hom_ext (hstep j).choose_spec.1.2
-    exact congrArg CommRingCat.Hom.hom htot
-  refine ⟨gCat.hom, ⟨hg_comp, hfg⟩, fun g' ⟨hg'1, hg'2⟩ ↦ ?_⟩
-  exact hf.eq_of_comp_ind_eq u ⟨J, ‹_›, ‹_›, F, t, s_ι, hs_colim, hts⟩ g' gCat.hom
-    (hg'1.trans hg_comp.symm) (hg'2.trans hfg.symm)
+  obtain ⟨g, ⟨hg1, hg2⟩, hg_uniq⟩ :=
+    MorphismProperty.existsUnique_lift_of_ind_of_rlp hf hu (CommRingCat.hom_ext hsq)
+  exact ⟨g.hom, ⟨congrArg CommRingCat.Hom.hom hg1, congrArg CommRingCat.Hom.hom hg2⟩,
+    fun g' ⟨hg'1, hg'2⟩ ↦ congrArg CommRingCat.Hom.hom <|
+      hg_uniq (CommRingCat.ofHom g') ⟨CommRingCat.hom_ext hg'1, CommRingCat.hom_ext hg'2⟩⟩
 
 /-- Unique retraction for `Ind-P`-maps over a `P`-Henselian ring homomorphism `f : R →+* A`. -/
-theorem existsUnique_retraction_of_ind [HenselizationAlong.GoodProperty P]
+theorem existsUnique_retraction_of_ind [P.ContainsIdentities] [P.IsStableUnderCobaseChange]
+    [P.HasOfPrecompProperty P]
     {R A D : Type u} [CommRing R] [CommRing A] [CommRing D]
     {f : R →+* A} (hf : f.IsHenselianAlong P)
     (u : R →+* D) (hu : MorphismProperty.ind.{u} P (CommRingCat.ofHom u))
@@ -531,8 +365,7 @@ lemma ker_le_jacobson (hZar : CommRingCat.isLocalIso.{u} ≤ P)
     rw [map_add, map_mul, hx, zero_mul, map_one, zero_add]
     exact isUnit_one
   let uy : R →+* Localization.Away (x * y + 1) := algebraMap R (Localization.Away (x * y + 1))
-  have hPy : P (CommRingCat.ofHom uy) := by
-    apply hZar
+  have hPy : CommRingCat.isLocalIso.{u} (CommRingCat.ofHom uy) := by
     change uy.IsLocalIso
     rw [RingHom.isLocalIso_algebraMap]
     haveI : Algebra.IsStandardOpenImmersion R (Localization.Away (x * y + 1)) :=
@@ -542,7 +375,7 @@ lemma ker_le_jacobson (hZar : CommRingCat.isLocalIso.{u} ≤ P)
     IsLocalization.Away.lift (x * y + 1) huy
   have hvy : vy.comp uy = f :=
     RingHom.ext fun z ↦ IsLocalization.Away.lift_eq (x * y + 1) huy z
-  obtain ⟨sy, hsy, -⟩ := hf uy hPy vy hvy
+  obtain ⟨sy, hsy, -⟩ := (hf.mono hZar).exists_retraction uy hPy vy hvy
   have hunit : IsUnit (uy (x * y + 1)) := IsLocalization.Away.algebraMap_isUnit (x * y + 1)
   have hmap := hunit.map sy
   rwa [← RingHom.comp_apply, hsy, RingHom.id_apply] at hmap
@@ -583,7 +416,7 @@ theorem henselianRing_ker {R A : Type u} [CommRing R] [CommRing A] {f : R →+* 
   have hC : CommRingCat.etale.{u} (CommRingCat.ofHom (algebraMap R C)) := by
     change (algebraMap R C).Etale
     exact RingHom.etale_algebraMap.mpr inferInstance
-  obtain ⟨s, hs1, hs2⟩ := hf (algebraMap R C) hC v hv
+  obtain ⟨s, hs1, hs2⟩ := hf.exists_retraction (algebraMap R C) hC v hv
   refine ⟨{ toRingHom := s, commutes' := fun x ↦ RingHom.congr_fun hs1 x }, ?_⟩
   ext c
   apply hfbar_inj
@@ -605,252 +438,48 @@ section Definition
 variable (P : MorphismProperty CommRingCat.{u})
 variable (R A : Type u) [CommRing R] [CommRing A] [Algebra R A]
 
-/-- The object property on `CommAlgCat R` of algebras whose structure map lies in `P`. -/
-def objProp : ObjectProperty (CommAlgCat.{u} R) :=
-  fun B ↦ P (CommRingCat.ofHom (algebraMap R B))
-
-/-- The indexing category of `P`-factorizations `R → B → A` of `R → A`. -/
-abbrev Index :=
-  CostructuredArrow (objProp P R).ι (CommAlgCat.of R A)
-
-/-- Construct an object of `Index P R A` from a `P`-algebra `B` over `R` equipped with an
-`R`-algebra homomorphism `B →ₐ[R] A`. -/
-def indexMk {B : Type u} [CommRing B] [Algebra R B]
-    (hB : P (CommRingCat.ofHom (algebraMap R B))) (h : B →ₐ[R] A) :
-    Index P R A :=
-  CostructuredArrow.mk (S := (objProp P R).ι)
-    (Y := ⟨CommAlgCat.of R B, hB⟩) (CommAlgCat.ofHom h)
-
-variable [GoodProperty P]
-
-instance essentiallySmall_objProp : EssentiallySmall.{u} (objProp P R).FullSubcategory := by
-  haveI : EssentiallySmall.{u} (MorphismProperty.Under P ⊤ (CommRingCat.of R)) :=
-    GoodProperty.essentiallySmall_under (P := P) (CommRingCat.of R)
-  let F : (objProp P R).FullSubcategory ⥤ MorphismProperty.Under P ⊤ (CommRingCat.of R) :=
-    { obj := fun X ↦
-        MorphismProperty.Under.mk (P := P) (Q := ⊤)
-          (CommRingCat.ofHom (algebraMap R X.obj)) X.property
-      map := fun {X Y} f ↦
-        MorphismProperty.Under.homMk (CommRingCat.ofHom f.hom.hom.toRingHom)
-          (by ext r; exact f.hom.hom.commutes r) trivial
-      map_id := fun _ ↦ rfl
-      map_comp := fun _ _ ↦ rfl }
-  let hff : F.FullyFaithful :=
-    { preimage := fun {X Y} f ↦
-        ObjectProperty.homMk (CommAlgCat.ofHom
-          { toRingHom := f.right.hom
-            commutes' := fun r ↦
-              (DFunLike.congr_fun (congrArg CommRingCat.Hom.hom (MorphismProperty.Under.w f)) r) })
-      map_preimage := fun _ ↦ rfl
-      preimage_map := fun _ ↦ rfl }
-  haveI : F.Full := hff.full
-  haveI : F.Faithful := hff.faithful
-  exact essentiallySmall_of_fully_faithful.{u} F
-
-instance essentiallySmall_index : EssentiallySmall.{u} (Index P R A) := by
-  dsimp only [Index]
-  haveI : ∀ (X : (objProp P R).FullSubcategory),
-      Small.{u} ((objProp P R).ι.obj X ⟶ CommAlgCat.of R A) := fun _ ↦ inferInstance
-  infer_instance
-
-/-- The indexing category `Index P R A` is filtered: it has an initial object (`R`), binary
-coproducts (`B₁ ⊗_R B₂`), and coequalizers (pushout of the codiagonal `B₁ ⊗_R B₁ → B₁`). -/
-instance isFiltered_index : IsFiltered (Index P R A) where
-  nonempty :=
-    ⟨indexMk P R A (P.id_mem (CommRingCat.of R)) (Algebra.ofId R A)⟩
-  cocone_objs X Y := by
-    let B₁ : Type u := X.left.obj
-    let B₂ : Type u := Y.left.obj
-    have hP₂ : P (CommRingCat.ofHom (algebraMap B₁ (B₁ ⊗[R] B₂))) := by
-      letI : Algebra B₂ (B₁ ⊗[R] B₂) := Algebra.TensorProduct.rightAlgebra
-      have hpo : IsPushout (CommRingCat.ofHom (algebraMap R B₁))
-          (CommRingCat.ofHom (algebraMap R B₂))
-          (CommRingCat.ofHom (algebraMap B₁ (B₁ ⊗[R] B₂)))
-          (CommRingCat.ofHom (algebraMap B₂ (B₁ ⊗[R] B₂))) := by
-        rw [CommRingCat.isPushout_iff_isPushout]
-        exact Algebra.IsPushout.of_equiv (AlgEquiv.refl : B₁ ⊗[R] B₂ ≃ₐ[B₁] B₁ ⊗[R] B₂) rfl
-      exact P.of_isPushout hpo Y.left.property
-    have hP : P (CommRingCat.ofHom (algebraMap R (B₁ ⊗[R] B₂))) := by
-      have hcomp : CommRingCat.ofHom (algebraMap R (B₁ ⊗[R] B₂)) =
-          CommRingCat.ofHom (algebraMap R B₁) ≫
-            CommRingCat.ofHom (algebraMap B₁ (B₁ ⊗[R] B₂)) := by
-        ext r; exact IsScalarTower.algebraMap_apply R B₁ (B₁ ⊗[R] B₂) r
-      rw [hcomp]
-      exact P.comp_mem _ _ X.left.property hP₂
-    let hXY : B₁ ⊗[R] B₂ →ₐ[R] A :=
-      Algebra.TensorProduct.lift X.hom.hom Y.hom.hom fun _ _ ↦ Commute.all _ _
-    let Z : Index P R A := indexMk P R A hP hXY
-    refine ⟨Z, ?_, ?_, trivial⟩
-    · refine CostructuredArrow.homMk
-        (ObjectProperty.homMk (CommAlgCat.ofHom
-          (Algebra.TensorProduct.includeLeft (R := R) (S := R) (A := B₁) (B := B₂)))) ?_
-      apply CommAlgCat.hom_ext; ext b₁
-      simp [hXY, Z, indexMk]
-    · refine CostructuredArrow.homMk
-        (ObjectProperty.homMk (CommAlgCat.ofHom
-          (Algebra.TensorProduct.includeRight (R := R) (A := B₁) (B := B₂)))) ?_
-      apply CommAlgCat.hom_ext; ext b₂
-      simp [hXY, Z, indexMk]
-  cocone_maps {X Y} φ₁ φ₂ := by
-    let gX : CommRingCat.of R ⟶ CommRingCat.of X.left.obj :=
-      CommRingCat.ofHom (algebraMap R X.left.obj)
-    let gY : CommRingCat.of R ⟶ CommRingCat.of Y.left.obj :=
-      CommRingCat.ofHom (algebraMap R Y.left.obj)
-    let f₁ : CommRingCat.of X.left.obj ⟶ CommRingCat.of Y.left.obj :=
-      CommRingCat.ofHom φ₁.left.hom.hom.toRingHom
-    let f₂ : CommRingCat.of X.left.obj ⟶ CommRingCat.of Y.left.obj :=
-      CommRingCat.ofHom φ₂.left.hom.hom.toRingHom
-    have hf₁w : gX ≫ f₁ = gY := by ext r; exact φ₁.left.hom.hom.commutes r
-    have hf₂w : gX ≫ f₂ = gY := by ext r; exact φ₂.left.hom.hom.commutes r
-    let Δ : pushout gX gX ⟶ CommRingCat.of X.left.obj := pushout.desc (𝟙 _) (𝟙 _) rfl
-    have hΔ : P Δ := GoodProperty.codiag_mem gX X.left.property
-    let f₁₂ : pushout gX gX ⟶ CommRingCat.of Y.left.obj :=
-      pushout.desc f₁ f₂ (hf₁w.trans hf₂w.symm)
-    let Q : CommRingCat.{u} := pushout Δ f₁₂
-    let q : CommRingCat.of Y.left.obj ⟶ Q := pushout.inr Δ f₁₂
-    have hq : P q := P.pushout_inr Δ f₁₂ hΔ
-    have hqeq : f₁ ≫ q = f₂ ≫ q := by
-      have h1 : pushout.inl gX gX ≫ f₁₂ ≫ q = f₁ ≫ q := by rw [pushout.inl_desc_assoc]
-      have h2 : pushout.inr gX gX ≫ f₁₂ ≫ q = f₂ ≫ q := by rw [pushout.inr_desc_assoc]
-      rw [← h1, ← h2, pushout.condition.symm, pushout.inl_desc_assoc, pushout.inr_desc_assoc]
-    let hX : CommRingCat.of X.left.obj ⟶ CommRingCat.of A :=
-      CommRingCat.ofHom X.hom.hom.toRingHom
-    let hY : CommRingCat.of Y.left.obj ⟶ CommRingCat.of A :=
-      CommRingCat.ofHom Y.hom.hom.toRingHom
-    have hf₁A : f₁ ≫ hY = hX := by
-      ext x; exact DFunLike.congr_fun (congrArg CommAlgCat.Hom.hom φ₁.w) x
-    have hf₂A : f₂ ≫ hY = hX := by
-      ext x; exact DFunLike.congr_fun (congrArg CommAlgCat.Hom.hom φ₂.w) x
-    have hΔA : Δ ≫ hX = f₁₂ ≫ hY := by
-      apply pushout.hom_ext
-      · rw [pushout.inl_desc_assoc, Category.id_comp, pushout.inl_desc_assoc, hf₁A]
-      · rw [pushout.inr_desc_assoc, Category.id_comp, pushout.inr_desc_assoc, hf₂A]
-    let hQ : Q ⟶ CommRingCat.of A := pushout.desc hX hY hΔA
-    letI : Algebra R Q := (gY ≫ q).hom.toAlgebra
-    have hPQ : P (CommRingCat.ofHom (algebraMap R Q)) :=
-      P.comp_mem _ _ Y.left.property hq
-    let hQalg : Q →ₐ[R] A :=
-      { toRingHom := hQ.hom
-        commutes' := fun r ↦ by
-          change ((gY ≫ q) ≫ hQ).hom r = algebraMap R A r
-          rw [Category.assoc, show q ≫ hQ = hY from pushout.inr_desc _ _ _]
-          exact Y.hom.hom.commutes r }
-    let Z : Index P R A := indexMk P R A hPQ hQalg
-    let qAlg : Y.left.obj →ₐ[R] Q :=
-      { toRingHom := q.hom, commutes' := fun _ ↦ rfl }
-    refine ⟨Z, CostructuredArrow.homMk (ObjectProperty.homMk (CommAlgCat.ofHom qAlg)) ?_, ?_⟩
-    · apply CommAlgCat.hom_ext; ext y
-      change (q ≫ hQ).hom y = Y.hom.hom y
-      rw [pushout.inr_desc]; rfl
-    · apply CostructuredArrow.hom_ext
-      apply InducedCategory.hom_ext
-      apply CommAlgCat.hom_ext; ext x
-      exact DFunLike.congr_fun (congrArg CommRingCat.Hom.hom hqeq) x
-
-/-- The small filtered diagram of `P`-algebras over `R` mapping to `A`. -/
-def diagram : SmallModel.{u} (Index P R A) ⥤ CommAlgCat.{u} R :=
-  (equivSmallModel.{u} (Index P R A)).inverse ⋙
-    CostructuredArrow.proj (objProp P R).ι (CommAlgCat.of R A) ⋙
-    (objProp P R).ι
-
-instance isFiltered_smallModel_index : IsFiltered (SmallModel.{u} (Index P R A)) :=
-  IsFiltered.of_equivalence (equivSmallModel.{u} (Index P R A))
-
-/-- The **generalized `P`-Henselization** of `R` along `R → A`, defined as the filtered colimit
-of all `P`-algebras over `R` equipped with an `R`-algebra map to `A`. -/
+/-- The **generalized `P`-Henselization** of `R` along `R → A`, defined directly as the
+pointwise left Kan extension (density comonad) object
+`MorphismProperty.henselizationObj P (CommRingCat.ofHom (algebraMap R A))` in `CommRingCat`. -/
 def _root_.HenselizationAlong (P : MorphismProperty CommRingCat.{u})
-    [GoodProperty P] (R A : Type u) [CommRing R] [CommRing A] [Algebra R A] : Type u :=
-  (colimit (diagram P R A) : CommAlgCat.{u} R)
+    (R A : Type u) [CommRing R] [CommRing A] [Algebra R A]
+    [(MorphismProperty.Under.forget P ⊤ (CommRingCat.of R)).HasLeftKanExtension
+      (MorphismProperty.Under.forget P ⊤ (CommRingCat.of R))] : Type u :=
+  (MorphismProperty.henselizationObj P (CommRingCat.ofHom (algebraMap R A))).carrier
+
+section Basic
+
+variable [(MorphismProperty.Under.forget P ⊤ (CommRingCat.of R)).HasLeftKanExtension
+  (MorphismProperty.Under.forget P ⊤ (CommRingCat.of R))]
 
 instance : CommRing (HenselizationAlong P R A) :=
-  inferInstanceAs (CommRing (colimit (diagram P R A) : CommAlgCat.{u} R))
+  (MorphismProperty.henselizationObj P (CommRingCat.ofHom (algebraMap R A))).commRing
 
 instance : Algebra R (HenselizationAlong P R A) :=
-  inferInstanceAs (Algebra R (colimit (diagram P R A) : CommAlgCat.{u} R))
+  (MorphismProperty.henselizationLeft P (CommRingCat.ofHom (algebraMap R A))).hom.toAlgebra
 
-/-- The `CommAlgCat R` object underlying `HenselizationAlong P R A`. -/
-abbrev obj : CommAlgCat.{u} R :=
-  CommAlgCat.of R (HenselizationAlong P R A)
+/-- The canonical `R`-algebra map `toBase : HenselizationAlong P R A →ₐ[R] A`, given by the
+counit of the density comonad (`MorphismProperty.henselizationRight`). -/
+def toBase : HenselizationAlong P R A →ₐ[R] A where
+  toRingHom :=
+    (MorphismProperty.henselizationRight P (CommRingCat.ofHom (algebraMap R A))).hom
+  commutes' r := by
+    have h := congrArg CommRingCat.Hom.hom
+      (MorphismProperty.henselizationLeft_comp_right P (CommRingCat.ofHom (algebraMap R A)))
+    exact RingHom.congr_fun h r
 
-/-- The canonical `R`-algebra map from an index `i : Index P R A` into
-`HenselizationAlong P R A`. -/
-def ι (i : Index P R A) : i.left.obj ⟶ obj P R A :=
-  ((objProp P R).ι.map (((equivSmallModel.{u} (Index P R A)).unitIso.app i).hom.left)) ≫
-    colimit.ι (diagram P R A) ((equivSmallModel.{u} (Index P R A)).functor.obj i)
+end Basic
 
-lemma ι_w {i j : Index P R A} (f : i ⟶ j) :
-    (objProp P R).ι.map f.left ≫ ι P R A j = ι P R A i := by
-  dsimp only [ι]
-  have hnatL : f.left ≫ ((equivSmallModel.{u} (Index P R A)).unitIso.app j).hom.left =
-      ((equivSmallModel.{u} (Index P R A)).unitIso.app i).hom.left ≫
-        ((equivSmallModel.{u} (Index P R A)).inverse.map
-          ((equivSmallModel.{u} (Index P R A)).functor.map f)).left :=
-    congrArg CommaMorphism.left ((equivSmallModel.{u} (Index P R A)).unitIso.hom.naturality f)
-  rw [← Category.assoc, ← Functor.map_comp, hnatL, Functor.map_comp, Category.assoc]
-  exact whisker_eq _ (colimit.w (diagram P R A)
-    ((equivSmallModel.{u} (Index P R A)).functor.map f))
+section Universal
 
-/-- The canonical `R`-algebra map `B →ₐ[R] HenselizationAlong P R A` for any `P`-algebra `B`
-over `R` equipped with `h : B →ₐ[R] A`. -/
-def ofObj {B : Type u} [CommRing B] [Algebra R B]
-    (hB : P (CommRingCat.ofHom (algebraMap R B))) (h : B →ₐ[R] A) :
-    B →ₐ[R] HenselizationAlong P R A :=
-  (ι P R A (indexMk P R A hB h)).hom
+variable [P.IsMultiplicative] [P.IsStableUnderCobaseChange] [P.HasOfPrecompProperty P]
+variable [EssentiallySmall.{u} (P.Under ⊤ (CommRingCat.of R))]
 
-/-- The cocone of `diagram P R A` with cone point `A`. -/
-def toBaseCocone : Cocone (diagram P R A) where
-  pt := CommAlgCat.of R A
-  ι :=
-    { app := fun j ↦ ((equivSmallModel.{u} (Index P R A)).inverse.obj j).hom
-      naturality := fun _ _ f ↦ by
-        simpa using ((equivSmallModel.{u} (Index P R A)).inverse.map f).w }
-
-/-- The canonical `R`-algebra map `toBase : HenselizationAlong P R A →ₐ[R] A`. -/
-def toBase : HenselizationAlong P R A →ₐ[R] A :=
-  (colimit.desc (diagram P R A) (toBaseCocone P R A)).hom
-
-@[simp]
-lemma toBase_colimit_ι (j : SmallModel.{u} (Index P R A)) :
-    colimit.ι (diagram P R A) j ≫ CommAlgCat.ofHom (toBase P R A) =
-      ((equivSmallModel.{u} (Index P R A)).inverse.obj j).hom :=
-  colimit.ι_desc (toBaseCocone P R A) j
-
-@[simp]
-lemma toBase_ι (i : Index P R A) :
-    ι P R A i ≫ CommAlgCat.ofHom (toBase P R A) = i.hom := by
-  dsimp only [ι]
-  rw [Category.assoc, toBase_colimit_ι]
-  exact ((equivSmallModel.{u} (Index P R A)).unitIso.app i).hom.w
-
-@[simp]
-lemma toBase_ofObj {B : Type u} [CommRing B] [Algebra R B]
-    (hB : P (CommRingCat.ofHom (algebraMap R B))) (h : B →ₐ[R] A) (b : B) :
-    toBase P R A (ofObj P R A hB h b) = h b :=
-  DFunLike.congr_fun (congrArg CommAlgCat.Hom.hom (toBase_ι P R A (indexMk P R A hB h))) b
-
-@[simp]
-lemma toBase_comp_ofObj {B : Type u} [CommRing B] [Algebra R B]
-    (hB : P (CommRingCat.ofHom (algebraMap R B))) (h : B →ₐ[R] A) :
-    (toBase P R A).comp (ofObj P R A hB h) = h :=
-  AlgHom.ext (toBase_ofObj P R A hB h)
-
-/-- `HenselizationAlong P R A` is `Ind-P` over `R`. -/
+/-- `HenselizationAlong P R A` is `Ind-P` over `R`
+(from `MorphismProperty.ind_henselizationLeft`). -/
 theorem ind_mem :
-    MorphismProperty.ind.{u} P (CommRingCat.ofHom (algebraMap R (HenselizationAlong P R A))) := by
-  let J := SmallModel.{u} (Index P R A)
-  let D : J ⥤ CommRingCat.{u} := diagram P R A ⋙ forget₂ (CommAlgCat.{u} R) CommRingCat.{u}
-  let c : Cocone D := (forget₂ (CommAlgCat.{u} R) CommRingCat.{u}).mapCocone
-    (colimit.cocone (diagram P R A))
-  have hc : IsColimit c :=
-    isColimitOfPreserves (forget₂ (CommAlgCat.{u} R) CommRingCat.{u})
-      (colimit.isColimit (diagram P R A))
-  refine ⟨J, inferInstance, inferInstance, D,
-    { app := fun j ↦ CommRingCat.ofHom (algebraMap R ((diagram P R A).obj j))
-      naturality := fun _ _ f ↦ by
-        ext r; exact (((diagram P R A).map f).hom.commutes r).symm },
-    c.ι, hc, fun j ↦ ⟨((equivSmallModel.{u} (Index P R A)).inverse.obj j).left.property, ?_⟩⟩
-  ext r
-  exact (colimit.ι (diagram P R A) j).hom.commutes r
+    MorphismProperty.ind.{u} P (CommRingCat.ofHom (algebraMap R (HenselizationAlong P R A))) :=
+  MorphismProperty.ind_henselizationLeft.{u} P (CommRingCat.ofHom (algebraMap R A))
 
 /-- When `P = CommRingCat.etale`, `HenselizationAlong` is ind-étale over `R`. -/
 instance indEtale : Algebra.IndEtale R (HenselizationAlong CommRingCat.etale.{u} R A) := by
@@ -863,101 +492,19 @@ instance indZariski :
   rw [← RingHom.IndZariski.algebraMap_iff, RingHom.IndZariski.iff_ind_isLocalIso]
   exact ind_mem CommRingCat.isLocalIso.{u} R A
 
-/-- **The `P`-Henselization is `P`-Henselian**: the canonical homomorphism
-`toBase : HenselizationAlong P R A →+* A` satisfies `RingHom.IsHenselianAlong P`. -/
-theorem isHenselianAlong_toBase :
-    (toBase P R A).toRingHom.IsHenselianAlong P := by
-  intro C _ u hu v hv
-  let J := SmallModel.{u} (Index P R A)
-  let D : J ⥤ CommRingCat.{u} := diagram P R A ⋙ forget₂ (CommAlgCat.{u} R) CommRingCat.{u}
-  let c : Cocone D := (forget₂ (CommAlgCat.{u} R) CommRingCat.{u}).mapCocone
-    (colimit.cocone (diagram P R A))
-  have hc : IsColimit c :=
-    isColimitOfPreserves (forget₂ (CommAlgCat.{u} R) CommRingCat.{u})
-      (colimit.isColimit (diagram P R A))
-  obtain ⟨j, C₀, f₀, w₀, hpo, hf₀⟩ :=
-    P.exists_isPushout_of_isFiltered hc (CommRingCat.ofHom u) hu
-  let x : Index P R A := (equivSmallModel.{u} (Index P R A)).inverse.obj j
-  let gB : CommRingCat.of R ⟶ D.obj j := CommRingCat.ofHom (algebraMap R x.left.obj)
-  letI : Algebra R C₀ := (gB ≫ f₀).hom.toAlgebra
-  have hgC₀ : P (CommRingCat.ofHom (algebraMap R C₀)) := P.comp_mem _ _ x.left.property hf₀
-  have hcomm_y : ∀ r : R, (w₀ ≫ CommRingCat.ofHom v).hom ((gB ≫ f₀).hom r) =
-      algebraMap R A r := by
-    intro r
-    have h1 : w₀.hom (f₀.hom (gB.hom r)) = u ((c.ι.app j).hom (gB.hom r)) :=
-      DFunLike.congr_fun (congrArg CommRingCat.Hom.hom hpo.w.symm) (gB.hom r)
-    have h2 : (c.ι.app j).hom (gB.hom r) = algebraMap R (HenselizationAlong P R A) r :=
-      (colimit.ι (diagram P R A) j).hom.commutes r
-    change v (w₀.hom (f₀.hom (gB.hom r))) = algebraMap R A r
-    rw [h1, h2, ← RingHom.comp_apply, hv]
-    exact (toBase P R A).commutes r
-  let y_alg : C₀ →ₐ[R] A :=
-    { toRingHom := (w₀ ≫ CommRingCat.ofHom v).hom, commutes' := hcomm_y }
-  let y : Index P R A := indexMk P R A hgC₀ y_alg
-  let f₀_alg : x.left.obj →ₐ[R] C₀ :=
-    { toRingHom := f₀.hom, commutes' := fun _ ↦ rfl }
-  have hfx : CommAlgCat.ofHom f₀_alg ≫ y.hom = x.hom := by
-    apply CommAlgCat.hom_ext; ext b
-    change v (w₀.hom (f₀.hom b)) = x.hom.hom b
-    have h1 : w₀.hom (f₀.hom b) = u ((colimit.ι (diagram P R A) j).hom b) :=
-      DFunLike.congr_fun (congrArg CommRingCat.Hom.hom hpo.w.symm) b
-    rw [h1, ← RingHom.comp_apply, hv]
-    exact DFunLike.congr_fun (congrArg CommAlgCat.Hom.hom (toBase_colimit_ι P R A j)) b
-  let f_idx : x ⟶ y := CostructuredArrow.homMk (ObjectProperty.homMk (CommAlgCat.ofHom f₀_alg)) hfx
-  let ιy : C₀ ⟶ CommRingCat.of (HenselizationAlong P R A) :=
-    CommRingCat.ofHom (ι P R A y).hom.toRingHom
-  have hιy_w : f₀ ≫ ιy = c.ι.app j := by
-    have hw := ι_w P R A f_idx
-    have hιx : ι P R A x = colimit.ι (diagram P R A) j := by
-      dsimp only [ι, x]
-      have hcan : (((equivSmallModel.{u} (Index P R A)).unitIso.app
-          ((equivSmallModel.{u} (Index P R A)).inverse.obj j)).hom).left =
-          ((equivSmallModel.{u} (Index P R A)).inverse.map
-            ((equivSmallModel.{u} (Index P R A)).counitIso.inv.app j)).left :=
-        congrArg CommaMorphism.left ((equivSmallModel.{u} (Index P R A)).unit_app_inverse j)
-      rw [hcan]
-      exact colimit.w (diagram P R A) ((equivSmallModel.{u} (Index P R A)).counitIso.inv.app j)
-    ext b
-    exact DFunLike.congr_fun (congrArg CommAlgCat.Hom.hom (hw.trans hιx)) b
-  let sCat : CommRingCat.of C ⟶ CommRingCat.of (HenselizationAlong P R A) :=
-    hpo.desc (𝟙 _) ιy (by rw [Category.comp_id]; exact hιy_w.symm)
-  refine ⟨sCat.hom, ?_, ?_⟩
-  · ext h
-    exact DFunLike.congr_fun (congrArg CommRingCat.Hom.hom (hpo.inl_desc _ _ _)) h
-  · apply RingHom.ext fun c_el ↦ ?_
-    have htot : sCat ≫ CommRingCat.ofHom (toBase P R A).toRingHom = CommRingCat.ofHom v := by
-      apply hpo.hom_ext
-      · rw [hpo.inl_desc_assoc, Category.id_comp]
-        exact CommRingCat.hom_ext hv.symm
-      · rw [hpo.inr_desc_assoc]
-        ext z
-        exact DFunLike.congr_fun (congrArg CommAlgCat.Hom.hom (toBase_ι P R A y)) z
-    exact DFunLike.congr_fun (congrArg CommRingCat.Hom.hom htot) c_el
-
-/-- The étale Henselization along `R → A` is Henselian. -/
-theorem isHenselian_toBase :
-    (toBase CommRingCat.etale.{u} R A).toRingHom.IsHenselian :=
-  isHenselianAlong_toBase CommRingCat.etale.{u} R A
-
-/-- The Zariskization along `R → A` is Zariskian. -/
-theorem isZariskian_toBase :
-    (toBase CommRingCat.isLocalIso.{u} R A).toRingHom.IsZariskian :=
-  isHenselianAlong_toBase CommRingCat.isLocalIso.{u} R A
-
-/-- **Universal property of `HenselizationAlong P R A`** (ring-homomorphism form):
-for every ring `S`, ring homomorphism `φ : R →+* S`, and `P`-Henselian ring homomorphism
-`g : S →+* A` with `g ∘ φ = algebraMap R A`, there is a unique ring homomorphism
-`ψ : H_P(R → A) →+* S` satisfying `ψ ∘ algebraMap R _ = φ` and `g ∘ ψ = toBase`. -/
+/-- **Universal property of `HenselizationAlong P R A`** (ring-homomorphism form, deduced from
+`MorphismProperty.existsUnique_lift_over`). -/
 theorem existsUnique_lift {S : Type u} [CommRing S] (φ : R →+* S) (g : S →+* A)
     (hg : g.IsHenselianAlong P) (hsq : g.comp φ = algebraMap R A) :
     ∃! ψ : HenselizationAlong P R A →+* S,
       ψ.comp (algebraMap R (HenselizationAlong P R A)) = φ ∧
-      g.comp ψ = (toBase P R A).toRingHom :=
-  hg.existsUnique_lift_of_ind (algebraMap R (HenselizationAlong P R A)) (ind_mem P R A) φ
-    (toBase P R A).toRingHom (by
-      ext r
-      change toBase P R A (algebraMap R (HenselizationAlong P R A) r) = (g.comp φ) r
-      rw [(toBase P R A).commutes r, hsq])
+      g.comp ψ = (toBase P R A).toRingHom := by
+  obtain ⟨ψ, ⟨hψ1, hψ2⟩, hψ_uniq⟩ := MorphismProperty.existsUnique_lift_over.{u} P
+    (CommRingCat.ofHom (algebraMap R A)) (CommRingCat.ofHom φ) (CommRingCat.ofHom g) hg
+    (CommRingCat.hom_ext hsq)
+  exact ⟨ψ.hom, ⟨congrArg CommRingCat.Hom.hom hψ1, congrArg CommRingCat.Hom.hom hψ2⟩,
+    fun ψ' ⟨h1, h2⟩ ↦ congrArg CommRingCat.Hom.hom <|
+      hψ_uniq (CommRingCat.ofHom ψ') ⟨CommRingCat.hom_ext h1, CommRingCat.hom_ext h2⟩⟩
 
 /-- **Universal property of `HenselizationAlong P R A`** (`AlgHom` form):
 given an `R`-algebra `S` and an `R`-algebra map `g : S →ₐ[R] A` that is `P`-Henselian,
@@ -1014,30 +561,40 @@ def liftEquiv {S : Type u} [CommRing S] (g : S →+* A) (hg : g.IsHenselianAlong
     apply Subtype.ext
     exact (existsUnique_lift P R A φ.1 g hg φ.2).choose_spec.1.1
 
+end Universal
+
+section PreIndSpreads
+
+variable [P.IsMultiplicative] [P.IsStableUnderCobaseChange] [P.HasOfPrecompProperty P]
+variable [MorphismProperty.PreIndSpreads.{u} P]
+variable [EssentiallySmall.{u} (P.Under ⊤ (CommRingCat.of R))]
+
+/-- **The `P`-Henselization is `P`-Henselian**: the canonical homomorphism
+`toBase : HenselizationAlong P R A →+* A` satisfies `RingHom.IsHenselianAlong P`
+(from `MorphismProperty.rlp_henselizationRight`). -/
+theorem isHenselianAlong_toBase :
+    (toBase P R A).toRingHom.IsHenselianAlong P :=
+  MorphismProperty.rlp_henselizationRight.{u} P (CommRingCat.ofHom (algebraMap R A))
+
+/-- The étale Henselization along `R → A` is Henselian. -/
+theorem isHenselian_toBase :
+    (toBase CommRingCat.etale.{u} R A).toRingHom.IsHenselian :=
+  isHenselianAlong_toBase CommRingCat.etale.{u} R A
+
+/-- The Zariskization along `R → A` is Zariskian. -/
+theorem isZariskian_toBase :
+    (toBase CommRingCat.isLocalIso.{u} R A).toRingHom.IsZariskian :=
+  isHenselianAlong_toBase CommRingCat.isLocalIso.{u} R A
+
 /-- **Characterization of `P`-Henselian ring homomorphisms**: `algebraMap R A` is `P`-Henselian
-if and only if `algebraMap R (HenselizationAlong P R A)` is bijective. -/
+if and only if `algebraMap R (HenselizationAlong P R A)` is bijective
+(from `MorphismProperty.rlp_iff_isIso_henselizationLeft`). -/
 theorem isHenselianAlong_iff_bijective_algebraMap :
     (algebraMap R A).IsHenselianAlong P ↔
       Function.Bijective (algebraMap R (HenselizationAlong P R A)) := by
-  constructor
-  · intro hRA
-    obtain ⟨r, ⟨hr1, hr2⟩, -⟩ :=
-      existsUnique_lift P R A (RingHom.id R) (algebraMap R A) hRA (RingHom.comp_id _)
-    have hr_right : (algebraMap R (HenselizationAlong P R A)).comp r = RingHom.id _ := by
-      refine (isHenselianAlong_toBase P R A).eq_of_comp_ind_eq
-        (algebraMap R (HenselizationAlong P R A)) (ind_mem P R A) _ _ ?_ ?_
-      · rw [RingHom.comp_assoc, hr1, RingHom.comp_id, RingHom.id_comp]
-      · rw [← RingHom.comp_assoc, show (toBase P R A).toRingHom.comp
-          (algebraMap R (HenselizationAlong P R A)) = algebraMap R A from
-            (toBase P R A).comp_algebraMap, hr2, RingHom.comp_id]
-    exact Function.bijective_iff_has_inverse.mpr
-      ⟨r, fun x ↦ RingHom.congr_fun hr1 x, fun y ↦ RingHom.congr_fun hr_right y⟩
-  · intro hbij
-    let e : R ≃+* HenselizationAlong P R A := RingEquiv.ofBijective _ hbij
-    have heq : (toBase P R A).toRingHom.comp e.toRingHom = algebraMap R A :=
-      (toBase P R A).comp_algebraMap
-    rw [← heq]
-    exact (isHenselianAlong_toBase P R A).of_comp_ringEquiv e
+  change P.rlp (CommRingCat.ofHom (algebraMap R A)) ↔ _
+  rw [MorphismProperty.rlp_iff_isIso_henselizationLeft.{u}, ConcreteCategory.isIso_iff_bijective]
+  rfl
 
 /-- **Universal bijection for `Ind-P`-algebras over `R`**: postcomposition with `toBase` is a
 bijection `(D →ₐ[R] H_P(R → A)) ≃ (D →ₐ[R] A)`. -/
@@ -1114,79 +671,67 @@ def algHomEquiv_of_mem_over {C : Type u} [CommRing C]
       (C →ₐ[HenselizationAlong P R A] A) :=
   algHomEquiv_of_ind_over P R A (MorphismProperty.le_ind.{u} P _ hC)
 
-/-- **Functoriality**: given a tower `R → S → A`, the universal property induces a canonical
-ring homomorphism `H_P(R → A) →+* H_P(S → A)` over `A`. -/
-def mapRingHom (S : Type u) [CommRing S] [Algebra R S] [Algebra S A] [IsScalarTower R S A] :
+/-- **Functoriality**: given a tower `R → S → A`, the categorical functoriality
+`MorphismProperty.henselizationMap` induces a canonical ring homomorphism
+`H_P(R → A) →+* H_P(S → A)` over `A`. -/
+def mapRingHom (S : Type u) [CommRing S] [Algebra R S] [Algebra S A] [IsScalarTower R S A]
+    [EssentiallySmall.{u} (P.Under ⊤ (CommRingCat.of S))] :
     HenselizationAlong P R A →+* HenselizationAlong P S A :=
-  (existsUnique_lift P R A
-    ((algebraMap S (HenselizationAlong P S A)).comp (algebraMap R S))
-    (toBase P S A).toRingHom
-    (isHenselianAlong_toBase P S A)
-    (by ext r; simp [IsScalarTower.algebraMap_apply R S A])).choose
+  (MorphismProperty.henselizationMap.{u} P
+    (Arrow.homMk (f := Arrow.mk (CommRingCat.ofHom (algebraMap R A)))
+      (g := Arrow.mk (CommRingCat.ofHom (algebraMap S A)))
+      (CommRingCat.ofHom (algebraMap R S)) (𝟙 (CommRingCat.of A))
+      (by ext r; exact (IsScalarTower.algebraMap_apply R S A r).symm))).hom
 
 @[simp]
 lemma toBase_comp_mapRingHom (S : Type u) [CommRing S] [Algebra R S] [Algebra S A]
-    [IsScalarTower R S A] :
-    (toBase P S A).toRingHom.comp (mapRingHom P R A S) = (toBase P R A).toRingHom :=
-  (existsUnique_lift P R A
-    ((algebraMap S (HenselizationAlong P S A)).comp (algebraMap R S))
-    (toBase P S A).toRingHom
-    (isHenselianAlong_toBase P S A)
-    (by ext r; simp [IsScalarTower.algebraMap_apply R S A])).choose_spec.1.2
+    [IsScalarTower R S A] [EssentiallySmall.{u} (P.Under ⊤ (CommRingCat.of S))] :
+    (toBase P S A).toRingHom.comp (mapRingHom P R A S) = (toBase P R A).toRingHom := by
+  have h := MorphismProperty.henselizationMap_comp_right.{u} P
+    (Arrow.homMk (f := Arrow.mk (CommRingCat.ofHom (algebraMap R A)))
+      (g := Arrow.mk (CommRingCat.ofHom (algebraMap S A)))
+      (CommRingCat.ofHom (algebraMap R S)) (𝟙 (CommRingCat.of A))
+      (by ext r; exact (IsScalarTower.algebraMap_apply R S A r).symm))
+  change _ = (MorphismProperty.henselizationRight P (CommRingCat.ofHom (algebraMap R A))).hom
+  simp only [Arrow.homMk_right, Category.comp_id] at h
+  exact congrArg CommRingCat.Hom.hom h
 
 @[simp]
 lemma toBase_map (S : Type u) [CommRing S] [Algebra R S] [Algebra S A] [IsScalarTower R S A]
-    (x : HenselizationAlong P R A) :
+    [EssentiallySmall.{u} (P.Under ⊤ (CommRingCat.of S))] (x : HenselizationAlong P R A) :
     toBase P S A (mapRingHom P R A S x) = toBase P R A x :=
   RingHom.congr_fun (toBase_comp_mapRingHom P R A S) x
 
 @[simp]
 lemma mapRingHom_algebraMap (S : Type u) [CommRing S] [Algebra R S] [Algebra S A]
-    [IsScalarTower R S A] (r : R) :
+    [IsScalarTower R S A] [EssentiallySmall.{u} (P.Under ⊤ (CommRingCat.of S))] (r : R) :
     mapRingHom P R A S (algebraMap R (HenselizationAlong P R A) r) =
-      algebraMap S (HenselizationAlong P S A) (algebraMap R S r) :=
-  RingHom.congr_fun
-    (existsUnique_lift P R A
-      ((algebraMap S (HenselizationAlong P S A)).comp (algebraMap R S))
-      (toBase P S A).toRingHom
-      (isHenselianAlong_toBase P S A)
-      (by ext r; simp [IsScalarTower.algebraMap_apply R S A])).choose_spec.1.1 r
+      algebraMap S (HenselizationAlong P S A) (algebraMap R S r) := by
+  have h := MorphismProperty.henselizationLeft_comp_map.{u} P
+    (Arrow.homMk (f := Arrow.mk (CommRingCat.ofHom (algebraMap R A)))
+      (g := Arrow.mk (CommRingCat.ofHom (algebraMap S A)))
+      (CommRingCat.ofHom (algebraMap R S)) (𝟙 (CommRingCat.of A))
+      (by ext x; exact (IsScalarTower.algebraMap_apply R S A x).symm))
+  exact RingHom.congr_fun (congrArg CommRingCat.Hom.hom h) r
 
 /-- **Invariance under `Ind-P` base change**: if `R → S` is `Ind-P` and `R → S → A` commutes,
-then `H_P(R → A) → H_P(S → A)` is bijective. -/
+then `H_P(R → A) → H_P(S → A)` is bijective
+(from `MorphismProperty.isIso_henselizationMap_of_ind`). -/
 theorem bijective_map_of_ind (S : Type u) [CommRing S] [Algebra R S] [Algebra S A]
-    [IsScalarTower R S A]
+    [IsScalarTower R S A] [EssentiallySmall.{u} (P.Under ⊤ (CommRingCat.of S))]
     (hS : MorphismProperty.ind.{u} P (CommRingCat.ofHom (algebraMap R S))) :
     Function.Bijective (mapRingHom P R A S) := by
-  -- Lift `R → S` along the `P`-Henselian map `H_P(R → A) → A` to `φ : S → H_P(R → A)`.
-  obtain ⟨φ, ⟨hφ1, hφ2⟩, -⟩ := (isHenselianAlong_toBase P R A).existsUnique_lift_of_ind
-    (algebraMap R S) hS (algebraMap R (HenselizationAlong P R A)) (algebraMap S A)
-    (by ext r; simp [IsScalarTower.algebraMap_apply R S A])
-  -- Lift `S → H_P(S → A)` along `H_P(R → A) → A` over `φ : S → H_P(R → A)`.
-  obtain ⟨ψ, ⟨hψ1, hψ2⟩, -⟩ :=
-    existsUnique_lift P S A φ (toBase P R A).toRingHom (isHenselianAlong_toBase P R A) hφ2
-  have hleft : ψ.comp (mapRingHom P R A S) = RingHom.id _ := by
-    refine (isHenselianAlong_toBase P R A).eq_of_comp_ind_eq
-      (algebraMap R (HenselizationAlong P R A)) (ind_mem P R A) _ _ ?_ ?_
-    · ext r
-      change ψ (mapRingHom P R A S (algebraMap R _ r)) = algebraMap R _ r
-      rw [mapRingHom_algebraMap, ← RingHom.comp_apply, hψ1, ← RingHom.comp_apply, hφ1]
-    · rw [← RingHom.comp_assoc, hψ2, toBase_comp_mapRingHom, RingHom.comp_id]
-  have hright : (mapRingHom P R A S).comp ψ = RingHom.id _ := by
-    have hcompS : (mapRingHom P R A S).comp φ = algebraMap S (HenselizationAlong P S A) := by
-      refine (isHenselianAlong_toBase P S A).eq_of_comp_ind_eq (algebraMap R S) hS _ _ ?_ ?_
-      · ext r
-        have hr := RingHom.congr_fun hφ1 r
-        simp only [RingHom.comp_apply] at hr ⊢
-        rw [hr, mapRingHom_algebraMap]
-      · rw [← RingHom.comp_assoc, toBase_comp_mapRingHom, hφ2]
-        exact (toBase P S A).comp_algebraMap.symm
-    refine (isHenselianAlong_toBase P S A).eq_of_comp_ind_eq
-      (algebraMap S (HenselizationAlong P S A)) (ind_mem P S A) _ _ ?_ ?_
-    · rw [RingHom.comp_assoc, hψ1, hcompS, RingHom.id_comp]
-    · rw [← RingHom.comp_assoc, toBase_comp_mapRingHom, hψ2, RingHom.comp_id]
-  exact Function.bijective_iff_has_inverse.mpr
-    ⟨ψ, fun x ↦ RingHom.congr_fun hleft x, fun y ↦ RingHom.congr_fun hright y⟩
+  let φ : Arrow.mk (CommRingCat.ofHom (algebraMap R A)) ⟶
+      Arrow.mk (CommRingCat.ofHom (algebraMap S A)) :=
+    Arrow.homMk (CommRingCat.ofHom (algebraMap R S)) (𝟙 (CommRingCat.of A))
+      (by ext r; exact (IsScalarTower.algebraMap_apply R S A r).symm)
+  haveI : IsIso φ.right := inferInstanceAs (IsIso (𝟙 (CommRingCat.of A)))
+  haveI : IsIso (MorphismProperty.henselizationMap.{u} P φ) :=
+    MorphismProperty.isIso_henselizationMap_of_ind.{u} P φ hS
+  exact (ConcreteCategory.isIso_iff_bijective (MorphismProperty.henselizationMap.{u} P φ)).mp
+    inferInstance
+
+end PreIndSpreads
 
 end Definition
 
@@ -1272,7 +817,7 @@ theorem exists_idempotent_of_element (hπ : π.IsZariskian) (f : H) :
           change 1 - π f i ≠ 0
           rw [not_not.mp h, sub_zero]
           exact one_ne_zero)) x
-  obtain ⟨s, hs, hvs⟩ := hπ u hP v hv
+  obtain ⟨s, hs, hvs⟩ := hπ.exists_retraction u hP v hv
   let e : H := s (1, 0)
   have he_idem : IsIdempotentElem e := by
     change s (1, 0) * s (1, 0) = s (1, 0)
@@ -1469,7 +1014,7 @@ theorem existsUnique_idempotent_of_subset (hπ : π.IsZariskian) (S : Set I) :
     simp only [RingHom.comp_apply, Pi.ringHom_apply, v, u, RingHom.prod_apply, vi,
       Algebra.algebraMap_self, RingHom.id_apply]
     split_ifs <;> rfl
-  obtain ⟨s, -, hvs⟩ := hπ u hP v hv
+  obtain ⟨s, -, hvs⟩ := hπ.exists_retraction u hP v hv
   have hs_π : ∀ i, (i ∈ S → π (s (1, 0)) i = 1) ∧ (i ∉ S → π (s (1, 0)) i = 0) := by
     intro i
     have h1 : π (s (1, 0)) = v (1, 0) := RingHom.congr_fun hvs (1, 0)
@@ -1616,8 +1161,10 @@ end RingHom.IsZariskian
 
 namespace HenselizationAlong
 
-variable (P : MorphismProperty CommRingCat.{u}) [GoodProperty P]
-variable (R : Type u) [CommRing R]
+variable (P : MorphismProperty CommRingCat.{u}) [P.IsMultiplicative]
+variable [P.IsStableUnderCobaseChange] [P.HasOfPrecompProperty P]
+variable [MorphismProperty.PreIndSpreads.{u} P]
+variable (R : Type u) [CommRing R] [EssentiallySmall.{u} (P.Under ⊤ (CommRingCat.of R))]
 variable {I : Type u} (K : I → Type u) [∀ i, Field (K i)] [Algebra R (∀ i, K i)]
 
 /-- For `H = H_P(R → ∏ K_i)` with `isLocalIso ≤ P`, the Jacobson radical of `H` equals `ker π`. -/
@@ -1638,6 +1185,7 @@ theorem extremallyDisconnected_connectedComponents (hZar : CommRingCat.isLocalIs
   RingHom.IsZariskian.extremallyDisconnected_connectedComponents
     ((isHenselianAlong_toBase P R (∀ i, K i)).mono hZar)
 
+omit [MorphismProperty.PreIndSpreads.{u} P] in
 /-- If `P ≤ CommRingCat.etale` and every prime ideal of `R` is the kernel of some coordinate
 `R → K i`, then `H_P(R → ∏ K_i)` is faithfully flat over `R`. -/
 theorem faithfullyFlat_of_exists_comap (hEt : P ≤ CommRingCat.etale.{u})
@@ -2091,7 +1639,7 @@ theorem isSepClosed_residueField_localization (hπ : π.IsHenselian)
       simp only [RingHom.comp_apply]
       exact AlgHom.commutes _ x
     · rfl
-  obtain ⟨s, hs1, hs2⟩ := hπ uEt hPEt vEt hvEt
+  obtain ⟨s, hs1, hs2⟩ := hπ.exists_retraction uEt hPEt vEt hvEt
   have hs10 : s (1, 0) = e₂ := by
     obtain ⟨_, _, huniq⟩ := hπ.isZariskian.existsUnique_idempotent_of_subset { i | π e₂ i ≠ 0 }
     have hidem1 : IsIdempotentElem (s (1, 0)) := by
@@ -2575,7 +2123,7 @@ section SpecialCases
 /-- Every local ring `R` is **Zariskian** along its residue map `R →+* κ(R)`. -/
 theorem IsLocalRing.isZariskian_residue (R : Type u) [CommRing R] [IsLocalRing R] :
     (IsLocalRing.residue R).IsZariskian := by
-  intro C _ u hu v hv
+  refine RingHom.IsHenselianAlong.of_exists_retraction fun C _ u hu v hv ↦ ?_
   let q : Ideal C := RingHom.ker v
   haveI : q.IsPrime := RingHom.ker_isPrime v
   have hcomap : q.comap u = IsLocalRing.maximalIdeal R := by
@@ -2656,7 +2204,8 @@ its residue map `IsLocalRing.residue R : R →+* IsLocalRing.ResidueField R` is 
 theorem HenselianLocalRing.iff_isHenselian_residue (R : Type u) [CommRing R] [IsLocalRing R] :
     HenselianLocalRing R ↔ (IsLocalRing.residue R).IsHenselian := by
   constructor
-  · intro _ C _ u hu v hv
+  · intro _
+    refine RingHom.IsHenselianAlong.of_exists_retraction fun C _ u hu v hv ↦ ?_
     letI : Algebra R C := u.toAlgebra
     haveI : Algebra.Etale R C := hu
     let q : Ideal C := RingHom.ker v
@@ -2697,7 +2246,7 @@ Henselian. -/
 theorem Field.isHenselian_of_isSepClosed {k K : Type u} [Field k] [IsSepClosed k] [Field K]
     (f : k →+* K) : f.IsHenselian := by
   classical
-  intro C _ u hu v hv
+  refine RingHom.IsHenselianAlong.of_exists_retraction fun C _ u hu v hv ↦ ?_
   letI : Algebra k C := u.toAlgebra
   letI : Algebra k K := f.toAlgebra
   haveI : Algebra.Etale k C := hu
@@ -2879,99 +2428,5 @@ theorem RingHom.IsHenselian.existsUnique_monic_mul_of_map_eq_mul
   exact Prod.ext (congrArg (fun x ↦ x.1.1.1) heq_res) (congrArg (fun x ↦ x.1.2.1) heq_res)
 
 end SpecialCases
-
-/-! ## Section 8: Categorical bridge — Kan extensions and orthogonal factorization systems -/
-
-section CategoricalBridge
-
-variable (P : MorphismProperty CommRingCat.{u}) [HenselizationAlong.GoodProperty P]
-
-/-- Every `HenselizationAlong.GoodProperty P` on `CommRingCat` satisfies the general categorical
-`MorphismProperty.HasHenselization.{u} P`. -/
-instance : MorphismProperty.HasHenselization.{u} P where
-  respectsIso := HenselizationAlong.GoodProperty.respectsIso
-  codiag_mem := HenselizationAlong.GoodProperty.codiag_mem
-  essentiallySmall_under := HenselizationAlong.GoodProperty.essentiallySmall_under
-
-/-- `f.IsHenselianAlong P` is equivalent to the categorical right lifting property
-`P.rlp (CommRingCat.ofHom f)`. -/
-theorem RingHom.isHenselianAlong_iff_rlp {R A : Type u} [CommRing R] [CommRing A]
-    (f : R →+* A) :
-    f.IsHenselianAlong P ↔ P.rlp (CommRingCat.ofHom f) := by
-  rw [MorphismProperty.rlp_iff_exists_retraction]
-  constructor
-  · intro hf Z u hu v hv
-    obtain ⟨s, hs1, hs2⟩ := hf u.hom hu v.hom (congrArg CommRingCat.Hom.hom hv)
-    exact ⟨CommRingCat.ofHom s, CommRingCat.hom_ext hs1, CommRingCat.hom_ext hs2⟩
-  · intro hf C _ u hu v hv
-    obtain ⟨s, hs1, hs2⟩ := hf (CommRingCat.ofHom u) hu (CommRingCat.ofHom v)
-      (CommRingCat.hom_ext hv)
-    exact ⟨s.hom, congrArg CommRingCat.Hom.hom hs1, congrArg CommRingCat.Hom.hom hs2⟩
-
-/-- `HenselizationAlong P R A` is canonically isomorphic in `CommRingCat` to the pointwise
-left Kan extension (density comonad) object
-`MorphismProperty.henselizationObj.{u} P (CommRingCat.ofHom (algebraMap R A))`. -/
-noncomputable def HenselizationAlong.isoHenselizationObj
-    (R A : Type u) [CommRing R] [CommRing A] [Algebra R A] :
-    CommRingCat.of (HenselizationAlong P R A) ≅
-      MorphismProperty.henselizationObj.{u} P (CommRingCat.ofHom (algebraMap R A)) := by
-  let f : CommRingCat.of R ⟶ CommRingCat.of A := CommRingCat.ofHom (algebraMap R A)
-  have hρ : (MorphismProperty.henselizationRight.{u} P f).hom.IsHenselianAlong P :=
-    (RingHom.isHenselianAlong_iff_rlp P _).mpr (MorphismProperty.rlp_henselizationRight P f)
-  have htoBase : P.rlp (CommRingCat.ofHom (HenselizationAlong.toBase P R A).toRingHom) :=
-    (RingHom.isHenselianAlong_iff_rlp P _).mp (HenselizationAlong.isHenselianAlong_toBase P R A)
-  let hφ := HenselizationAlong.existsUnique_lift P R A
-    (MorphismProperty.henselizationLeft.{u} P f).hom
-    (MorphismProperty.henselizationRight.{u} P f).hom hρ
-    (congrArg CommRingCat.Hom.hom (MorphismProperty.henselizationLeft_comp_right P f))
-  let φ := hφ.choose
-  have hφ1 : φ.comp (algebraMap R (HenselizationAlong P R A)) =
-      (MorphismProperty.henselizationLeft.{u} P f).hom := hφ.choose_spec.1.1
-  have hφ2 : (MorphismProperty.henselizationRight.{u} P f).hom.comp φ =
-      (HenselizationAlong.toBase P R A).toRingHom := hφ.choose_spec.1.2
-  let hψ := MorphismProperty.existsUnique_lift_over P f
-    (CommRingCat.ofHom (algebraMap R (HenselizationAlong P R A)))
-    (CommRingCat.ofHom (HenselizationAlong.toBase P R A).toRingHom) htoBase
-    (CommRingCat.hom_ext (HenselizationAlong.toBase P R A).comp_algebraMap)
-  let ψ := hψ.choose
-  have hψ1 : MorphismProperty.henselizationLeft.{u} P f ≫ ψ =
-      CommRingCat.ofHom (algebraMap R (HenselizationAlong P R A)) := hψ.choose_spec.1.1
-  have hψ2 : ψ ≫ CommRingCat.ofHom (HenselizationAlong.toBase P R A).toRingHom =
-      MorphismProperty.henselizationRight.{u} P f := hψ.choose_spec.1.2
-  have hhom : CommRingCat.ofHom φ ≫ ψ = 𝟙 _ := by
-    refine MorphismProperty.eq_of_comp_ind_eq_of_rlp htoBase (HenselizationAlong.ind_mem P R A)
-      ?_ ?_
-    · rw [← Category.assoc]
-      have h1 : CommRingCat.ofHom (algebraMap R (HenselizationAlong P R A)) ≫
-          CommRingCat.ofHom φ = MorphismProperty.henselizationLeft.{u} P f :=
-        CommRingCat.hom_ext hφ1
-      rw [h1, hψ1, Category.comp_id]
-    · rw [Category.assoc, hψ2, Category.id_comp]
-      exact CommRingCat.hom_ext hφ2
-  have hinv : ψ ≫ CommRingCat.ofHom φ = 𝟙 _ := by
-    refine MorphismProperty.eq_of_comp_ind_eq_of_rlp
-      (MorphismProperty.rlp_henselizationRight P f)
-      (MorphismProperty.ind_henselizationLeft P f) ?_ ?_
-    · rw [← Category.assoc, hψ1, Category.comp_id]
-      exact CommRingCat.hom_ext hφ1
-    · have h2 : CommRingCat.ofHom φ ≫ MorphismProperty.henselizationRight.{u} P f =
-          CommRingCat.ofHom (HenselizationAlong.toBase P R A).toRingHom :=
-        CommRingCat.hom_ext hφ2
-      rw [Category.assoc, h2, hψ2, Category.id_comp]
-  exact ⟨CommRingCat.ofHom φ, ψ, hhom, hinv⟩
-
-/-- `(ind-étale, Henselian)` is a weak (in fact orthogonal) factorization system on
-`CommRingCat`. -/
-instance : MorphismProperty.IsWeakFactorizationSystem
-    (MorphismProperty.ind.{u} CommRingCat.etale.{u}) CommRingCat.etale.{u}.rlp :=
-  inferInstance
-
-/-- `(ind-Zariski, Zariskian)` is a weak (in fact orthogonal) factorization system on
-`CommRingCat`. -/
-instance : MorphismProperty.IsWeakFactorizationSystem
-    (MorphismProperty.ind.{u} CommRingCat.isLocalIso.{u}) CommRingCat.isLocalIso.{u}.rlp :=
-  inferInstance
-
-end CategoricalBridge
 
 end
