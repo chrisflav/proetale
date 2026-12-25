@@ -302,8 +302,6 @@ class IndSpreads (P : MorphismProperty C) : Prop extends PreIndSpreads.{w} P whe
 
 alias exists_isPushout_of_isFiltered_of_hom := IndSpreads.exists_isPushout_of_hom
 
-variable (Q : MorphismProperty C)
-
 /-- If `f : X ⟶ Y` is `ind P` and `g : Y ⟶ Z` satisfies `P`, then `f ≫ g : X ⟶ Z` is `ind P`.
 
 This is the key step in showing that `ind P` is stable under composition: it descends `g` to a

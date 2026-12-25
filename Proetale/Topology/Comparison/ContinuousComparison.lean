@@ -28,7 +28,7 @@ sheaf `lim ν^* Fₙ` on the pro-étale site (BS, Proposition 5.6.2; blueprint
 
 ## Main result
 
-- `AlgebraicGeometry.Scheme.nonempty_continuousH_addEquiv_H_limit`:
+- `AlgebraicGeometry.Scheme.ProEt.nonempty_continuousH_addEquiv_H_limit`:
   `H^i_cont(X, (Fₙ)) ≅ H^i(X_proét, lim ν^* Fₙ)` for systems with epimorphic transition
   maps.
 
@@ -148,7 +148,7 @@ lemma subsingleton_H_limit_of_isSplitEpi
   -- Apply `Ext.subsingleton_x₁_of_shortExact` to the Milnor sequence
   -- `ProEt.shortExact_telescope G (split epi ⇒ epi)` with `Z := proetaleConstantUnit S`:
   -- * vanishing for the middle and right objects `∏ᶜ (G.obj (op n))`: by
-  --   `Ext.subsingleton_pi` with `hepi := fun A B φ h ↦ ProEt.epi_piMap A B φ` and the
+  --   `Ext.subsingleton_pi` (using `ProEt.hasExactLimitsOfShape_discrete`) and the
   --   levelwise acyclicity `hacyc`;
   -- * surjectivity against the telescope: under `Pi.lift`/`Pi.π`, the telescope becomes
   --   the concrete telescope of the maps `Hom(Z, transition G n)`; those are surjective

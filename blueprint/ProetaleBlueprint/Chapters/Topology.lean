@@ -249,7 +249,7 @@ objects.
 TBA.
 :::
 
-:::corollary "prop:proet-replete" (parent := "proetale-topology") (uses := "prop:proet-wc, prop:wc-replete")
+:::corollary "prop:proet-replete" (parent := "proetale-topology") (uses := "prop:proet-wc, prop:wc-replete") (lean := "AlgebraicGeometry.Scheme.ProEt.isReplete")
 The category of sheaves on $`\proet{X}` is replete.
 :::
 

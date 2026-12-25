@@ -163,19 +163,19 @@ theorem existsUnique_continuousMap_padicInt {U : Type*} [TopologicalSpace U]
 
 end Padic
 
-variable (X : Scheme.{u}) (ℓ : ℕ) [Fact ℓ.Prime]
+section ZModSystem
+
+variable (ℓ : ℕ)
 
 /-- The inverse system `n ↦ ULift ℤ/ℓⁿℤ` of abelian groups, with the reduction maps as
 transition maps. -/
 noncomputable abbrev zmodAbSystem : ℕᵒᵖ ⥤ AddCommGrpCat.{u + 1} :=
   EllAdicEtaleComparison.zmodAbSystem ℓ
 
-set_option linter.unusedSectionVars false in
 lemma zmodAbSystem_obj (n : ℕ) :
     (zmodAbSystem ℓ).obj (op n) = AddCommGrpCat.of (ULift.{u + 1} (ZMod (ℓ ^ n))) :=
   rfl
 
-set_option linter.unusedSectionVars false in
 /-- The transition maps of `zmodAbSystem` are the (`ULift`ed) reduction maps. -/
 lemma zmodAbSystem_transition (n : ℕ) :
     SequentialSystem.transition (zmodAbSystem ℓ) n =
@@ -185,16 +185,15 @@ lemma zmodAbSystem_transition (n : ℕ) :
 
 lemma epi_transition_zmodAbSystem (n : ℕ) :
     Epi (SequentialSystem.transition (zmodAbSystem ℓ) n) := by
-  -- By `zmodAbSystem_transition` and `AddCommGrpCat.epi_iff_surjective`: the reduction
-  -- `ZMod.castHom : ℤ/ℓⁿ⁺¹ → ℤ/ℓⁿ` is surjective (`ZMod.castHom_surjective` or via
-  -- `ZMod.natCast_self_eq_zero`/`ZMod.natCast_rightInverse`-style arguments; grep for
-  -- the right lemma — `ZMod.castHom_surjective` exists for `m ∣ n`), and `ULift`
-  -- preserves surjectivity.
   rw [zmodAbSystem_transition ℓ n, AddCommGrpCat.epi_iff_surjective]
   intro y
   obtain ⟨y⟩ := y
   obtain ⟨z, hz⟩ := ZMod.castHom_surjective (pow_dvd_pow ℓ (Nat.le_succ n)) y
   exact ⟨ULift.up z, congrArg ULift.up hz⟩
+
+end ZModSystem
+
+variable (X : Scheme.{u}) (ℓ : ℕ)
 
 /-- The inverse system of constant étale sheaves `ℤ/ℓⁿℤ` on the small étale site. -/
 noncomputable def zmodSystem : ℕᵒᵖ ⥤ Sheaf X.smallEtaleTopology Ab.{u + 1} :=
@@ -209,6 +208,16 @@ lemma epi_transition_zmodSystem (n : ℕ) :
       (constantSheafAdj X.smallEtaleTopology Ab.{u + 1} (isTerminalMkId X))
   SequentialSystem.epi_transition_whisker (constantSheaf X.smallEtaleTopology Ab.{u + 1})
     (epi_transition_zmodAbSystem ℓ) n
+
+/-- The transition maps of the pulled-back system are epimorphisms. -/
+lemma epi_transition_zmodSystem_sheafPullback (n : ℕ) :
+    Epi (SequentialSystem.transition
+      (zmodSystem X ℓ ⋙ ProEt.sheafPullback X Ab.{u + 1}) n) := by
+  have : (ProEt.sheafPullback X Ab.{u + 1}).PreservesEpimorphisms :=
+    Functor.preservesEpimorphisms_of_adjunction (ProEt.sheafAdjunction X Ab.{u + 1})
+  exact SequentialSystem.epi_transition_whisker _ (epi_transition_zmodSystem X ℓ) n
+
+variable [Fact ℓ.Prime]
 
 section LimitCone
 
@@ -289,14 +298,6 @@ lemma ellAdicSheafLimitIso_hom_π (n : ℕ) :
   rw [← cancel_epi (sheafPullbackConstantTopologicalIso X (ZMod (ℓ ^ n))).hom,
     Iso.hom_inv_id, ← hhom]
   exact congrArg (fun nt ↦ nt.app (op n)) (pullbackConstantToTopologicalSystemIso X ℓ).hom_inv_id
-
-/-- The transition maps of the pulled-back system are epimorphisms. -/
-lemma epi_transition_zmodSystem_sheafPullback (n : ℕ) :
-    Epi (SequentialSystem.transition
-      (zmodSystem X ℓ ⋙ ProEt.sheafPullback X Ab.{u + 1}) n) := by
-  have : (ProEt.sheafPullback X Ab.{u + 1}).PreservesEpimorphisms :=
-    Functor.preservesEpimorphisms_of_adjunction (ProEt.sheafAdjunction X Ab.{u + 1})
-  exact SequentialSystem.epi_transition_whisker _ (epi_transition_zmodSystem X ℓ) n
 
 end ProEt
 
