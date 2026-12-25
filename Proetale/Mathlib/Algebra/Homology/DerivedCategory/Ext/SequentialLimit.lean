@@ -315,29 +315,9 @@ systems of abelian groups. -/
 lemma isMittagLeffler_forget_of_app_bijective {C D : ℕᵒᵖ ⥤ AddCommGrpCat.{w}}
     (φ : C ⟶ D) (hφ : ∀ k, Function.Bijective (ConcreteCategory.hom (φ.app k)))
     (hD : (D ⋙ CategoryTheory.forget AddCommGrpCat.{w}).IsMittagLeffler) :
-    (C ⋙ CategoryTheory.forget AddCommGrpCat.{w}).IsMittagLeffler := by
-  rw [isMittagLeffler_forget_iff] at hD ⊢
-  intro n
-  obtain ⟨m, hm, hstab⟩ := hD n
-  refine ⟨m, hm, fun k hk x ↦ ?_⟩
-  obtain ⟨yD, hyD⟩ := hstab k hk (ConcreteCategory.hom (φ.app (op m)) x)
-  obtain ⟨y, rfl⟩ := (hφ (op k)).2 yD
-  refine ⟨y, (hφ (op n)).1 ?_⟩
-  have h1 : ConcreteCategory.hom (φ.app (op n))
-      (ConcreteCategory.hom (C.map (homOfLE hk).op) y) =
-      ConcreteCategory.hom (D.map (homOfLE hk).op)
-        (ConcreteCategory.hom (φ.app (op k)) y) :=
-    (ConcreteCategory.comp_apply _ _ _).symm.trans
-      ((ConcreteCategory.congr_hom (φ.naturality (homOfLE hk).op) y).trans
-        (ConcreteCategory.comp_apply _ _ _))
-  have h2 : ConcreteCategory.hom (φ.app (op n))
-      (ConcreteCategory.hom (C.map (homOfLE hm).op) x) =
-      ConcreteCategory.hom (D.map (homOfLE hm).op)
-        (ConcreteCategory.hom (φ.app (op m)) x) :=
-    (ConcreteCategory.comp_apply _ _ _).symm.trans
-      ((ConcreteCategory.congr_hom (φ.naturality (homOfLE hm).op) x).trans
-        (ConcreteCategory.comp_apply _ _ _))
-  exact h1.trans (hyD.trans h2.symm)
+    (C ⋙ CategoryTheory.forget AddCommGrpCat.{w}).IsMittagLeffler :=
+  Functor.IsMittagLeffler.of_natTrans_bijective
+    (Functor.whiskerRight φ (CategoryTheory.forget AddCommGrpCat.{w})) hφ hD
 
 /-- **Mittag-Leffler for a quotient-like term.** Suppose `B ⟶ C ⟶ D` are maps of
 inverse systems of abelian groups which are levelwise exact at `C` (`range g = ker h`),

@@ -227,44 +227,6 @@ lemma Henselian.EtaleRootAlgebra.lift_root {B : Type*} [CommRing B] [Algebra R B
     (Ideal.Quotient.mk (idealJ f) (MvPolynomial.X 0)) = b
   exact (Ideal.Quotient.lift_mk _ _ _).trans (by simp)
 
-private theorem aeval_zero_of_mem_span {I : Ideal R} {f : R[X]} {a₀ : R}
-    (e : Polynomial.eval a₀ f ∈ I)
-    (u : IsUnit ((mk I) ((derivative f).eval a₀))) {a : MvPolynomial (Fin 2) R}
-    (ha : a ∈ idealJ f) :
-    (MvPolynomial.aeval
-    ![(mk I) a₀, u.unit.inv]) a = 0 := by
-  suffices hJ : idealJ f ≤ RingHom.ker (MvPolynomial.aeval ![(mk I) a₀, u.unit.inv]).toRingHom by
-    exact hJ ha
-  simp only [idealJ, Nat.succ_eq_add_one, Nat.reduceAdd, span_le]
-  intro a ha
-  simp only [Fin.isValue, Matrix.range_cons, Matrix.range_empty, Set.union_empty,
-    Set.union_singleton, Set.mem_insert_iff, Set.mem_singleton_iff] at ha
-  symm at ha
-  cases ha with
-  | inl ha =>
-    rw [ha]
-    simp only [SetLike.mem_coe, RingHom.mem_ker, AlgHom.coe_toRingHom, aeval_toMvPolynomial,
-      Matrix.cons_val_zero]
-    rw [← Ideal.Quotient.algebraMap_eq, Polynomial.aeval_algebraMap_apply,
-      Ideal.Quotient.algebraMap_eq]
-    simp [Ideal.Quotient.eq_zero_iff_mem, e]
-  | inr ha =>
-    rw [ha]
-    simp only [Fin.isValue, SetLike.mem_coe, RingHom.mem_ker, AlgHom.coe_toRingHom, map_sub,
-      map_mul, aeval_toMvPolynomial, Matrix.cons_val_zero, MvPolynomial.aeval_X,
-      Matrix.cons_val_one, Matrix.cons_val_fin_one, map_one]
-    conv =>
-      enter [1, 1, 1]
-      rw [← Ideal.Quotient.algebraMap_eq, Polynomial.aeval_algebraMap_apply,
-        Ideal.Quotient.algebraMap_eq]
-    simp
-
-private def g {I : Ideal R} {f : R[X]} {a₀ : R} (e : Polynomial.eval a₀ f ∈ I)
-    (u : IsUnit ((Ideal.Quotient.mk I) (Polynomial.eval a₀ (derivative f)))) : S f →ₐ[R] R ⧸ I :=
-  Ideal.Quotient.liftₐ (idealJ f)
-    (MvPolynomial.aeval ![(mk I) a₀, u.unit.inv])
-    (fun _ ↦ aeval_zero_of_mem_span e u)
-
 theorem henselian_if_exists_section (R : Type u)
     [CommRing R] (I : Ideal R) (hI : I ≤ Ring.jacobson R)
     (h : ∀ (S : Type u) [CommRing S] [Algebra R S] [Algebra.Etale R S] (g : S →ₐ[R] R ⧸ I),
@@ -272,37 +234,21 @@ theorem henselian_if_exists_section (R : Type u)
     HenselianRing R I where
   jac := Ideal.jacobson_bot (R := R) ▸ hI
   is_henselian := by
-    intro f monic a₀ e u
-    obtain ⟨σ, hσ⟩ := h (S f) (g e u)
-    use σ (mk _ (X 0))
-    constructor
-    · rw [IsRoot]
-      suffices hs : Polynomial.aeval (mk (idealJ f) (X 0)) f = 0 by
-        calc
-          _ = aeval (σ ((Ideal.Quotient.mk (idealJ f)) (MvPolynomial.X 0))) f := rfl
-          _ = σ (aeval ((Ideal.Quotient.mk (idealJ f)) (MvPolynomial.X 0)) f) :=
-                Polynomial.aeval_algHom_apply _ _ _
-          _ = 0 := by rw [hs]; simp
-      suffices ht : Ideal.Quotient.mk (idealJ f) (Polynomial.aeval (X 0) f) = 0 by
-        rw [← Ideal.Quotient.mkₐ_eq_mk R, Polynomial.aeval_algHom_apply,
-          Ideal.Quotient.mkₐ_eq_mk R, ht]
-      apply Ideal.Quotient.eq_zero_iff_mem.mpr
-      simp only [idealJ, Nat.succ_eq_add_one, Nat.reduceAdd, Fin.isValue, Matrix.range_cons,
-        Matrix.range_empty, Set.union_empty, Set.union_singleton]
-      suffices this : (Polynomial.aeval (MvPolynomial.X (0 : Fin 2))) f = (toMvPolynomial 0) f by
-        rw [this]
-        apply Ideal.subset_span
-        simp
-      rfl
-    · suffices hq : (Ideal.Quotient.mk I) (σ ((Ideal.Quotient.mk (idealJ f)) (X 0)) - a₀) = 0 by
-        apply Ideal.Quotient.eq_zero_iff_mem.mp hq
-      calc
-        _ = (Ideal.Quotient.mk I) (σ ((Ideal.Quotient.mk (idealJ f)) (X 0)))
-              - (Ideal.Quotient.mk I) a₀ := by simp
-        _ = ((Ideal.Quotient.mk I).comp σ.toRingHom) ((Ideal.Quotient.mk (idealJ f)) (X 0))
-              - (Ideal.Quotient.mk I) a₀ := by simp
-        _ = (g e u).toRingHom ((Ideal.Quotient.mk (idealJ f)) (X 0))
-              - (Ideal.Quotient.mk I) a₀ := by simp [hσ]
-        _ = 0 := by
-          rw [sub_eq_zero, g]
-          exact (Ideal.Quotient.lift_mk _ _ _).trans (by simp)
+    intro f _ a₀ e u
+    have hroot : Polynomial.aeval (Ideal.Quotient.mk I a₀) f = 0 := by
+      rw [← Ideal.Quotient.algebraMap_eq, Polynomial.aeval_algebraMap_apply,
+        Ideal.Quotient.algebraMap_eq, Ideal.Quotient.eq_zero_iff_mem]
+      exact e
+    have hderiv : IsUnit (Polynomial.aeval (Ideal.Quotient.mk I a₀) f.derivative) := by
+      rw [← Ideal.Quotient.algebraMap_eq, Polynomial.aeval_algebraMap_apply,
+        Ideal.Quotient.algebraMap_eq]
+      exact u
+    let g := Henselian.EtaleRootAlgebra.lift f (Ideal.Quotient.mk I a₀) hroot hderiv
+    obtain ⟨σ, hσ⟩ := h (Henselian.EtaleRootAlgebra f) g
+    refine ⟨σ (Henselian.EtaleRootAlgebra.root f), ?_, ?_⟩
+    · rw [IsRoot, show Polynomial.eval (σ (Henselian.EtaleRootAlgebra.root f)) f =
+          Polynomial.aeval (σ (Henselian.EtaleRootAlgebra.root f)) f from rfl,
+        Polynomial.aeval_algHom_apply, Henselian.EtaleRootAlgebra.aeval_root, map_zero]
+    · rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero]
+      have h1 := RingHom.congr_fun hσ (Henselian.EtaleRootAlgebra.root f)
+      simpa [g] using h1

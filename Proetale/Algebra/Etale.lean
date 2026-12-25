@@ -19,25 +19,6 @@ import Proetale.Mathlib.CategoryTheory.MorphismProperty.IndSpreads
 
 universe w u
 
-namespace CategoryTheory
-
-open Limits
-
-variable {C : Type*} [Category C] [HasZeroMorphisms C]
-
-@[simps]
-def ShortComplex.forget (C : Type*) [Category C] [HasZeroMorphisms C] :
-    ShortComplex C ⥤ ComposableArrows C 2 where
-  obj S := S.toComposableArrows
-  map f := ShortComplex.mapToComposableArrows f
-
-def ComposableArrows.whiskeringRight (C D : Type*) [Category C] [Category D]
-    (n : ℕ) :
-    (C ⥤ D) ⥤ ComposableArrows C n ⥤ ComposableArrows D n :=
-  Functor.whiskeringRight _ _ _
-
-end CategoryTheory
-
 open TensorProduct CategoryTheory Limits
 
 theorem Subalgebra.FG.finiteType {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
@@ -50,36 +31,6 @@ lemma RingHom.Etale.smooth {R S : Type u} [CommRing R] [CommRing S]
     f.Smooth := by
   rw [RingHom.etale_iff_formallyUnramified_and_smooth] at hf
   exact hf.2
-
-instance {J : Type*} [Category J] {C : Type*} [Category C] [Preadditive C]
-    [HasLimitsOfShape WalkingParallelPair C] [HasColimitsOfShape WalkingParallelPair C] (j : J) :
-    ((evaluation J C).obj j).PreservesHomology where
-
-instance CategoryTheory.MonoidalCategory.Limits.preservesLimitsOfShape_tensorRight_of_braided
-    {J : Type*} [Category J] {C : Type*} [Category C]
-    [MonoidalCategory C] [BraidedCategory C] (c : C)
-    [PreservesLimitsOfShape J (tensorLeft c)] :
-    PreservesLimitsOfShape J (MonoidalCategory.tensorRight c) where
-
-instance CategoryTheory.MonoidalCategory.Limits.preservesColimitsOfShape_tensorRight_of_braided
-    {J : Type*} [Category J] {C : Type*} [Category C]
-    [MonoidalCategory C] [BraidedCategory C] (c : C)
-    [PreservesColimitsOfShape J (tensorLeft c)] :
-    PreservesColimitsOfShape J (MonoidalCategory.tensorRight c) where
-
-lemma CategoryTheory.MorphismProperty.ind_inverseImage_le
-    {C : Type*} [Category C] {D : Type*} [Category D]
-    (F : C ⥤ D) (P : MorphismProperty D) [PreservesFilteredColimitsOfSize.{w, w} F] :
-    ind.{w} (P.inverseImage F) ≤ (ind.{w} P).inverseImage F := by
-  intro X Y f hf
-  rw [ind_iff_ind_underMk] at hf
-  simp only [inverseImage_iff, ind_iff_ind_underMk]
-  -- TODO: make separate instance
-  have : PreservesFilteredColimitsOfSize.{w, w} (Under.post (X := X) F) := by
-    constructor
-    intro
-    infer_instance
-  exact P.underObj.ind_inverseImage_le (Under.post F) _ hf
 
 namespace CommRingCat
 

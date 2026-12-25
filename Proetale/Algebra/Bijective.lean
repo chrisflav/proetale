@@ -136,17 +136,28 @@ lemma bijective_of_bijective_of_flat [Module.Flat R S]
 
 /-- A faithfully flat epimorphism `R → S` is an isomorphism. -/
 lemma bijective_of_faithfullyFlat_of_isEpi [Module.FaithfullyFlat R S] [Algebra.IsEpi R S] :
-    Function.Bijective (algebraMap R S) :=
-  sorry
-
-lemma bijective_of_bijective_residueFieldMap [IsLocalRing R] [IsLocalRing S]
-    [IsLocalHom (algebraMap R S)] (h : Function.Bijective (PrimeSpectrum.comap <| algebraMap R S))
-    (h : ∀ (p : Ideal R) [p.IsPrime] (q : Ideal S) [q.IsPrime] [q.LiesOver p],
-      Function.Bijective
-        (IsLocalRing.ResidueField.map (Localization.localRingHom p q (algebraMap R S)
-          ‹q.LiesOver p›.over))) :
-    Function.Bijective (algebraMap R S) :=
-  sorry
+    Function.Bijective (algebraMap R S) := by
+  refine ⟨FaithfulSMul.algebraMap_injective R S, ?_⟩
+  have hinc : Function.Surjective fun s : S ↦ (s ⊗ₜ[R] 1 : S ⊗[R] S) := by
+    intro x
+    induction x using _root_.TensorProduct.inductionOn with
+    | tmul a b =>
+      refine ⟨a * b, ?_⟩
+      have hb : (1 : S) ⊗ₜ[R] b = b ⊗ₜ[R] 1 := (Algebra.isEpi_iff_forall_one_tmul_eq R S).mp
+        inferInstance b
+      have h1 : (a ⊗ₜ[R] (1 : S)) * ((1 : S) ⊗ₜ[R] b) = (a ⊗ₜ[R] (1 : S)) * (b ⊗ₜ[R] (1 : S)) :=
+        congrArg _ hb
+      simpa [Algebra.TensorProduct.tmul_mul_tmul] using h1.symm
+    | add x y hx hy =>
+      obtain ⟨a, rfl⟩ := hx
+      obtain ⟨b, rfl⟩ := hy
+      exact ⟨a + b, _root_.TensorProduct.add_tmul a b 1⟩
+  have hT : Function.Surjective ⇑(LinearMap.lTensor S (Algebra.linearMap R S)) := by
+    intro y
+    obtain ⟨s, rfl⟩ := hinc y
+    exact ⟨s ⊗ₜ 1, by simp⟩
+  exact (Module.FaithfullyFlat.lTensor_surjective_iff_surjective R S
+    (Algebra.linearMap R S)).mp hT
 
 /-- Let `R → S` be a weakly étale local homomorphism of local rings.  If for every prime
 `p ⊂ R` there is a unique prime `q ⊂ S` lying over `p` and `κ(p) = κ(q)`, then `R → S` is
@@ -160,8 +171,6 @@ lemma WeaklyEtale.bijective_algebraMap_of_bijective_residueFieldMap
           ‹q.LiesOver p›.over))) :
     Function.Bijective (algebraMap R S) := by
   have hff : Module.FaithfullyFlat R S := .of_flat_of_isLocalHom
-  -- The multiplication map `S ⊗[R] S → S` is flat, surjective and bijective on prime
-  -- spectra, hence bijective.
   have hμ : Function.Bijective (TensorProduct.lmul' (S := S) R) := by
     let : Algebra (S ⊗[R] S) S := (TensorProduct.lmul' (S := S) R).toRingHom.toAlgebra
     have : Module.Flat (S ⊗[R] S) S := WeaklyEtale.flat_lmul' R S
@@ -173,26 +182,8 @@ lemma WeaklyEtale.bijective_algebraMap_of_bijective_residueFieldMap
     have := bijective_of_bijective_of_flat (R := S ⊗[R] S) (S := S)
       (by rw [halg]; exact bijective_comap_lmul'_of_bijective_of_bijective h hres) hsurj
     rwa [halg] at this
-  -- Hence `includeLeft : S → S ⊗[R] S` is bijective, being a section of `lmul'`.
-  have hone : ∀ s : S, TensorProduct.lmul' (S := S) R (s ⊗ₜ[R] 1) = s := fun s ↦ by
-    rw [TensorProduct.lmul'_apply_tmul, mul_one]
-  have hinc : Function.Bijective fun s : S ↦ (s ⊗ₜ[R] 1 : S ⊗[R] S) := by
-    constructor
-    · intro a b hab
-      rw [← hone a, ← hone b]
-      exact congrArg _ hab
-    · intro x
-      refine ⟨TensorProduct.lmul' (S := S) R x, hμ.injective ?_⟩
-      rw [hone]
-  -- Faithfully flat descent of surjectivity: `S ⊗[R] R → S ⊗[R] S` is surjective, hence
-  -- so is `R → S`.
-  have hsurj : Function.Surjective (algebraMap R S) := by
-    have hT : Function.Surjective ⇑(LinearMap.lTensor S (Algebra.linearMap R S)) := by
-      intro y
-      obtain ⟨s, rfl⟩ := hinc.surjective y
-      exact ⟨s ⊗ₜ 1, by simp⟩
-    exact (Module.FaithfullyFlat.lTensor_surjective_iff_surjective R S
-      (Algebra.linearMap R S)).mp hT
-  exact bijective_of_bijective_of_flat h hsurj
+  have : Algebra.IsEpi R S :=
+    (Algebra.isEpi_iff_forall_one_tmul_eq R S).mpr fun s ↦ hμ.injective (by simp)
+  exact bijective_of_faithfullyFlat_of_isEpi
 
 end Algebra

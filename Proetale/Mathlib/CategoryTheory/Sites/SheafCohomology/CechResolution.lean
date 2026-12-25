@@ -13,6 +13,7 @@ import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 import Mathlib.CategoryTheory.Sites.Abelian
 import Mathlib.CategoryTheory.Sites.LeftExact
 import Mathlib.CategoryTheory.Sites.LocallyBijective
+import Proetale.Mathlib.Algebra.Homology.ShortComplex.Exact
 import Proetale.Mathlib.CategoryTheory.Sites.SheafCohomology.FreeAbelianSheaf
 
 /-!
@@ -502,18 +503,6 @@ lemma epi_cechFreeToSieve : Epi (cechFreeToSieve f) := by
     infer_instance
   exact NatTrans.epi_of_epi_app _
 
-omit [HasFiniteWidePullbacks C] in
-/-- A short complex of presheaves of abelian groups is exact if all its evaluations are. -/
-lemma shortComplex_exact_of_evaluation (S : ShortComplex (Cᵒᵖ ⥤ AddCommGrpCat.{u + 1}))
-    (hS : ∀ X : Cᵒᵖ, (S.map ((evaluation Cᵒᵖ AddCommGrpCat.{u + 1}).obj X)).Exact) :
-    S.Exact := by
-  rw [ShortComplex.exact_iff_isZero_homology]
-  apply Functor.isZero
-  intro X
-  have h := hS X
-  rw [ShortComplex.exact_iff_isZero_homology] at h
-  exact h.of_iso (S.mapHomologyIso ((evaluation Cᵒᵖ AddCommGrpCat.{u + 1}).obj X)).symm
-
 omit [HasFiniteWidePullbacks C] [HasWeakSheafify J AddCommGrpCat.{u + 1}] in
 /-- If `φ` is a morphism of presheaves of types that becomes an isomorphism after
 sheafification, then so does the induced morphism of free abelian presheaves. -/
@@ -594,11 +583,8 @@ is exact at the augmentation. -/
 theorem cechFree_exact_zero (hf : Sieve.generate (Presieve.singleton f) ∈ J U) :
     (ShortComplex.mk (cechFreeD J f 0) (cechFreeAug J f) (cechFreeD_comp_aug J f)).Exact := by
   have hpsh : (ShortComplex.mk ((cechFreePresheafComplex f).d 1 0) (cechFreeToSieve f)
-      (cechFreePresheafComplex_d_comp_toSieve f)).Exact := by
-    apply shortComplex_exact_of_evaluation
-    intro X
-    obtain ⟨W⟩ := X
-    exact cechFreeEval_exact_zero f W
+      (cechFreePresheafComplex_d_comp_toSieve f)).Exact :=
+    (ShortComplex.exact_iff_evaluation _).mpr fun ⟨W⟩ ↦ cechFreeEval_exact_zero f W
   have hmap := hpsh.map (presheafToSheaf J AddCommGrpCat.{u + 1})
   have := isIso_presheafToSheaf_map_whiskerRight_inclusion J f hf
   refine ShortComplex.exact_of_iso ?_ hmap
@@ -620,11 +606,8 @@ theorem cechFree_exact_succ (hf : Sieve.generate (Presieve.singleton f) ∈ J U)
       (cechFreeD_comp_d J f n)).Exact := by
   have hpsh : (ShortComplex.mk ((cechFreePresheafComplex f).d (n + 2) (n + 1))
       ((cechFreePresheafComplex f).d (n + 1) n)
-      ((cechFreePresheafComplex f).d_comp_d _ _ _)).Exact := by
-    apply shortComplex_exact_of_evaluation
-    intro X
-    obtain ⟨W⟩ := X
-    exact cechFreeEval_exact_succ f W n
+      ((cechFreePresheafComplex f).d_comp_d _ _ _)).Exact :=
+    (ShortComplex.exact_iff_evaluation _).mpr fun ⟨W⟩ ↦ cechFreeEval_exact_succ f W n
   exact hpsh.map (presheafToSheaf J AddCommGrpCat.{u + 1})
 
 end CategoryTheory

@@ -79,11 +79,11 @@ end ProEt
 /-- The constant abelian sheaf `ℤ` on the small étale site (the unit for sheaf
 cohomology, see `CategoryTheory.Sheaf.H`). -/
 noncomputable abbrev etaleConstantUnit : Sheaf S.smallEtaleTopology Ab.{u + 1} :=
-  (constantSheaf S.smallEtaleTopology Ab.{u + 1}).obj (AddCommGrpCat.of (ULift.{u + 1} ℤ))
+  EllAdicEtaleComparison.etaleConstantInt S
 
 /-- The constant abelian sheaf `ℤ` on the pro-étale site. -/
 noncomputable abbrev proetaleConstantUnit : Sheaf (ProEt.topology S) Ab.{u + 1} :=
-  (constantSheaf (ProEt.topology S) Ab.{u + 1}).obj (AddCommGrpCat.of (ULift.{u + 1} ℤ))
+  EllAdicEtaleComparison.proetaleConstantInt S
 
 /-- **Continuous étale cohomology** (Jannsen; blueprint
 `def:continuous-etale-cohomology`): for an inverse system `F` of abelian sheaves on the

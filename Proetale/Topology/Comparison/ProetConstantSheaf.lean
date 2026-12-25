@@ -46,14 +46,12 @@ variable (M : Type) [TopologicalSpace M] [AddCommGroup M] [IsTopologicalAddGroup
 /-- The sheaf `U ↦ C(U, M)` on the pro-étale site of `X`, for a topological abelian
 group `M`. For `M = ℤ_[ℓ]` this is `X.ellAdicSheaf ℓ` (definitionally, see
 `ellAdicSheaf_eq_topologicalSheaf`). -/
-noncomputable def topologicalSheaf : Sheaf (ProEt.topology X) Ab.{u} :=
-  ((ProEt.forget X ⋙ Over.forget _).sheafPushforwardContinuous _ _ proetaleTopology).obj
-    ⟨continuousMapPresheafAb M, .of_le proetaleTopology_le_fpqcTopology <|
-      isSheaf_fpqcTopology_continuousMapPresheafAb _⟩
+noncomputable abbrev topologicalSheaf : Sheaf (ProEt.topology X) Ab.{u} :=
+  EllAdicEtaleComparison.topologicalSheaf X M
 
 lemma ellAdicSheaf_eq_topologicalSheaf (ℓ : ℕ) [Fact ℓ.Prime] :
     X.ellAdicSheaf ℓ = topologicalSheaf X ℤ_[ℓ] :=
-  rfl
+  EllAdicEtaleComparison.ellAdicSheaf_eq_topologicalSheaf X ℓ
 
 /-- The sections of `topologicalSheaf X M` over `U` are the continuous maps
 `U.left → M`. -/
@@ -62,26 +60,15 @@ lemma topologicalSheaf_obj (U : X.ProEt) :
   rfl
 
 /-- The `ULift` of `topologicalSheaf X M` to `Ab.{u + 1}`. -/
-noncomputable def topologicalSheafLifted : Sheaf (ProEt.topology X) Ab.{u + 1} :=
-  (sheafCompose _ AddCommGrpCat.uliftFunctor.{u + 1}).obj (topologicalSheaf X M)
+noncomputable abbrev topologicalSheafLifted : Sheaf (ProEt.topology X) Ab.{u + 1} :=
+  EllAdicEtaleComparison.topologicalSheafLifted X M
 
 /-- Postcomposition with a continuous additive map, as a morphism of the lifted
 sheaves of continuous maps. -/
-noncomputable def topologicalSheafLiftedMap {M' : Type} [TopologicalSpace M']
+noncomputable abbrev topologicalSheafLiftedMap {M' : Type} [TopologicalSpace M']
     [AddCommGroup M'] [IsTopologicalAddGroup M'] (f : M →+ M') (hf : Continuous f) :
-    topologicalSheafLifted X M ⟶ topologicalSheafLifted X M' where
-  hom :=
-    { app := fun U ↦ AddCommGrpCat.uliftFunctor.{u + 1}.map
-        (AddCommGrpCat.ofHom
-          (AddMonoidHom.mk' (fun g ↦ (ContinuousMap.mk f hf).comp g)
-            (fun g₁ g₂ ↦ by ext x; exact map_add f _ _)))
-      naturality := by
-        -- Componentwise both composites send a continuous map `g : U.left → M` to
-        -- `f ∘ g ∘ (restriction)`; this is associativity of composition.
-        intro U V h
-        apply ConcreteCategory.hom_ext
-        intro g
-        rfl }
+    topologicalSheafLifted X M ⟶ topologicalSheafLifted X M' :=
+  EllAdicEtaleComparison.topologicalSheafLiftedMap X M f hf
 
 end Topological
 

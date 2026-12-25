@@ -37,33 +37,9 @@ section Padic
 
 variable (ℓ : ℕ) [Fact ℓ.Prime]
 
-/-- The projections `ℤ_[ℓ] → ℤ/ℓⁿℤ` are continuous (they are "locally constant": their
-fibers are unions of balls of radius `ℓ⁻ⁿ`). -/
-lemma continuous_toZModPow (n : ℕ) : Continuous (PadicInt.toZModPow (p := ℓ) n) := by
-  -- The fibers are open: if `toZModPow n x = a` and `‖y - x‖ ≤ ℓ⁻ⁿ`, then
-  -- `y - x ∈ Ideal.span {(ℓ : ℤ_[ℓ])^n} = RingHom.ker (toZModPow n)`
-  -- (`PadicInt.norm_le_pow_iff_mem_span_pow`, `PadicInt.ker_toZModPow`), so
-  -- `toZModPow n y = a`. Hence the map is locally constant
-  -- (`IsLocallyConstant.continuous`, or directly `continuous_discrete_rng`-style:
-  -- preimages of singletons are open).
-  have hℓ : (0 : ℝ) < (ℓ : ℝ) := by
-    exact_mod_cast (Fact.out (p := ℓ.Prime)).pos
-  refine continuous_def.mpr fun s _ ↦ Metric.isOpen_iff.mpr fun x hx ↦ ?_
-  refine ⟨(ℓ : ℝ) ^ (-(n : ℤ) + 1), zpow_pos hℓ _, fun y hy ↦ ?_⟩
-  have h1 : ‖y - x‖ < (ℓ : ℝ) ^ (-(n : ℤ) + 1) := by
-    rw [← dist_eq_norm]
-    exact hy
-  have h2 : ‖y - x‖ ≤ (ℓ : ℝ) ^ (-(n : ℤ)) :=
-    (PadicInt.norm_le_pow_iff_norm_lt_pow_add_one (y - x) (-(n : ℤ))).mpr h1
-  have h3 : PadicInt.toZModPow (p := ℓ) n (y - x) = 0 := by
-    rw [← RingHom.mem_ker, PadicInt.ker_toZModPow]
-    exact (PadicInt.norm_le_pow_iff_mem_span_pow (y - x) n).mp h2
-  have h4 : PadicInt.toZModPow (p := ℓ) n y = PadicInt.toZModPow (p := ℓ) n x := by
-    rw [map_sub, sub_eq_zero] at h3
-    exact h3
-  change PadicInt.toZModPow (p := ℓ) n y ∈ s
-  rw [h4]
-  exact hx
+/-- The projections `ℤ_[ℓ] → ℤ/ℓⁿℤ` are continuous. -/
+lemma continuous_toZModPow (n : ℕ) : Continuous (PadicInt.toZModPow (p := ℓ) n) :=
+  EllAdicEtaleComparison.continuous_toZModPow ℓ n
 
 /-- A map into `ℤ_[ℓ]` is continuous as soon as its compositions with all the
 projections `toZModPow n` are continuous: the topology of `ℤ_[ℓ]` is the inverse limit
@@ -191,11 +167,8 @@ variable (X : Scheme.{u}) (ℓ : ℕ) [Fact ℓ.Prime]
 
 /-- The inverse system `n ↦ ULift ℤ/ℓⁿℤ` of abelian groups, with the reduction maps as
 transition maps. -/
-noncomputable def zmodAbSystem : ℕᵒᵖ ⥤ AddCommGrpCat.{u + 1} :=
-  (Functor.ofSequence
-    (X := fun n ↦ op (AddCommGrpCat.of (ULift.{u + 1} (ZMod (ℓ ^ n)))))
-    (fun n ↦ (AddCommGrpCat.uliftFunctor.{u + 1}.map (AddCommGrpCat.ofHom
-      (ZMod.castHom (pow_dvd_pow ℓ (Nat.le_succ n)) (ZMod (ℓ ^ n))).toAddMonoidHom)).op)).leftOp
+noncomputable abbrev zmodAbSystem : ℕᵒᵖ ⥤ AddCommGrpCat.{u + 1} :=
+  EllAdicEtaleComparison.zmodAbSystem ℓ
 
 set_option linter.unusedSectionVars false in
 lemma zmodAbSystem_obj (n : ℕ) :
@@ -207,15 +180,8 @@ set_option linter.unusedSectionVars false in
 lemma zmodAbSystem_transition (n : ℕ) :
     SequentialSystem.transition (zmodAbSystem ℓ) n =
       AddCommGrpCat.uliftFunctor.{u + 1}.map (AddCommGrpCat.ofHom
-        (ZMod.castHom (pow_dvd_pow ℓ (Nat.le_succ n)) (ZMod (ℓ ^ n))).toAddMonoidHom) := by
-  -- `Functor.ofSequence_map_homOfLE_succ` (or the corresponding simp lemma) plus
-  -- `leftOp`/`op` unfolding; morphisms in `ℕ` are subsingletons.
-  exact congrArg Quiver.Hom.unop
-    (Functor.ofSequence_map_homOfLE_succ
-      (X := fun n ↦ op (AddCommGrpCat.of (ULift.{u + 1} (ZMod (ℓ ^ n)))))
-      (f := fun n ↦ (AddCommGrpCat.uliftFunctor.{u + 1}.map (AddCommGrpCat.ofHom
-        (ZMod.castHom (pow_dvd_pow ℓ (Nat.le_succ n)) (ZMod (ℓ ^ n))).toAddMonoidHom)).op)
-      n)
+        (ZMod.castHom (pow_dvd_pow ℓ (Nat.le_succ n)) (ZMod (ℓ ^ n))).toAddMonoidHom) :=
+  EllAdicEtaleComparison.zmodAbSystem_map_succ ℓ n
 
 lemma epi_transition_zmodAbSystem (n : ℕ) :
     Epi (SequentialSystem.transition (zmodAbSystem ℓ) n) := by

@@ -21,11 +21,6 @@ def Functor.sheafPullbackIso :
     F.sheafPullback A J K ≅ sheafToPresheaf J A ⋙ F.op.lan ⋙ presheafToSheaf K A :=
   Functor.sheafPullbackConstruction.sheafPullbackIso _ _ _ _
 
--- TODO: move
-lemma sheafToPresheaf_map {F G : Sheaf J A} (f : F ⟶ G) :
-    (sheafToPresheaf _ _).map f = f.hom := by
-  simp
-
 @[reassoc (attr := simp)]
 lemma Functor.sheafAdjunctionContinuous_unit_app_hom_sheafPullbackIso_hom
     (G : Sheaf J A) :
@@ -39,7 +34,9 @@ lemma Functor.sheafAdjunctionContinuous_unit_app_hom_sheafPullbackIso_hom
   dsimp at this
   rw [this]
   dsimp [sheafPullbackConstruction.sheafAdjunctionContinuous]
-  rw [← sheafToPresheaf_map, Adjunction.map_restrictFullyFaithful_unit_app]
+  have hmap : ∀ {G₁ G₂ : Sheaf J A} (f : G₁ ⟶ G₂), (sheafToPresheaf J A).map f = f.hom :=
+    fun _ ↦ rfl
+  rw [← hmap, Adjunction.map_restrictFullyFaithful_unit_app]
   simp [Functor.lan]
 
 @[reassoc (attr := simp)]

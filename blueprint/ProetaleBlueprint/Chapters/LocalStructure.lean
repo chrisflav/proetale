@@ -315,7 +315,7 @@ $`U \times V`. It follows that the intersection of two such is again
 quasi-compact (since $`X` and $`Y` are spectral). This concludes the proof.
 :::
 
-:::lemma_ "thm:Hausdorff-diagonal-closed" (parent := "local-structure") (lean := "t2Space_iff_diagonal_closed")
+:::lemma_ "thm:Hausdorff-diagonal-closed" (parent := "local-structure") (lean := "t2_iff_isClosed_diagonal")
 Let $`X` be a topological space. Then $`X` is Hausdorff if and only if the
 diagonal map $`\Delta : X \to X \times X` is a closed embedding.
 (Stacks Project, [Tag 08ZE](https://stacks.math.columbia.edu/tag/08ZE))

@@ -1,6 +1,5 @@
 import Proetale.Algebra.Bijective
 import Proetale.Algebra.Contraction.Covers
-import Proetale.Algebra.Contraction.IndContraction
 import Proetale.Algebra.Etale
 import Proetale.Algebra.FaithfullyFlat
 import Proetale.Algebra.FilteredLocalColimit
@@ -29,11 +28,8 @@ import Proetale.Algebra.WeakDimension
 import Proetale.Algebra.WeaklyEtale
 import Proetale.Algebra.WeaklyEtaleField
 import Proetale.Algebra.WeaklyEtaleIndEtale
-import Proetale.Basic
 import Proetale.Mathlib.Algebra.Algebra.Pi
-import Proetale.Mathlib.Algebra.Category.CommAlgCat.Basic
 import Proetale.Mathlib.Algebra.Category.CommAlgCat.Limits
-import Proetale.Mathlib.Algebra.Category.Ring.FilteredColimits
 import Proetale.Mathlib.Algebra.Homology.DerivedCategory.Ext.MapBijective
 import Proetale.Mathlib.Algebra.Homology.DerivedCategory.Ext.Product
 import Proetale.Mathlib.Algebra.Homology.DerivedCategory.Ext.Resolution
@@ -51,7 +47,6 @@ import Proetale.Mathlib.AlgebraicGeometry.Sites.AffineEtale
 import Proetale.Mathlib.AlgebraicGeometry.Sites.AffineRefinement
 import Proetale.Mathlib.AlgebraicGeometry.Sites.BigZariski
 import Proetale.Mathlib.AlgebraicGeometry.Sites.MorphismProperty
-import Proetale.Mathlib.AlgebraicGeometry.Sites.Small
 import Proetale.Mathlib.CategoryTheory.Abelian.SequentialSystem
 import Proetale.Mathlib.CategoryTheory.CofilteredSystem
 import Proetale.Mathlib.CategoryTheory.Comma.ArrowRefinement
@@ -67,16 +62,13 @@ import Proetale.Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 import Proetale.Mathlib.CategoryTheory.Limits.Shapes.FiniteLimits
 import Proetale.Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
 import Proetale.Mathlib.CategoryTheory.Limits.Shapes.WidePullbacks
-import Proetale.Mathlib.CategoryTheory.MorphismProperty.Basic
 import Proetale.Mathlib.CategoryTheory.MorphismProperty.Comma
 import Proetale.Mathlib.CategoryTheory.MorphismProperty.Composition
 import Proetale.Mathlib.CategoryTheory.MorphismProperty.Henselization
 import Proetale.Mathlib.CategoryTheory.MorphismProperty.Ind
 import Proetale.Mathlib.CategoryTheory.MorphismProperty.IndSpreads
-import Proetale.Mathlib.CategoryTheory.MorphismProperty.Limits
 import Proetale.Mathlib.CategoryTheory.MorphismProperty.OfObjectProperty
 import Proetale.Mathlib.CategoryTheory.Sites.Canonical
-import Proetale.Mathlib.CategoryTheory.Sites.Continuous
 import Proetale.Mathlib.CategoryTheory.Sites.DenseSubsite.Basic
 import Proetale.Mathlib.CategoryTheory.Sites.Finite
 import Proetale.Mathlib.CategoryTheory.Sites.Grothendieck
@@ -115,7 +107,6 @@ import Proetale.Mathlib.Topology.JacobsonSpace
 import Proetale.Mathlib.Topology.Maps.Basic
 import Proetale.Mathlib.Topology.QuasiSeparated
 import Proetale.Mathlib.Topology.Separation.Basic
-import Proetale.Mathlib.Topology.Separation.Hausdorff
 import Proetale.Mathlib.Topology.Sober
 import Proetale.Mathlib.Topology.Spectral.Basic
 import Proetale.Mathlib.Topology.Spectral.Prespectral
@@ -143,7 +134,6 @@ import Proetale.Topology.Comparison.RepleteExact
 import Proetale.Topology.Comparison.SectionsColimit
 import Proetale.Topology.Comparison.WeaklyContractible
 import Proetale.Topology.Flat.CompactOpenCovered
-import Proetale.Topology.Flat.ConstantSheaf
 import Proetale.Topology.Flat.QuasiCompactCover
 import Proetale.Topology.Flat.QuasiCompactTopology
 import Proetale.Topology.Flat.Sheaf

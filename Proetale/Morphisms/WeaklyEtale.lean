@@ -3,7 +3,7 @@ Copyright (c) 2025 Jiedong Jiang, Christian Merten. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jiedong Jiang, Christian Merten
 -/
-import Proetale.Mathlib.CategoryTheory.MorphismProperty.Limits
+import Mathlib.CategoryTheory.MorphismProperty.Limits
 import Proetale.Algebra.WeaklyEtale
 import Mathlib.AlgebraicGeometry.Morphisms.WeaklyEtale
 
