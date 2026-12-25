@@ -17,7 +17,7 @@ warn.sorry = false
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"
-rev = "db1147ef951c3603b77d00d6f64e13642ba0e7de"
+rev = "ecd4509d8dc5c4a5ad93baf553949474db666a08"
 
 [[lean_lib]]
 name = "Proetale"
