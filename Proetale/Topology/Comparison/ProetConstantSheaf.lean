@@ -289,6 +289,94 @@ lemma constantToTopologicalSheafLifted_naturality {M' : Type} [TopologicalSpace 
 
 end Discrete
 
+/-- Conjugation intertwines the hom-set transposes of two adjunctions: precomposition
+with the conjugate of `β` transposes to postcomposition with `β`. -/
+private lemma conjugateEquiv_symm_app_comp_homEquiv_symm
+    {C : Type*} [Category C] {D : Type*} [Category D]
+    {L₁ L₂ : C ⥤ D} {R₁ R₂ : D ⥤ C}
+    (adj₁ : L₁ ⊣ R₁) (adj₂ : L₂ ⊣ R₂) (β : R₁ ⟶ R₂) {X : C} {Y : D} (g : X ⟶ R₁.obj Y) :
+    ((conjugateEquiv adj₁ adj₂).symm β).app X ≫ (adj₁.homEquiv X Y).symm g =
+      (adj₂.homEquiv X Y).symm (g ≫ β.app Y) := by
+  rw [Adjunction.homEquiv_counit, Adjunction.homEquiv_counit, Functor.map_comp,
+    Category.assoc, conjugateEquiv_counit_symm adj₁ adj₂ β Y, ← Category.assoc,
+    ← NatTrans.naturality, Category.assoc]
+
+/-- The canonical morphism `EllAdicEtaleComparison.pullbackConstantToTopological` from
+the pullback of the constant étale sheaf to the sheaf of continuous functions agrees
+with the comparison isomorphism `ProEt.sheafPullbackConstantTopologicalIso`. -/
+lemma pullbackConstantToTopological_eq (M : Type) [TopologicalSpace M] [AddCommGroup M]
+    [IsTopologicalAddGroup M] [DiscreteTopology M] :
+    EllAdicEtaleComparison.pullbackConstantToTopological X M =
+      (sheafPullbackConstantTopologicalIso X M).hom := by
+  have h := conjugateEquiv_symm_app_comp_homEquiv_symm
+    (constantSheafAdj (ProEt.topology X) Ab.{u + 1} (isTerminalMkIdProEt X))
+    ((constantSheafAdj X.smallEtaleTopology Ab.{u + 1} (isTerminalMkId X)).comp
+      ((toProEtale X).sheafAdjunctionContinuous Ab.{u + 1} X.smallEtaleTopology
+        (ProEt.topology X)))
+    (NatIso.ofComponents (fun _ ↦ Iso.refl _)).inv
+    (X := AddCommGrpCat.of (ULift.{u + 1} M))
+    (Y := topologicalSheafLifted X M)
+    (g := AddCommGrpCat.ofHom
+      { toFun := fun m ↦ ULift.up ⟨fun _ ↦ m.down, continuous_const⟩
+        map_zero' := rfl
+        map_add' := fun _ _ ↦ rfl })
+  simp only [NatIso.ofComponents_inv_app, Iso.refl_inv, Category.comp_id] at h
+  rw [Adjunction.comp_homEquiv] at h
+  simp only [Equiv.symm_trans_apply] at h
+  have h1 : (sheafPullbackConstantTopologicalIso X M).hom =
+      (sheafPullbackConstantIso X (AddCommGrpCat.of (ULift.{u + 1} M))).hom ≫
+        constantToTopologicalSheafLifted X M := rfl
+  rw [h1]
+  exact h.symm
+
+/-- The canonical morphism `EllAdicEtaleComparison.pullbackConstantComparison` from the
+constant pro-étale sheaf to the pullback of the constant étale sheaf agrees with the
+inverse of the comparison isomorphism `ProEt.sheafPullbackConstantIso`. -/
+lemma pullbackConstantComparison_eq (M : AddCommGrpCat.{u + 1}) :
+    EllAdicEtaleComparison.pullbackConstantComparison X M =
+      (sheafPullbackConstantIso X M).inv := by
+  have h := unit_conjugateEquiv_symm
+    ((constantSheafAdj X.smallEtaleTopology Ab.{u + 1} (isTerminalMkId X)).comp
+      ((toProEtale X).sheafAdjunctionContinuous Ab.{u + 1} X.smallEtaleTopology
+        (ProEt.topology X)))
+    (constantSheafAdj (ProEt.topology X) Ab.{u + 1} (isTerminalMkIdProEt X))
+    (NatIso.ofComponents (fun _ ↦ Iso.refl _)).hom M
+  simp only [NatIso.ofComponents_hom_app, Iso.refl_hom] at h
+  have h2 : (constantSheafAdj (ProEt.topology X) Ab.{u + 1}
+      (isTerminalMkIdProEt X)).homEquiv M _
+      (((conjugateEquiv ((constantSheafAdj X.smallEtaleTopology Ab.{u + 1}
+        (isTerminalMkId X)).comp ((toProEtale X).sheafAdjunctionContinuous Ab.{u + 1}
+          X.smallEtaleTopology (ProEt.topology X)))
+        (constantSheafAdj (ProEt.topology X) Ab.{u + 1}
+          (isTerminalMkIdProEt X))).symm
+        (NatIso.ofComponents (fun _ ↦ Iso.refl _)).hom).app M) =
+      ((constantSheafAdj X.smallEtaleTopology Ab.{u + 1} (isTerminalMkId X)).comp
+        ((toProEtale X).sheafAdjunctionContinuous Ab.{u + 1} X.smallEtaleTopology
+          (ProEt.topology X))).unit.app M := by
+    rw [Adjunction.homEquiv_unit]
+    exact h.symm
+  have E : (sheafPullbackConstantIso X M).inv =
+      ((constantSheafAdj (ProEt.topology X) Ab.{u + 1}
+        (isTerminalMkIdProEt X)).homEquiv M _).symm
+        (((constantSheafAdj X.smallEtaleTopology Ab.{u + 1} (isTerminalMkId X)).comp
+          ((toProEtale X).sheafAdjunctionContinuous Ab.{u + 1} X.smallEtaleTopology
+            (ProEt.topology X))).unit.app M) := by
+    rw [← h2, Equiv.symm_apply_apply]
+    rfl
+  rw [E, Adjunction.comp_unit_app]
+  rfl
+
+instance (M : Type) [TopologicalSpace M] [AddCommGroup M] [IsTopologicalAddGroup M]
+    [DiscreteTopology M] :
+    IsIso (EllAdicEtaleComparison.pullbackConstantToTopological X M) := by
+  rw [pullbackConstantToTopological_eq]
+  infer_instance
+
+instance (M : AddCommGrpCat.{u + 1}) :
+    IsIso (EllAdicEtaleComparison.pullbackConstantComparison X M) := by
+  rw [pullbackConstantComparison_eq]
+  infer_instance
+
 end ProEt
 
 end AlgebraicGeometry.Scheme

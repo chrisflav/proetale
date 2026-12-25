@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Christian Merten
 -/
 import Mathlib.CategoryTheory.Abelian.Exact
+import Mathlib.CategoryTheory.Limits.HasExactLimitsOfShape
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughInjectives
 import Mathlib.CategoryTheory.Preadditive.Injective.Basic
@@ -164,17 +165,18 @@ private lemma pi_comp_zero (B : ι → C) :
 
 omit [HasExt.{w} C] in
 /-- The product of the canonical short exact sequences
-`0 ⟶ B i ⟶ Injective.under (B i) ⟶ cokernel (Injective.ι (B i)) ⟶ 0` is short exact,
-provided that products of levelwise epimorphisms are epimorphisms: the product of the
-monomorphisms is a monomorphism since products preserve limits, and exactness in the
-middle holds since `Pi.map` of the inclusions is a kernel of `Pi.map` of the
-projections (constructed componentwise). -/
-private lemma pi_shortExact
-    (hepi : ∀ (A B : ι → C) (φ : ∀ i, A i ⟶ B i), (∀ i, Epi (φ i)) → Epi (Limits.Pi.map φ))
-    (B : ι → C) :
+`0 ⟶ B i ⟶ Injective.under (B i) ⟶ cokernel (Injective.ι (B i)) ⟶ 0` is short exact
+when `ι`-indexed products are exact (`HasExactLimitsOfShape (Discrete ι) C`). -/
+private lemma pi_shortExact [HasExactLimitsOfShape (Discrete ι) C] (B : ι → C) :
     (ShortComplex.mk _ _ (pi_comp_zero B)).ShortExact := by
+  let α : Discrete.functor (fun i ↦ Injective.under (B i)) ⟶
+      Discrete.functor (fun i ↦ cokernel (Injective.ι (B i))) :=
+    Discrete.natTrans fun i ↦ cokernel.π (Injective.ι (B i.as))
+  have (i : Discrete ι) : Epi (α.app i) :=
+    inferInstanceAs (Epi (cokernel.π (Injective.ι (B i.as))))
+  have : Epi α := NatTrans.epi_of_epi_app α
   have : Epi (Limits.Pi.map fun i ↦ cokernel.π (Injective.ι (B i))) :=
-    hepi _ _ _ fun i ↦ inferInstance
+    show Epi (lim.map α) from inferInstance
   refine { exact := ?_ }
   apply ShortComplex.exact_of_f_is_kernel
   refine KernelFork.IsLimit.ofι' _ _ fun {A} k hk ↦ ?_
@@ -217,42 +219,23 @@ private lemma exists_pi_lift (Z : C) (B : ι → C)
   exact ht i
 
 /-- Degree-one case of `CategoryTheory.Abelian.Ext.subsingleton_pi`. -/
-private lemma subsingleton_ext_pi_one
-    (hepi : ∀ (A B : ι → C) (φ : ∀ i, A i ⟶ B i), (∀ i, Epi (φ i)) → Epi (Limits.Pi.map φ))
+private lemma subsingleton_ext_pi_one [HasExactLimitsOfShape (Discrete ι) C]
     (Z : C) (B : ι → C) (hB : ∀ i, Subsingleton (Ext Z (B i) 1)) :
     Subsingleton (Ext Z (∏ᶜ B) 1) := by
-  have hT := pi_shortExact hepi B
+  have hT := pi_shortExact B
   have : Injective (∏ᶜ fun i ↦ Injective.under (B i)) := inferInstance
   exact subsingleton_x₁_one hT Z (fun s ↦ exists_pi_lift Z B hB s)
     (subsingleton_of_injective Z (∏ᶜ fun i ↦ Injective.under (B i)) 0)
 
-/-- If levelwise epimorphisms of `ι`-indexed families induce epimorphisms on products,
+/-- If `ι`-indexed products are exact (`HasExactLimitsOfShape (Discrete ι) C`),
 then vanishing of the positive `Ext`-groups from `Z` to each member of a family `G`
 implies vanishing of the positive `Ext`-groups from `Z` to `∏ᶜ G`.
 
 This is the product analogue of `CategoryTheory.subsingleton_ext_coproduct`, proved by
-dimension shifting: embed each `G i` into an injective `J i` with cokernel `Q i`; the
-product `∏ᶜ J` is injective and `0 → ∏ᶜ G → ∏ᶜ J → ∏ᶜ Q → 0` is short exact by the
-product-exactness hypothesis; in degree `1` lift morphisms `Z ⟶ ∏ᶜ Q` componentwise
-(using `Ext.covariant_sequence_exact₃` levelwise and vanishing of `Ext Z (G i) 1`), and in
-higher degrees use the connecting isomorphism and induction on the degree bound. -/
-lemma subsingleton_pi
-    (hepi : ∀ (A B : ι → C) (φ : ∀ i, A i ⟶ B i), (∀ i, Epi (φ i)) → Epi (Limits.Pi.map φ))
+dimension shifting. -/
+lemma subsingleton_pi [HasExactLimitsOfShape (Discrete ι) C]
     (Z : C) (G : ι → C) (hG : ∀ i q, 0 < q → Subsingleton (Ext Z (G i) q)) :
     ∀ q, 0 < q → Subsingleton (Ext Z (∏ᶜ G) q) := by
-  -- Structure the induction as in `CategoryTheory.subsingleton_ext_coproduct`
-  -- (`Proetale/Topology/Comparison/CohomologyComparison.lean`): prove by induction on `n`
-  -- the statement
-  -- `∀ G, (∀ i q, 0 < q → q ≤ n → Subsingleton (Ext Z (G i) q)) →`
-  -- `  ∀ q, 0 < q → q ≤ n → Subsingleton (Ext Z (∏ᶜ G) q)`,
-  -- with the short exact sequences `Sᵢ = (G i ⟶ Injective.under (G i) ⟶ Qᵢ)` and their
-  -- product. For the product short complex use:
-  -- * mono: `Pi.map` of monomorphisms is a monomorphism (products preserve limits);
-  -- * epi: the hypothesis `hepi`;
-  -- * exactness: `Pi.map (ι ∘ Injective.ι)` is the kernel of `Pi.map (cokernel.π _)`
-  --   since the product functor `Limits.piObjFunctor`/`lim` preserves kernels.
-  -- The product of injectives is injective (instance in
-  -- `Mathlib.CategoryTheory.Preadditive.Injective.Basic`).
   suffices h : ∀ (n : ℕ) (B : ι → C),
       (∀ i q, 0 < q → q ≤ n + 1 → Subsingleton (Ext Z (B i) q)) →
       ∀ q, 0 < q → q ≤ n + 1 → Subsingleton (Ext Z (∏ᶜ B) q) by
@@ -263,14 +246,13 @@ lemma subsingleton_pi
   | zero =>
     intro B hB q hq hq'
     obtain rfl : q = 1 := le_antisymm hq' hq
-    exact subsingleton_ext_pi_one hepi Z B fun i ↦ hB i 1 one_pos le_rfl
+    exact subsingleton_ext_pi_one Z B fun i ↦ hB i 1 one_pos le_rfl
   | succ n IH =>
     intro B hB q hq hq'
     obtain ⟨q, rfl⟩ : ∃ m, q = m + 1 := ⟨q - 1, (Nat.succ_pred_eq_of_pos hq).symm⟩
     obtain rfl | hq0 := Nat.eq_zero_or_pos q
-    · exact subsingleton_ext_pi_one hepi Z B fun i ↦ hB i 1 one_pos (by omega)
-    · have hT := pi_shortExact hepi B
-      -- The componentwise vanishing transfers to the cokernels with bound lowered by one.
+    · exact subsingleton_ext_pi_one Z B fun i ↦ hB i 1 one_pos (by omega)
+    · have hT := pi_shortExact B
       have hQ : ∀ (i : ι) (q' : ℕ), 0 < q' → q' ≤ n + 1 →
           Subsingleton (Ext Z (cokernel (Injective.ι (B i))) q') := by
         intro i q' hq'' hq'''

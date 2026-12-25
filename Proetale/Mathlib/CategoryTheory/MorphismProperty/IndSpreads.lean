@@ -20,13 +20,225 @@ variable {C : Type u} [Category.{v} C] (P : MorphismProperty C)
 
 namespace MorphismProperty
 
-lemma PreIndSpreads.inf (Q : MorphismProperty C) [PreIndSpreads.{w} P]
-    [PreIndSpreads.{w} Q] :
+/-- If two finitely presented morphisms `u : D.obj j₀ ⟶ B₀` and `v : D.obj j₀ ⟶ C₀` have
+pushouts along `c.ι.app j₀ : D.obj j₀ ⟶ c.pt` that become isomorphic under `c.pt`, then their
+pushouts already become isomorphic under `D.obj k.right` at some finite stage `k : Under j₀`. -/
+lemma exists_iso_pushout_of_isFinitelyPresentable
+    {J : Type w} [SmallCategory J] [IsFiltered J] {D : J ⥤ C}
+    {c : Cocone D} (hc : IsColimit c) [HasPushouts C]
+    {j₀ : J} {B₀ C₀ : C} {u : D.obj j₀ ⟶ B₀} {v : D.obj j₀ ⟶ C₀}
+    (hu : isFinitelyPresentable.{w} C u) (hv : isFinitelyPresentable.{w} C v)
+    {B C' : C} {pB : c.pt ⟶ B} {qB : B₀ ⟶ B} {pC : c.pt ⟶ C'} {qC : C₀ ⟶ C'}
+    (hB : IsPushout (c.ι.app j₀) u pB qB) (hC : IsPushout (c.ι.app j₀) v pC qC)
+    (e : B ≅ C') (he : pB ≫ e.hom = pC) :
+    ∃ (k : CategoryTheory.Under j₀)
+      (e' : pushout (D.map k.hom) u ≅ pushout (D.map k.hom) v),
+      pushout.inl (D.map k.hom) u ≫ e'.hom = pushout.inl (D.map k.hom) v := by
+  have he_inv : pC ≫ e.inv = pB := by rw [← he, Category.assoc, e.hom_inv_id, Category.comp_id]
+  let DB : CategoryTheory.Under j₀ ⥤ C :=
+    (CategoryTheory.Under.post D ⋙ CategoryTheory.Under.pushout u) ⋙ CategoryTheory.Under.forget _
+  let cB₀ : Cocone DB :=
+    (CategoryTheory.Under.pushout u ⋙ CategoryTheory.Under.forget _).mapCocone (c.underPost j₀)
+  let cB : Cocone DB := cB₀.extend hB.isoPushout.inv
+  let hcB : IsColimit cB := IsColimit.extendIso _ (isColimitOfPreserves _ (hc.underPost j₀))
+  let DC : CategoryTheory.Under j₀ ⥤ C :=
+    (CategoryTheory.Under.post D ⋙ CategoryTheory.Under.pushout v) ⋙ CategoryTheory.Under.forget _
+  let cC₀ : Cocone DC :=
+    (CategoryTheory.Under.pushout v ⋙ CategoryTheory.Under.forget _).mapCocone (c.underPost j₀)
+  let cC : Cocone DC := cC₀.extend hC.isoPushout.inv
+  let hcC : IsColimit cC := IsColimit.extendIso _ (isColimitOfPreserves _ (hc.underPost j₀))
+  have hcB_inl (k : CategoryTheory.Under j₀) :
+      pushout.inl (D.map k.hom) u ≫ cB.ι.app k = c.ι.app k.right ≫ pB := by
+    simp [cB, cB₀]
+  have hcB_inr (k : CategoryTheory.Under j₀) :
+      pushout.inr (D.map k.hom) u ≫ cB.ι.app k = qB := by
+    simp [cB, cB₀]
+  have hcC_inl (k : CategoryTheory.Under j₀) :
+      pushout.inl (D.map k.hom) v ≫ cC.ι.app k = c.ι.app k.right ≫ pC := by
+    simp [cC, cC₀]
+  have hcC_inr (k : CategoryTheory.Under j₀) :
+      pushout.inr (D.map k.hom) v ≫ cC.ι.app k = qC := by
+    simp [cC, cC₀]
+  have hDB_inl {k l : CategoryTheory.Under j₀} (a : k ⟶ l) :
+      pushout.inl (D.map k.hom) u ≫ DB.map a = D.map a.right ≫ pushout.inl (D.map l.hom) u := by
+    simp [DB, CategoryTheory.Under.post, CategoryTheory.Under.pushout]
+  have hDB_inr {k l : CategoryTheory.Under j₀} (a : k ⟶ l) :
+      pushout.inr (D.map k.hom) u ≫ DB.map a = pushout.inr (D.map l.hom) u := by
+    simp [DB, CategoryTheory.Under.post, CategoryTheory.Under.pushout]
+  have hDC_inl {k l : CategoryTheory.Under j₀} (a : k ⟶ l) :
+      pushout.inl (D.map k.hom) v ≫ DC.map a = D.map a.right ≫ pushout.inl (D.map l.hom) v := by
+    simp [DC, CategoryTheory.Under.post, CategoryTheory.Under.pushout]
+  have hDC_inr {k l : CategoryTheory.Under j₀} (a : k ⟶ l) :
+      pushout.inr (D.map k.hom) v ≫ DC.map a = pushout.inr (D.map l.hom) v := by
+    simp [DC, CategoryTheory.Under.post, CategoryTheory.Under.pushout]
+  let sB : (Functor.const (CategoryTheory.Under j₀)).obj (D.obj j₀) ⟶ DB :=
+    { app k := D.map k.hom ≫ pushout.inl (D.map k.hom) u
+      naturality k l a := by
+        simp only [Functor.const_obj_obj, Functor.const_obj_map, Category.id_comp, Category.assoc,
+          hDB_inl, ← Functor.map_comp_assoc, CategoryTheory.Under.w] }
+  let sC : (Functor.const (CategoryTheory.Under j₀)).obj (D.obj j₀) ⟶ DC :=
+    { app k := D.map k.hom ≫ pushout.inl (D.map k.hom) v
+      naturality k l a := by
+        simp only [Functor.const_obj_obj, Functor.const_obj_map, Category.id_comp, Category.assoc,
+          hDC_inl, ← Functor.map_comp_assoc, CategoryTheory.Under.w] }
+  have hsB (k : CategoryTheory.Under j₀) : sB.app k ≫ cB.ι.app k = u ≫ qB := by
+    simp only [sB, Category.assoc, hcB_inl, c.w_assoc, hB.w]
+  have hsC (k : CategoryTheory.Under j₀) : sC.app k ≫ cC.ι.app k = v ≫ qC := by
+    simp only [sC, Category.assoc, hcC_inl, c.w_assoc, hC.w]
+  obtain ⟨k₁, α₁, hα₁u, hα₁c⟩ :=
+    exists_hom_of_isFinitelyPresentable hcC hu sC (qB ≫ e.hom) fun k ↦ by
+      rw [hsC, hC.w.symm, ← he, ← Category.assoc, hB.w, Category.assoc]
+  obtain ⟨k₂, β₂, hβ₂v, hβ₂c⟩ :=
+    exists_hom_of_isFinitelyPresentable hcB hv sB (qC ≫ e.inv) fun k ↦ by
+      rw [hsB, hB.w.symm, ← he_inv, ← Category.assoc, hC.w, Category.assoc]
+  let k₃ : CategoryTheory.Under j₀ := IsFiltered.max k₁ k₂
+  let α₃ : B₀ ⟶ DC.obj k₃ := α₁ ≫ DC.map (IsFiltered.leftToMax k₁ k₂)
+  let β₃ : C₀ ⟶ DB.obj k₃ := β₂ ≫ DB.map (IsFiltered.rightToMax k₁ k₂)
+  have hα₃u : u ≫ α₃ = D.map k₃.hom ≫ pushout.inl (D.map k₃.hom) v := by
+    simp only [α₃, ← Category.assoc, hα₁u]
+    simpa [sC] using (sC.naturality (IsFiltered.leftToMax k₁ k₂)).symm
+  have hβ₃v : v ≫ β₃ = D.map k₃.hom ≫ pushout.inl (D.map k₃.hom) u := by
+    simp only [β₃, ← Category.assoc, hβ₂v]
+    simpa [sB] using (sB.naturality (IsFiltered.rightToMax k₁ k₂)).symm
+  have hα₃c : α₃ ≫ cC.ι.app k₃ = qB ≫ e.hom := by
+    simp [α₃, hα₁c]
+  have hβ₃c : β₃ ≫ cB.ι.app k₃ = qC ≫ e.inv := by
+    simp [β₃, hβ₂c]
+  let f₃ : pushout (D.map k₃.hom) u ⟶ pushout (D.map k₃.hom) v :=
+    pushout.desc (pushout.inl (D.map k₃.hom) v) α₃ hα₃u.symm
+  let g₃ : pushout (D.map k₃.hom) v ⟶ pushout (D.map k₃.hom) u :=
+    pushout.desc (pushout.inl (D.map k₃.hom) u) β₃ hβ₃v.symm
+  have hf₃c : f₃ ≫ cC.ι.app k₃ = cB.ι.app k₃ ≫ e.hom := by
+    apply pushout.hom_ext
+    · rw [pushout.inl_desc_assoc, hcC_inl, ← Category.assoc, hcB_inl, Category.assoc, he]
+    · rw [pushout.inr_desc_assoc, hα₃c, ← Category.assoc, hcB_inr]
+  have hg₃c : g₃ ≫ cB.ι.app k₃ = cC.ι.app k₃ ≫ e.inv := by
+    apply pushout.hom_ext
+    · rw [pushout.inl_desc_assoc, hcB_inl, ← Category.assoc, hcC_inl, Category.assoc, he_inv]
+    · rw [pushout.inr_desc_assoc, hβ₃c, ← Category.assoc, hcC_inr]
+  have : Nonempty (CategoryTheory.Under j₀) := ⟨CategoryTheory.Under.mk (𝟙 j₀)⟩
+  have : IsFinitelyPresentable.{w} (CategoryTheory.Under.mk u) := hu
+  have : IsFinitelyPresentable.{w} (CategoryTheory.Under.mk v) := hv
+  let hcB' := Under.isColimitLiftCocone DB sB cB (u ≫ qB) hsB hcB
+  let hcC' := Under.isColimitLiftCocone DC sC cC (v ≫ qC) hsC hcC
+  obtain ⟨k₄, w₁, w₁', hw₁⟩ := IsFinitelyPresentable.exists_eq_of_isColimit
+    (X := CategoryTheory.Under.mk u) hcB'
+    (CategoryTheory.Under.homMk (α₃ ≫ g₃) (by
+      change u ≫ α₃ ≫ g₃ = sB.app k₃
+      rw [← Category.assoc, hα₃u, Category.assoc, pushout.inl_desc]))
+    (CategoryTheory.Under.homMk (pushout.inr (D.map k₃.hom) u) (by
+      change u ≫ pushout.inr (D.map k₃.hom) u = sB.app k₃
+      exact pushout.condition.symm))
+    (by
+      ext
+      dsimp [Under.liftCocone]
+      rw [Category.assoc, hg₃c, ← Category.assoc, hα₃c, Category.assoc, e.hom_inv_id,
+        Category.comp_id, hcB_inr])
+  let k₄' : CategoryTheory.Under j₀ := IsFiltered.coeq w₁ w₁'
+  let wB : k₃ ⟶ k₄' := w₁ ≫ IsFiltered.coeqHom w₁ w₁'
+  have hwB : (α₃ ≫ g₃) ≫ DB.map wB = pushout.inr (D.map k₃.hom) u ≫ DB.map wB := by
+    have h := congrArg (fun m ↦ m.right ≫ DB.map (IsFiltered.coeqHom w₁ w₁')) hw₁
+    dsimp [Under.lift] at h
+    simpa only [Category.assoc, ← Functor.map_comp, ← IsFiltered.coeq_condition w₁ w₁'] using h
+  obtain ⟨k₅, w₂, w₂', hw₂⟩ := IsFinitelyPresentable.exists_eq_of_isColimit
+    (X := CategoryTheory.Under.mk v) hcC'
+    (CategoryTheory.Under.homMk (β₃ ≫ f₃) (by
+      change v ≫ β₃ ≫ f₃ = sC.app k₃
+      rw [← Category.assoc, hβ₃v, Category.assoc, pushout.inl_desc]))
+    (CategoryTheory.Under.homMk (pushout.inr (D.map k₃.hom) v) (by
+      change v ≫ pushout.inr (D.map k₃.hom) v = sC.app k₃
+      exact pushout.condition.symm))
+    (by
+      ext
+      dsimp [Under.liftCocone]
+      rw [Category.assoc, hf₃c, ← Category.assoc, hβ₃c, Category.assoc, e.inv_hom_id,
+        Category.comp_id, hcC_inr])
+  let k₅' : CategoryTheory.Under j₀ := IsFiltered.coeq w₂ w₂'
+  let wC : k₃ ⟶ k₅' := w₂ ≫ IsFiltered.coeqHom w₂ w₂'
+  have hwC : (β₃ ≫ f₃) ≫ DC.map wC = pushout.inr (D.map k₃.hom) v ≫ DC.map wC := by
+    have h := congrArg (fun m ↦ m.right ≫ DC.map (IsFiltered.coeqHom w₂ w₂')) hw₂
+    dsimp [Under.lift] at h
+    simpa only [Category.assoc, ← Functor.map_comp, ← IsFiltered.coeq_condition w₂ w₂'] using h
+  let m : CategoryTheory.Under j₀ := IsFiltered.max k₄' k₅'
+  let a : k₄' ⟶ m := IsFiltered.leftToMax k₄' k₅'
+  let b : k₅' ⟶ m := IsFiltered.rightToMax k₄' k₅'
+  let k : CategoryTheory.Under j₀ := IsFiltered.coeq (wB ≫ a) (wC ≫ b)
+  let eqh : m ⟶ k := IsFiltered.coeqHom (wB ≫ a) (wC ≫ b)
+  let w : k₃ ⟶ k := (wB ≫ a) ≫ eqh
+  have hw_eq : w = (wC ≫ b) ≫ eqh := IsFiltered.coeq_condition (wB ≫ a) (wC ≫ b)
+  have hαw : u ≫ (α₃ ≫ DC.map w) = D.map k.hom ≫ pushout.inl (D.map k.hom) v := by
+    rw [← Category.assoc, hα₃u, Category.assoc, hDC_inl, ← Functor.map_comp_assoc,
+      CategoryTheory.Under.w]
+  have hβw : v ≫ (β₃ ≫ DB.map w) = D.map k.hom ≫ pushout.inl (D.map k.hom) u := by
+    rw [← Category.assoc, hβ₃v, Category.assoc, hDB_inl, ← Functor.map_comp_assoc,
+      CategoryTheory.Under.w]
+  let f : pushout (D.map k.hom) u ⟶ pushout (D.map k.hom) v :=
+    pushout.desc (pushout.inl (D.map k.hom) v) (α₃ ≫ DC.map w) hαw.symm
+  let g : pushout (D.map k.hom) v ⟶ pushout (D.map k.hom) u :=
+    pushout.desc (pushout.inl (D.map k.hom) u) (β₃ ≫ DB.map w) hβw.symm
+  have hDBf : (DB.map w : pushout (D.map k₃.hom) u ⟶ pushout (D.map k.hom) u) ≫ f =
+      f₃ ≫ DC.map w := by
+    refine pushout.hom_ext (f := D.map k₃.hom) (g := u) ?_ ?_
+    · rw [← Category.assoc, hDB_inl, Category.assoc, pushout.inl_desc, pushout.inl_desc_assoc,
+        hDC_inl]
+    · rw [← Category.assoc, hDB_inr, pushout.inr_desc, pushout.inr_desc_assoc]
+  have hDCg : (DC.map w : pushout (D.map k₃.hom) v ⟶ pushout (D.map k.hom) v) ≫ g =
+      g₃ ≫ DB.map w := by
+    refine pushout.hom_ext (f := D.map k₃.hom) (g := v) ?_ ?_
+    · rw [← Category.assoc, hDC_inl, Category.assoc, pushout.inl_desc, pushout.inl_desc_assoc,
+        hDB_inl]
+    · rw [← Category.assoc, hDC_inr, pushout.inr_desc, pushout.inr_desc_assoc]
+  have hfg : f ≫ g = 𝟙 (pushout (D.map k.hom) u) := by
+    apply pushout.hom_ext
+    · rw [pushout.inl_desc_assoc, pushout.inl_desc, Category.comp_id]
+    · rw [pushout.inr_desc_assoc, Category.assoc, hDCg, ← Category.assoc]
+      have h1 : (α₃ ≫ g₃) ≫ DB.map w = pushout.inr (D.map k₃.hom) u ≫ DB.map w := by
+        simp only [w, Functor.map_comp, ← Category.assoc, hwB]
+      rw [h1, hDB_inr, Category.comp_id]
+  have hgf : g ≫ f = 𝟙 (pushout (D.map k.hom) v) := by
+    apply pushout.hom_ext
+    · rw [pushout.inl_desc_assoc, pushout.inl_desc, Category.comp_id]
+    · rw [pushout.inr_desc_assoc, Category.assoc, hDBf, ← Category.assoc]
+      have h1 : (β₃ ≫ f₃) ≫ DC.map w = pushout.inr (D.map k₃.hom) v ≫ DC.map w := by
+        simp only [hw_eq, Functor.map_comp, ← Category.assoc, hwC]
+      rw [h1, hDC_inr, Category.comp_id]
+  exact ⟨k, ⟨f, g, hfg, hgf⟩, pushout.inl_desc _ _ _⟩
+
+lemma PreIndSpreads.inf (Q : MorphismProperty C) [HasPushouts C]
+    [PreIndSpreads.{w} P] [PreIndSpreads.{w} Q]
+    [P.IsStableUnderCobaseChange] [Q.IsStableUnderCobaseChange]
+    [P.RespectsIso] [Q.RespectsIso]
+    (hP : P ≤ isFinitelyPresentable.{w} C) (hQ : Q ≤ isFinitelyPresentable.{w} C) :
     PreIndSpreads.{w} (P ⊓ Q) where
   exists_isPushout {J} _ _ D c hc T f hf := by
-    obtain ⟨j₁, T'₁, f'₁, g₁, hg₁⟩ := P.exists_isPushout_of_isFiltered hc f hf.1
-    obtain ⟨j₂, T'₂, f'₂, g₂, hg₂⟩ := Q.exists_isPushout_of_isFiltered hc f hf.2
-    sorry
+    obtain ⟨j₁, T'₁, f'₁, g₁, hpo₁, hf₁⟩ := P.exists_isPushout_of_isFiltered hc f hf.1
+    obtain ⟨j₂, T'₂, f'₂, g₂, hpo₂, hf₂⟩ := Q.exists_isPushout_of_isFiltered hc f hf.2
+    let j₀ : J := IsFiltered.max j₁ j₂
+    let u : D.obj j₀ ⟶ pushout (D.map (IsFiltered.leftToMax j₁ j₂)) f'₁ := pushout.inl _ _
+    let v : D.obj j₀ ⟶ pushout (D.map (IsFiltered.rightToMax j₁ j₂)) f'₂ := pushout.inl _ _
+    have huP : P u := P.pushout_inl _ _ hf₁
+    have hvQ : Q v := Q.pushout_inl _ _ hf₂
+    let d₁ : pushout (D.map (IsFiltered.leftToMax j₁ j₂)) f'₁ ⟶ T :=
+      pushout.desc (c.ι.app j₀ ≫ f) g₁ (by simp only [j₀, c.w_assoc, hpo₁.w])
+    let d₂ : pushout (D.map (IsFiltered.rightToMax j₁ j₂)) f'₂ ⟶ T :=
+      pushout.desc (c.ι.app j₀ ≫ f) g₂ (by simp only [j₀, c.w_assoc, hpo₂.w])
+    have hpo_u : IsPushout (c.ι.app j₀) u f d₁ :=
+      IsPushout.of_left (by simpa only [j₀, c.w, d₁, pushout.inr_desc] using hpo₁)
+        (by simp [u, d₁]) (IsPushout.of_hasPushout _ _)
+    have hpo_v : IsPushout (c.ι.app j₀) v f d₂ :=
+      IsPushout.of_left (by simpa only [j₀, c.w, d₂, pushout.inr_desc] using hpo₂)
+        (by simp [v, d₂]) (IsPushout.of_hasPushout _ _)
+    obtain ⟨k, e', he'⟩ := exists_iso_pushout_of_isFinitelyPresentable hc (hP _ huP) (hQ _ hvQ)
+      hpo_u hpo_v (Iso.refl T) (Category.comp_id f)
+    have hPk : P (pushout.inl (D.map k.hom) u) := P.pushout_inl _ _ huP
+    have hQk : Q (pushout.inl (D.map k.hom) u) := by
+      have : Q (pushout.inl (D.map k.hom) v) := Q.pushout_inl _ _ hvQ
+      rw [← he'] at this
+      exact (Q.cancel_right_of_respectsIso _ e'.hom).mp this
+    refine ⟨k.right, pushout (D.map k.hom) u, pushout.inl (D.map k.hom) u,
+      pushout.desc (c.ι.app k.right ≫ f) d₁ (by simp only [c.w_assoc, hpo_u.w]), ?_, hPk, hQk⟩
+    exact IsPushout.of_left (by simpa only [c.w, pushout.inr_desc] using hpo_u) (by simp)
+      (IsPushout.of_hasPushout _ _)
 
 variable {P} in
 /-- If `C` has an initial object `S` such that every `P`-morphism `X ⟶ Y` descends to

@@ -8,6 +8,7 @@ import Proetale.Algebra.IndZariski
 import Proetale.Algebra.WLocal
 import Proetale.Algebra.IdentifiesLocalRings
 import Proetale.Algebra.WContractible
+import Proetale.Algebra.HenselizationAlong
 
 /-!
 # Ring maps that identify local rings are ind-Zariski locally ind-Zariski
@@ -133,10 +134,67 @@ lemma RingHom.BijectiveOnStalks.indZariski_of_isWLocal {f : R →+* S} [IsWLocal
     (by rwa [RingHom.algebraMap_toAlgebra])
 
 variable (R S) in
+/-- **Stacks 097G**, algebra version: if `R → S` is bijective on stalks, then ind-Zariski locally
+on `S` it is ind-Zariski. -/
+@[stacks 097G]
 lemma Algebra.BijectiveOnStalks.exists_indZariski [Algebra R S] [Algebra.BijectiveOnStalks R S] :
     ∃ (T : Type u) (_ : CommRing T) (_ : Algebra R T) (_ : Algebra S T) (_ : IsScalarTower R S T),
-      IndZariski S T ∧ Module.FaithfullyFlat S T ∧ IndZariski R T :=
-  sorry
+      IndZariski S T ∧ Module.FaithfullyFlat S T ∧ IndZariski R T := by
+  let (q : PrimeSpectrum S) : Algebra R q.asIdeal.ResidueField :=
+    Algebra.compHom q.asIdeal.ResidueField (algebraMap R S)
+  have (q : PrimeSpectrum S) : IsScalarTower R S q.asIdeal.ResidueField :=
+    .of_algebraMap_eq' rfl
+  let A := ∀ q : PrimeSpectrum S, q.asIdeal.ResidueField
+  let T := HenselizationAlong CommRingCat.isLocalIso.{u} S A
+  let T_R := HenselizationAlong CommRingCat.isLocalIso.{u} R A
+  let : Algebra R T := Algebra.compHom T (algebraMap R S)
+  have : IsScalarTower R S T := .of_algebraMap_eq' rfl
+  have hZR : (HenselizationAlong.toBase CommRingCat.isLocalIso.{u} R A).toRingHom.IsZariskian :=
+    HenselizationAlong.isZariskian_toBase R A
+  have hZS : (HenselizationAlong.toBase CommRingCat.isLocalIso.{u} S A).toRingHom.IsZariskian :=
+    HenselizationAlong.isZariskian_toBase S A
+  have : IsWLocalRing T_R := hZR.isWLocalRing
+  have : IsWLocalRing T := hZS.isWLocalRing
+  let Φ : T_R →+* T := HenselizationAlong.mapRingHom CommRingCat.isLocalIso.{u} R A S
+  have hΦ_comp : Φ.comp (algebraMap R T_R) = algebraMap R T := RingHom.ext fun r ↦ by
+    change Φ (algebraMap R T_R r) = algebraMap S T (algebraMap R S r)
+    exact HenselizationAlong.mapRingHom_algebraMap CommRingCat.isLocalIso.{u} R A S r
+  have hΦ_wlocal : Φ.IsWLocal := by
+    refine ⟨PrimeSpectrum.isSpectralMap_comap Φ, fun m hm ↦ ?_⟩
+    rw [Set.mem_preimage, ← hZR.zeroLocus_jacobson_eq_closedPoints, PrimeSpectrum.mem_zeroLocus]
+    intro x hx
+    rw [SetLike.mem_coe, hZR.jacobson_eq_ker, RingHom.mem_ker] at hx
+    have hΦx : Φ x ∈ RingHom.ker
+        (HenselizationAlong.toBase CommRingCat.isLocalIso.{u} S A).toRingHom := by
+      rw [RingHom.mem_ker]
+      have hcomm := RingHom.congr_fun
+        (HenselizationAlong.toBase_comp_mapRingHom CommRingCat.isLocalIso.{u} R A S) x
+      exact hcomm.trans hx
+    rw [← hZS.jacobson_eq_ker] at hΦx
+    have hm_max : m.asIdeal.IsMaximal :=
+      (PrimeSpectrum.isClosed_singleton_iff_isMaximal m).mp hm
+    rw [PrimeSpectrum.comap_asIdeal, SetLike.mem_coe, Ideal.mem_comap]
+    rw [Ideal.jacobson_bot, Ring.jacobson_eq_sInf_isMaximal, Ideal.mem_sInf] at hΦx
+    exact hΦx (I := m.asIdeal) hm_max
+  have hR_TR : Algebra.IndZariski R T_R := inferInstance
+  have hS_T : Algebra.IndZariski S T := inferInstance
+  have hΦ_stalk : Φ.BijectiveOnStalks := by
+    have h1 : (algebraMap R T_R).BijectiveOnStalks :=
+      RingHom.IndZariski.bijectiveOnStalks ((RingHom.IndZariski.algebraMap_iff R T_R).mpr hR_TR)
+    have h2 : (algebraMap R T).BijectiveOnStalks := by
+      rw [IsScalarTower.algebraMap_eq R S T]
+      exact (RingHom.bijectiveOnStalks_algebraMap.mpr (inferInstance : BijectiveOnStalks R S)).comp
+        (RingHom.IndZariski.bijectiveOnStalks ((RingHom.IndZariski.algebraMap_iff S T).mpr hS_T))
+    rw [← hΦ_comp] at h2
+    exact RingHom.BijectiveOnStalks.of_comp h1 h2
+  have hΦ_ind : Φ.IndZariski :=
+    RingHom.BijectiveOnStalks.indZariski_of_isWLocal hΦ_wlocal hΦ_stalk
+  have hRT : Algebra.IndZariski R T := by
+    rw [← RingHom.IndZariski.algebraMap_iff, ← hΦ_comp]
+    exact RingHom.IndZariski.comp hΦ_ind ((RingHom.IndZariski.algebraMap_iff R T_R).mpr hR_TR)
+  have hFF : Module.FaithfullyFlat S T :=
+    inferInstanceAs (Module.FaithfullyFlat S (HenselizationAlong.ZariskizationCover S))
+  exact ⟨T, inferInstance, inferInstance, inferInstance, inferInstance, hS_T, hFF, hRT⟩
 
 /-- If `R → S` is bijective on stalks, ind-Zariski locally it is ind-Zariski. -/
 lemma RingHom.BijectiveOnStalks.exists_indZariski {f : R →+* S} (hf : f.BijectiveOnStalks) :

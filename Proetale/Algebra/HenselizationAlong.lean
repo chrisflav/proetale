@@ -767,7 +767,52 @@ private lemma isLocalIso_prod {A B C : Type u} [CommRing A] [CommRing B] [CommRi
     Algebra.IsLocalIso.of_algEquiv (AlgEquiv.piFinTwo A fam)
   exact RingHom.isLocalIso_algebraMap.mpr inferInstance
 
+private def idempotentProdHom {R A : Type*} [CommRing R] [CommRing A]
+    (f : R →+* A) {e : A} (he : IsIdempotentElem e) : R × R →+* A where
+  toFun p := e * f p.1 + (1 - e) * f p.2
+  map_one' := by simp
+  map_mul' p q := by
+    have he2 : e * e = e := he.eq
+    have he1 : e * (1 - e) = 0 := by rw [mul_sub, mul_one, he2, sub_self]
+    have h1e : (1 - e) * (1 - e) = 1 - e := he.one_sub.eq
+    simp only [Prod.fst_mul, Prod.snd_mul, map_mul]
+    calc e * (f p.1 * f q.1) + (1 - e) * (f p.2 * f q.2)
+        = (e * e) * (f p.1 * f q.1) + (e * (1 - e)) * (f p.1 * f q.2 + f p.2 * f q.1) +
+            ((1 - e) * (1 - e)) * (f p.2 * f q.2) := by rw [he2, he1, h1e]; ring
+      _ = (e * f p.1 + (1 - e) * f p.2) * (e * f q.1 + (1 - e) * f q.2) := by ring
+  map_zero' := by simp
+  map_add' p q := by simp only [Prod.fst_add, Prod.snd_add, map_add]; ring
+
 namespace RingHom.IsZariskian
+
+/-- For **any** Zariskian ring homomorphism `f : R →+* A`, every idempotent of `A` lifts
+**uniquely** to an idempotent of `R`. -/
+theorem existsUnique_idempotent_lift {R A : Type u} [CommRing R] [CommRing A]
+    {f : R →+* A} (hf : f.IsZariskian) {eA : A} (heA : IsIdempotentElem eA) :
+    ∃! e : R, IsIdempotentElem e ∧ f e = eA := by
+  let u : R →+* R × R := (algebraMap R R).prod (algebraMap R R)
+  have hP : CommRingCat.isLocalIso.{u} (CommRingCat.ofHom u) := by
+    change u.IsLocalIso
+    exact isLocalIso_prod
+  let v : R × R →+* A := idempotentProdHom f heA
+  have hv : v.comp u = f := RingHom.ext fun x ↦ by
+    change eA * f x + (1 - eA) * f x = f x
+    ring
+  obtain ⟨s, ⟨hsu, hfs⟩, hs_uniq⟩ := hf.existsUnique_retraction_of_mem u hP v hv
+  refine ⟨s (1, 0), ⟨?_, ?_⟩, ?_⟩
+  · change s (1, 0) * s (1, 0) = s (1, 0)
+    rw [← map_mul]; simp
+  · have h := RingHom.congr_fun hfs (1, 0)
+    simpa [v, idempotentProdHom] using h
+  · intro e' ⟨he'_idem, he'_f⟩
+    let s' : R × R →+* R := idempotentProdHom (RingHom.id R) he'_idem
+    have hs'_eq : s' = s := hs_uniq s'
+      ⟨RingHom.ext fun x ↦ by change e' * x + (1 - e') * x = x; ring,
+       RingHom.ext fun p ↦ by
+         change f (e' * p.1 + (1 - e') * p.2) = eA * f p.1 + (1 - eA) * f p.2
+         simp [he'_f]⟩
+    have h10 := RingHom.congr_fun hs'_eq (1, 0)
+    simpa [s', idempotentProdHom] using h10
 
 variable {H : Type u} [CommRing H] {I : Type u} {K : I → Type u} [∀ i, Field (K i)]
 variable {π : H →+* ∀ i, K i}
@@ -981,62 +1026,24 @@ theorem isWLocalRing (hπ : π.IsZariskian) : IsWLocalRing H := by
 theorem existsUnique_idempotent_of_subset (hπ : π.IsZariskian) (S : Set I) :
     ∃! e : H, IsIdempotentElem e ∧ ∀ i, (i ∈ S → π e i = 1) ∧ (i ∉ S → π e i = 0) := by
   classical
-  have huniq : ∀ e₁ e₂ : H, IsIdempotentElem e₁ → IsIdempotentElem e₂ →
-      π e₁ = π e₂ → e₁ = e₂ := by
-    intro e₁ e₂ h₁ h₂ hπeq
-    have hsub : e₁ - e₂ ∈ Ideal.jacobson (⊥ : Ideal H) := by
-      rw [hπ.jacobson_eq_ker, RingHom.mem_ker, map_sub, hπeq, sub_self]
-    have hcube : (e₁ - e₂) * (1 - (e₁ - e₂) ^ 2) = 0 := by
-      have he1 : e₁ * e₁ = e₁ := h₁.eq
-      have he2 : e₂ * e₂ = e₂ := h₂.eq
-      have h12 : (e₁ - e₂) ^ 3 = e₁ - e₂ := by
-        calc (e₁ - e₂) ^ 3 = (e₁ * e₁ - 2 * e₁ * e₂ + e₂ * e₂) * (e₁ - e₂) := by ring
-          _ = (e₁ - 2 * e₁ * e₂ + e₂) * (e₁ - e₂) := by rw [he1, he2]
-          _ = e₁ * e₁ - 2 * (e₁ * e₁) * e₂ + 2 * e₁ * (e₂ * e₂) - e₂ * e₂ := by ring
-          _ = e₁ - 2 * e₁ * e₂ + 2 * e₁ * e₂ - e₂ := by rw [he1, he2]
-          _ = e₁ - e₂ := by ring
-      calc (e₁ - e₂) * (1 - (e₁ - e₂) ^ 2) = (e₁ - e₂) - (e₁ - e₂) ^ 3 := by ring
-        _ = 0 := by rw [h12, sub_self]
-    have hunit : IsUnit (1 - (e₁ - e₂) ^ 2) := by
-      have h := Ring.mem_jacobson_iff.mp (Ideal.jacobson_bot (R := H) ▸ hsub) (-(e₁ - e₂))
-      rwa [show (e₁ - e₂) * -(e₁ - e₂) + 1 = 1 - (e₁ - e₂) ^ 2 by ring] at h
-    exact sub_eq_zero.mp (hunit.mul_left_eq_zero.mp hcube)
-  let u : H →+* H × H := (algebraMap H H).prod (algebraMap H H)
-  have hP : CommRingCat.isLocalIso.{u} (CommRingCat.ofHom u) := by
-    change u.IsLocalIso
-    exact isLocalIso_prod
-  let vi (i : I) : H × H →+* K i :=
-    if i ∈ S then (Pi.evalRingHom K i).comp (π.comp (RingHom.fst H H))
-    else (Pi.evalRingHom K i).comp (π.comp (RingHom.snd H H))
-  let v : H × H →+* (∀ i, K i) := RingHom.pi vi
-  have hv : v.comp u = π := by
-    ext x i
-    simp only [RingHom.comp_apply, RingHom.pi_apply, v, u, RingHom.prod_apply, vi,
-      Algebra.algebraMap_self, RingHom.id_apply]
-    split_ifs <;> rfl
-  obtain ⟨s, -, hvs⟩ := hπ.exists_retraction u hP v hv
-  have hs_π : ∀ i, (i ∈ S → π (s (1, 0)) i = 1) ∧ (i ∉ S → π (s (1, 0)) i = 0) := by
-    intro i
-    have h1 : π (s (1, 0)) = v (1, 0) := RingHom.congr_fun hvs (1, 0)
-    constructor
-    · intro hi
-      rw [h1]
-      simp only [v, RingHom.pi_apply, vi, ite_eq_left hi, RingHom.comp_apply, Pi.evalRingHom_apply]
-      exact congrFun (map_one π) i
-    · intro hi
-      rw [h1]
-      simp only [v, RingHom.pi_apply, vi, ite_eq_right hi, RingHom.comp_apply, Pi.evalRingHom_apply]
-      exact congrFun (map_zero π) i
-  refine ⟨s (1, 0), ⟨?_, hs_π⟩, ?_⟩
-  · change s (1, 0) * s (1, 0) = s (1, 0)
-    rw [← map_mul]; simp
-  · intro e' ⟨he'_idem, he'_π⟩
-    refine huniq e' (s (1, 0)) he'_idem
-      (by change s (1, 0) * s (1, 0) = s (1, 0); rw [← map_mul]; simp) ?_
+  let eS : ∀ i, K i := fun i ↦ if i ∈ S then 1 else 0
+  have heS : IsIdempotentElem eS := by
+    change eS * eS = eS
     ext i
-    by_cases hi : i ∈ S
-    · rw [(he'_π i).1 hi, (hs_π i).1 hi]
-    · rw [(he'_π i).2 hi, (hs_π i).2 hi]
+    simp only [Pi.mul_apply, eS]
+    split_ifs <;> simp
+  obtain ⟨e, ⟨he_idem, he_eq⟩, he_uniq⟩ := hπ.existsUnique_idempotent_lift heS
+  have hiff (x : H) : π x = eS ↔ ∀ i, (i ∈ S → π x i = 1) ∧ (i ∉ S → π x i = 0) := by
+    constructor
+    · intro h i
+      rw [h]
+      exact ⟨fun hi ↦ ite_eq_left hi, fun hi ↦ ite_eq_right hi⟩
+    · intro h
+      ext i
+      by_cases hi : i ∈ S
+      · simp [eS, hi, (h i).1 hi]
+      · simp [eS, hi, (h i).2 hi]
+  exact ⟨e, ⟨he_idem, (hiff e).mp he_eq⟩, fun e' ⟨h1, h2⟩ ↦ he_uniq e' ⟨h1, (hiff e').mpr h2⟩⟩
 
 /-- If `π : H →+* ∏ K_i` is Zariskian into a product of fields, then `π₀(Spec H)` is
 **extremally disconnected**. -/
@@ -1276,6 +1283,35 @@ theorem henselianRing_jacobson (hπ : π.IsHenselian) :
   rw [hπ.isZariskian.jacobson_eq_ker]
   exact hπ.henselianRing_ker
 
+private lemma exists_monic_map_eq_of_surjective {R S : Type*} [CommRing R] [CommRing S]
+    {φ : R →+* S} (hφ : Function.Surjective φ) {p : Polynomial S} (hp : p.Monic) :
+    ∃ f : Polynomial R, f.Monic ∧ f.natDegree = p.natDegree ∧ f.map φ = p := by
+  classical
+  let coeffLift (k : ℕ) : R :=
+    if k = p.natDegree then 1
+    else if k < p.natDegree then (hφ (p.coeff k)).choose
+    else 0
+  let f : Polynomial R := ∑ k ∈ Finset.range (p.natDegree + 1), Polynomial.monomial k (coeffLift k)
+  have hf_map : f.map φ = p := by
+    ext k
+    simp only [f, Polynomial.coeff_map, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial,
+      Finsupp.single_apply, Finset.sum_ite_eq, Finset.mem_range, coeffLift]
+    split_ifs with hk1 hk2 hk3
+    · rw [hk2, map_one, hp.coeff_natDegree]
+    · exact (hφ (p.coeff k)).choose_spec
+    · omega
+    · rw [map_zero, Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)]
+  have hf_deg : f.natDegree = p.natDegree := by
+    refine le_antisymm ?_ ?_
+    · refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun k hk ↦ ?_
+      exact (Polynomial.natDegree_monomial_le _).trans (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk))
+    · rw [← hf_map]; exact Polynomial.natDegree_map_le
+  have hf_monic : f.Monic := by
+    rw [Polynomial.Monic, Polynomial.leadingCoeff, hf_deg]
+    simp only [f, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial, Finsupp.single_apply,
+      Finset.sum_ite_eq, Finset.mem_range, Nat.lt_succ_self, ↓reduceIte, coeffLift]
+  exact ⟨f, hf_monic, hf_deg, hf_map⟩
+
 /-- For any Henselian homomorphism `π : H →+* ∏ K_i` into a product of fields and every maximal
 ideal `m` of `H`, the localization `Hₘ` is a Henselian local ring. -/
 theorem henselianLocalRing_localization (hπ : π.IsHenselian)
@@ -1296,29 +1332,7 @@ theorem henselianLocalRing_localization (hπ : π.IsHenselian)
   have hsurj : Function.Surjective (algebraMap H (Localization.AtPrime m)) :=
     hπ.isZariskian.surjective_algebraMap_localization_atPrime m
   obtain ⟨b₀, hb₀⟩ := hsurj a₀
-  let coeffLift (k : ℕ) : H :=
-    if k = p.natDegree then 1
-    else if k < p.natDegree then (hsurj (p.coeff k)).choose
-    else 0
-  let f : Polynomial H := ∑ k ∈ Finset.range (p.natDegree + 1), Polynomial.monomial k (coeffLift k)
-  have hf_map : f.map (algebraMap H (Localization.AtPrime m)) = p := by
-    ext k
-    simp only [f, Polynomial.coeff_map, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial,
-      Finsupp.single_apply, Finset.sum_ite_eq, Finset.mem_range, coeffLift]
-    split_ifs with hk1 hk2 hk3
-    · rw [hk2, map_one, hp_monic.coeff_natDegree]
-    · exact (hsurj (p.coeff k)).choose_spec
-    · omega
-    · rw [map_zero, Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)]
-  have hf_deg : f.natDegree = p.natDegree := by
-    refine le_antisymm ?_ ?_
-    · refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun k hk ↦ ?_
-      exact (Polynomial.natDegree_monomial_le _).trans (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk))
-    · rw [← hf_map]; exact Polynomial.natDegree_map_le
-  have hf_monic : f.Monic := by
-    rw [Polynomial.Monic, Polynomial.leadingCoeff, hf_deg]
-    simp only [f, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial, Finsupp.single_apply,
-      Finset.sum_ite_eq, Finset.mem_range, Nat.lt_succ_self, ↓reduceIte, coeffLift]
+  obtain ⟨f, hf_monic, hf_deg, hf_map⟩ := exists_monic_map_eq_of_surjective hsurj hp_monic
   have hfb₀ : f.eval b₀ ∈ m := by
     have h1 : algebraMap H (Localization.AtPrime m) (f.eval b₀) = p.eval a₀ := by
       rw [← hb₀, ← hf_map, Polynomial.eval_map_apply]
@@ -1518,33 +1532,8 @@ theorem isSepClosed_residueField_localization (hπ : π.IsHenselian)
   refine IsSepClosed.of_exists_root (H ⧸ m) fun p hp_monic hp_irr hp_sep ↦ ?_
   have hp_pos : 0 < p.natDegree :=
     Polynomial.natDegree_pos_iff_degree_pos.mpr (Polynomial.degree_pos_of_irreducible hp_irr)
-  let coeffLift (k : ℕ) : H :=
-    if k = p.natDegree then 1
-    else if k < p.natDegree then (Ideal.Quotient.mk_surjective (p.coeff k)).choose
-    else 0
-  let f : Polynomial H := ∑ k ∈ Finset.range (p.natDegree + 1), Polynomial.monomial k (coeffLift k)
-  have hf_map : f.map (Ideal.Quotient.mk m) = p := by
-    ext k
-    rw [Polynomial.coeff_map]
-    have hcoeff : f.coeff k = if k ∈ Finset.range (p.natDegree + 1) then coeffLift k else 0 := by
-      simp only [f, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial, Finsupp.single_apply,
-        Finset.sum_ite_eq]
-    rw [hcoeff]
-    simp only [Finset.mem_range, coeffLift]
-    split_ifs with hk1 hk2 hk3
-    · rw [hk2, map_one, hp_monic.coeff_natDegree]
-    · exact (Ideal.Quotient.mk_surjective (p.coeff k)).choose_spec
-    · omega
-    · rw [map_zero, Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)]
-  have hf_deg : f.natDegree = p.natDegree := by
-    refine le_antisymm ?_ ?_
-    · refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun k hk ↦ ?_
-      exact (Polynomial.natDegree_monomial_le _).trans (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk))
-    · rw [← hf_map]; exact Polynomial.natDegree_map_le
-  have hf_monic : f.Monic := by
-    rw [Polynomial.Monic, Polynomial.leadingCoeff, hf_deg]
-    simp only [f, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial, Finsupp.single_apply,
-      Finset.sum_ite_eq, Finset.mem_range, Nat.lt_succ_self, ↓reduceIte, coeffLift]
+  obtain ⟨f, hf_monic, hf_deg, hf_map⟩ :=
+    exists_monic_map_eq_of_surjective (Ideal.Quotient.mk_surjective (I := m)) hp_monic
   obtain ⟨u₀, v₀, huv₀⟩ := hp_sep
   obtain ⟨u, hu⟩ := Polynomial.map_surjective (Ideal.Quotient.mk m) Ideal.Quotient.mk_surjective u₀
   obtain ⟨v, hv⟩ := Polynomial.map_surjective (Ideal.Quotient.mk m) Ideal.Quotient.mk_surjective v₀
@@ -2001,84 +1990,40 @@ theorem bijective_map_of_weaklyEtale [Algebra.WeaklyEtale R S]
     [Algebra R (∀ i, K i)] [Algebra S (∀ i, K i)] [IsScalarTower R S (∀ i, K i)] :
     Function.Bijective (mapRingHom CommRingCat.etale.{u} R (∀ i, K i) S) := by
   let A := ∀ i, K i
-  let T_R := HenselizationAlong CommRingCat.etale.{u} R A
-  let T_S := HenselizationAlong CommRingCat.etale.{u} S A
-  let Φ : T_R →+* T_S := mapRingHom CommRingCat.etale.{u} R A S
-  have hΦ_we : Φ.WeaklyEtale := by
-    let D := T_R ⊗[R] S
-    let : Algebra S D := Algebra.TensorProduct.rightAlgebra
-    have : IsScalarTower R S D := .of_algebraMap_eq fun r ↦ by
-      change algebraMap R T_R r ⊗ₜ[R] (1 : S) = (1 : T_R) ⊗ₜ[R] algebraMap R S r
-      rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul]
-    have : Algebra.WeaklyEtale T_R D := inferInstance
-    have hSD_ind : MorphismProperty.ind.{u} CommRingCat.etale.{u}
-        (CommRingCat.ofHom (algebraMap S D)) := by
-      have hpo : IsPushout (CommRingCat.ofHom (algebraMap R S))
-          (CommRingCat.ofHom (algebraMap R T_R))
-          (CommRingCat.ofHom (algebraMap S D))
-          (CommRingCat.ofHom (algebraMap T_R D)) := by
-        refine IsPushout.flip ?_
-        rw [CommRingCat.isPushout_iff_isPushout]
-        exact Algebra.IsPushout.of_equiv (AlgEquiv.refl : T_R ⊗[R] S ≃ₐ[T_R] T_R ⊗[R] S) rfl
-      exact (inferInstance :
-        (MorphismProperty.ind.{u} CommRingCat.etale.{u}).IsStableUnderCobaseChange).of_isPushout
-        hpo (ind_mem CommRingCat.etale.{u} R A)
-    let fD : D →ₐ[R] A :=
-      Algebra.TensorProduct.lift (toBase CommRingCat.etale.{u} R A)
-        ((Algebra.ofId S A).restrictScalars R) fun _ _ ↦ Commute.all _ _
-    let : Algebra D A := fD.toRingHom.toAlgebra
-    have : IsScalarTower S D A := IsScalarTower.of_algebraMap_eq fun s ↦ by
-      change algebraMap S A s = fD ((1 : T_R) ⊗ₜ[R] s)
-      rw [Algebra.TensorProduct.lift_tmul, map_one, one_mul]
-      rfl
-    have hbijSD : Function.Bijective (mapRingHom CommRingCat.etale.{u} S A D) :=
-      bijective_map_of_ind CommRingCat.etale.{u} S A D hSD_ind
-    let eSD : T_S ≃+* HenselizationAlong CommRingCat.etale.{u} D A :=
-      RingEquiv.ofBijective _ hbijSD
-    let β : D →+* T_S := eSD.symm.toRingHom.comp (algebraMap D _)
-    have hβ_ind : β.IndEtale := by
-      have h1 : (algebraMap D (HenselizationAlong CommRingCat.etale.{u} D A)).IndEtale :=
-        (RingHom.IndEtale.algebraMap_iff D _).mpr inferInstance
-      have h2 : eSD.symm.toRingHom.IndEtale := by
-        let := eSD.symm.toRingHom.toAlgebra
-        have : Algebra.IsLocalIso _ T_S :=
-          RingHom.IsLocalIso.of_bijective (f := eSD.symm.toRingHom) eSD.symm.bijective
-        exact (RingHom.IndEtale.algebraMap_iff _ T_S).mpr inferInstance
-      exact RingHom.IndEtale.comp h2 h1
-    have hβ_we : β.WeaklyEtale := by
-      algebraize [β]
-      exact RingHom.weaklyEtale_algebraMap_iff.mpr
-        (Algebra.IndEtale.weaklyEtale (R := D) (S := T_S))
-    have hcomp_eq : β.comp (algebraMap T_R D) = Φ := by
-      refine (isHenselian_toBase S A).eq_of_comp_ind_eq
-        (algebraMap R T_R) (ind_mem CommRingCat.etale.{u} R A) _ _ ?_ ?_
-      · ext r
-        change β (algebraMap T_R D (algebraMap R T_R r)) = Φ (algebraMap R T_R r)
-        have h1 : algebraMap T_R D (algebraMap R T_R r) = algebraMap S D (algebraMap R S r) :=
-          (IsScalarTower.algebraMap_apply R T_R D r).symm.trans
-            (IsScalarTower.algebraMap_apply R S D r)
-        rw [h1, mapRingHom_algebraMap]
-        apply eSD.injective
-        change eSD (eSD.symm (algebraMap D _ (algebraMap S D (algebraMap R S r)))) =
-          mapRingHom CommRingCat.etale.{u} S A D (algebraMap S T_S (algebraMap R S r))
-        rw [eSD.apply_symm_apply, mapRingHom_algebraMap]
-      · refine RingHom.ext fun x ↦ ?_
-        change toBase CommRingCat.etale.{u} S A (β (algebraMap T_R D x)) =
-          toBase CommRingCat.etale.{u} S A (Φ x)
-        have htoBase_β : toBase CommRingCat.etale.{u} S A (β (algebraMap T_R D x)) =
-            fD (algebraMap T_R D x) := by
-          have h1 : toBase CommRingCat.etale.{u} D A (eSD (β (algebraMap T_R D x))) =
-              toBase CommRingCat.etale.{u} S A (β (algebraMap T_R D x)) :=
-            toBase_map CommRingCat.etale.{u} S A D _
-          rw [← h1]
-          change toBase CommRingCat.etale.{u} D A (eSD (eSD.symm (algebraMap D _ _))) = _
-          rw [eSD.apply_symm_apply]
-          exact (toBase CommRingCat.etale.{u} D A).commutes _
-        rw [htoBase_β, toBase_map]
-        change fD (x ⊗ₜ[R] (1 : S)) = _
-        rw [Algebra.TensorProduct.lift_tmul, map_one, mul_one]
-    rw [← hcomp_eq]
-    exact RingHom.WeaklyEtale.comp (RingHom.weaklyEtale_algebraMap_iff.mpr inferInstance) hβ_we
+  let Q : MorphismProperty CommRingCat.{u} := RingHom.toMorphismProperty RingHom.WeaklyEtale
+  have hQ_comp : Q.IsStableUnderComposition :=
+    ⟨fun _ _ hf hg ↦ RingHom.WeaklyEtale.comp hf hg⟩
+  have hQ_iso : Q.RespectsIso := by
+    rw [← RingHom.toMorphismProperty_respectsIso_iff]
+    exact RingHom.StableUnderComposition.respectsIso
+      (fun _ _ _ _ _ _ _ _ hf hg ↦ RingHom.WeaklyEtale.comp hf hg) fun {R₀ S₀} _ _ e ↦ by
+        let := e.toRingHom.toAlgebra
+        have : Algebra.IsLocalIso R₀ S₀ :=
+          RingHom.IsLocalIso.of_bijective (f := e.toRingHom) e.bijective
+        have : Algebra.IndEtale R₀ S₀ := inferInstance
+        exact Algebra.IndEtale.weaklyEtale
+  have hQ_bc : Q.IsStableUnderCobaseChange := by
+    rw [RingHom.isStableUnderCobaseChange_toMorphismProperty_iff]
+    refine RingHom.IsStableUnderBaseChange.mk
+      (RingHom.toMorphismProperty_respectsIso_iff.mpr hQ_iso) fun R₀ S₀ T₀ _ _ _ _ _ h ↦ ?_
+    rw [RingHom.weaklyEtale_algebraMap_iff] at h ⊢
+    infer_instance
+  have hPQ : MorphismProperty.ind.{u} CommRingCat.etale.{u} ≤ Q := by
+    intro X Y g hg
+    have hg' : g.hom.IndEtale := (RingHom.IndEtale.iff_ind_etale g.hom).mpr hg
+    algebraize [g.hom]
+    have : Algebra.IndEtale X Y := hg'
+    exact Algebra.IndEtale.weaklyEtale
+  let φ : CategoryTheory.Arrow.mk (CommRingCat.ofHom (algebraMap R A)) ⟶
+      CategoryTheory.Arrow.mk (CommRingCat.ofHom (algebraMap S A)) :=
+    CategoryTheory.Arrow.homMk (CommRingCat.ofHom (algebraMap R S)) (𝟙 (CommRingCat.of A)) (by
+      apply CommRingCat.hom_ext
+      exact RingHom.ext fun r ↦ (IsScalarTower.algebraMap_apply R S A r).symm)
+  have : IsIso φ.right := inferInstanceAs (IsIso (𝟙 (CommRingCat.of A)))
+  have hφL : Q φ.left := show (algebraMap R S).WeaklyEtale from
+    RingHom.weaklyEtale_algebraMap_iff.mpr inferInstance
+  have hΦ_we : (mapRingHom CommRingCat.etale.{u} R A S).WeaklyEtale :=
+    MorphismProperty.henselizationMap_mem_of_mem.{u} CommRingCat.etale.{u} Q hPQ φ hφL
   exact (isHenselian_toBase R A).bijective_of_weaklyEtale (isHenselian_toBase S A) hΦ_we
     (toBase_comp_mapRingHom CommRingCat.etale.{u} R A S)
 

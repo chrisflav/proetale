@@ -16,175 +16,108 @@ namespace CommAlgCat
 
 variable {R : Type u} [CommRing R]
 
--- `AI generated`
+private lemma inl_whiskerLeft (M : CommAlgCat R) {X Y : CommAlgCat R} (f : X ⟶ Y) :
+    (binaryCofan M X).inl ≫ (M ◁ f) = (binaryCofan M Y).inl := by
+  apply CommAlgCat.hom_ext; ext x; simp [binaryCofan, whiskerLeft_hom]
+
+private lemma inr_whiskerLeft (M : CommAlgCat R) {X Y : CommAlgCat R} (f : X ⟶ Y) :
+    (binaryCofan M X).inr ≫ (M ◁ f) = f ≫ (binaryCofan M Y).inr := by
+  apply CommAlgCat.hom_ext; ext x; simp [binaryCofan, whiskerLeft_hom]
+
+/-- Tensoring on the left with a commutative `R`-algebra preserves all connected colimits,
+because `M ⊗[R] -` is the binary coproduct `M ⨿ -` in `CommAlgCat R`. -/
 instance preservesColimitsOfShape_tensorLeft
+    {J : Type*} [Category J] [IsConnected J] (M : CommAlgCat R) :
+    PreservesColimitsOfShape J (MonoidalCategory.tensorLeft M) where
+  preservesColimit {K} := ⟨fun {c} hc ↦ ⟨by
+    let leftCocone (s : Cocone (K ⋙ MonoidalCategory.tensorLeft M)) :
+        Cocone ((Functor.const J).obj M) :=
+      { pt := s.pt
+        ι :=
+          { app := fun j ↦ (binaryCofan M (K.obj j)).inl ≫ s.ι.app j
+            naturality := fun j j' u ↦ by
+              simpa [← inl_whiskerLeft M (K.map u)] using
+                congrArg ((binaryCofan M (K.obj j)).inl ≫ ·) (s.w u) } }
+    let rightCocone (s : Cocone (K ⋙ MonoidalCategory.tensorLeft M)) : Cocone K :=
+      { pt := s.pt
+        ι :=
+          { app := fun j ↦ (binaryCofan M (K.obj j)).inr ≫ s.ι.app j
+            naturality := fun j j' u ↦ by
+              have h := congrArg ((binaryCofan M (K.obj j)).inr ≫ ·) (s.w u)
+              change (binaryCofan M (K.obj j)).inr ≫ (M ◁ K.map u) ≫ s.ι.app j' =
+                (binaryCofan M (K.obj j)).inr ≫ s.ι.app j at h
+              rw [← Category.assoc, inr_whiskerLeft, Category.assoc] at h
+              simpa using h } }
+    let descFun (s : Cocone (K ⋙ MonoidalCategory.tensorLeft M)) :
+        ((MonoidalCategory.tensorLeft M).mapCocone c).pt ⟶ s.pt :=
+      (binaryCofanIsColimit M c.pt).desc
+        (BinaryCofan.mk ((isColimitConstCocone J M).desc (leftCocone s))
+          (hc.desc (rightCocone s)))
+    have hdesc_inl (s) : (binaryCofan M c.pt).inl ≫ descFun s =
+        (isColimitConstCocone J M).desc (leftCocone s) :=
+      (binaryCofanIsColimit M c.pt).fac _ ⟨WalkingPair.left⟩
+    have hdesc_inr (s) : (binaryCofan M c.pt).inr ≫ descFun s = hc.desc (rightCocone s) :=
+      (binaryCofanIsColimit M c.pt).fac _ ⟨WalkingPair.right⟩
+    refine ⟨descFun, fun s j ↦ ?_, fun s m hm ↦ ?_⟩
+    · refine BinaryCofan.IsColimit.hom_ext (binaryCofanIsColimit M (K.obj j)) ?_ ?_
+      · change (binaryCofan M (K.obj j)).inl ≫ (M ◁ (c.ι.app j : K.obj j ⟶ c.pt)) ≫ descFun s =
+          (binaryCofan M (K.obj j)).inl ≫ s.ι.app j
+        rw [← Category.assoc, inl_whiskerLeft]
+        dsimp only [Functor.const_obj_obj]
+        rw [hdesc_inl]
+        exact (isColimitConstCocone J M).fac (leftCocone s) j
+      · change (binaryCofan M (K.obj j)).inr ≫ (M ◁ (c.ι.app j : K.obj j ⟶ c.pt)) ≫ descFun s =
+          (binaryCofan M (K.obj j)).inr ≫ s.ι.app j
+        rw [← Category.assoc, inr_whiskerLeft, Category.assoc]
+        dsimp only [Functor.const_obj_obj]
+        rw [hdesc_inr]
+        exact hc.fac (rightCocone s) j
+    · refine BinaryCofan.IsColimit.hom_ext (binaryCofanIsColimit M c.pt) ?_ ?_
+      · rw [hdesc_inl]
+        refine (isColimitConstCocone J M).uniq (leftCocone s) _ fun j ↦ ?_
+        have h := congrArg ((binaryCofan M (K.obj j)).inl ≫ ·) (hm j)
+        change (binaryCofan M (K.obj j)).inl ≫ (M ◁ c.ι.app j) ≫ m =
+          (binaryCofan M (K.obj j)).inl ≫ s.ι.app j at h
+        rw [← Category.assoc, inl_whiskerLeft] at h
+        simpa [leftCocone] using h
+      · rw [hdesc_inr]
+        refine hc.hom_ext fun j ↦ ?_
+        rw [hc.fac (rightCocone s) j]
+        have h := congrArg ((binaryCofan M (K.obj j)).inr ≫ ·) (hm j)
+        change (binaryCofan M (K.obj j)).inr ≫ (M ◁ c.ι.app j) ≫ m =
+          (binaryCofan M (K.obj j)).inr ≫ s.ι.app j at h
+        rw [← Category.assoc, inr_whiskerLeft, Category.assoc] at h
+        simpa [rightCocone] using h⟩⟩
+
+instance preservesColimitsOfShape_tensorLeft_of_isFiltered
     {J : Type*} [Category J] [IsFiltered J] (M : CommAlgCat R) :
-    PreservesColimitsOfShape J (MonoidalCategory.tensorLeft M) := by
-  classical
-  have : CategoryTheory.IsConnected J := CategoryTheory.IsFiltered.isConnected J
-  refine ⟨?_⟩
-  intro K
-  refine ⟨?_⟩
-  intro c hc
-  refine ⟨?_⟩
-  let t : Cocone (K ⋙ MonoidalCategory.tensorLeft M) :=
-    (MonoidalCategory.tensorLeft M).mapCocone c
-  -- A cocone on the constant diagram `M`, induced by left injections.
-  let leftCocone (s : Cocone (K ⋙ MonoidalCategory.tensorLeft M)) :
-      Cocone ((Functor.const J).obj M) :=
-    { pt := s.pt
-      ι :=
-        { app := fun j => (binaryCofan M (K.obj j)).inl ≫ s.ι.app j
-          naturality := by
-            intro j j' u
-            have hu := s.w u
-            have hinl :
-                (binaryCofan M (K.obj j)).inl ≫ (M ◁ K.map u) = (binaryCofan M (K.obj j')).inl := by
-              apply CommAlgCat.hom_ext
-              ext x
-              simp [binaryCofan, whiskerLeft_hom]
-            have hu' := congrArg (fun f => (binaryCofan M (K.obj j)).inl ≫ f) hu
-            -- Rewrite the left-hand side using `hinl`.
-            -- `hu' : inl_j ≫ (M ◁ K.map u) ≫ s.ι.app j' = inl_j ≫ s.ι.app j`.
-            have step1 :
-                (binaryCofan M (K.obj j')).inl ≫ s.ι.app j' =
-                  (binaryCofan M (K.obj j)).inl ≫ (M ◁ K.map u) ≫ s.ι.app j' := by
-              simpa [Category.assoc] using congrArg (fun f => f ≫ s.ι.app j') hinl.symm
-            simp only [Functor.const_obj_obj, Functor.const_obj_map, Category.id_comp,
-              Category.comp_id]
-            exact step1.trans hu' } }
-  let leftMap (s : Cocone (K ⋙ MonoidalCategory.tensorLeft M)) : M ⟶ s.pt :=
-    (isColimitConstCocone J M).desc (leftCocone s)
-  -- A cocone on `K`, induced by right injections.
-  let rightCocone (s : Cocone (K ⋙ MonoidalCategory.tensorLeft M)) : Cocone K :=
-    { pt := s.pt
-      ι :=
-        { app := fun j => (binaryCofan M (K.obj j)).inr ≫ s.ι.app j
-          naturality := by
-            intro j j' u
-            have hu := s.w u
-            have hinr :
-                (binaryCofan M (K.obj j)).inr ≫ (M ◁ K.map u) =
-                  K.map u ≫ (binaryCofan M (K.obj j')).inr := by
-              apply CommAlgCat.hom_ext
-              ext x
-              simp [binaryCofan, whiskerLeft_hom]
-            have hcomp :
-                (binaryCofan M (K.obj j)).inr ≫ (M ◁ K.map u ≫ s.ι.app j') =
-                  (binaryCofan M (K.obj j)).inr ≫ s.ι.app j :=
-              congrArg (fun f => (binaryCofan M (K.obj j)).inr ≫ f) hu
-            rw [← Category.assoc, hinr, Category.assoc] at hcomp
-            simpa using hcomp } }
-  let rightMap (s : Cocone (K ⋙ MonoidalCategory.tensorLeft M)) : c.pt ⟶ s.pt :=
-    hc.desc (rightCocone s)
-  let descFun (s : Cocone (K ⋙ MonoidalCategory.tensorLeft M)) : t.pt ⟶ s.pt :=
-    (binaryCofanIsColimit M c.pt).desc (BinaryCofan.mk (leftMap s) (rightMap s))
-  have leftMap_eq (s : Cocone (K ⋙ MonoidalCategory.tensorLeft M)) (j : J) :
-      leftMap s = (binaryCofan M (K.obj j)).inl ≫ s.ι.app j := by
-    simpa [leftMap, leftCocone] using (isColimitConstCocone J M).fac (leftCocone s) j
-  have rightMap_eq (s : Cocone (K ⋙ MonoidalCategory.tensorLeft M)) (j : J) :
-      c.ι.app j ≫ rightMap s = (binaryCofan M (K.obj j)).inr ≫ s.ι.app j :=
-    hc.fac (rightCocone s) j
-  have descFun_inl (s : Cocone (K ⋙ MonoidalCategory.tensorLeft M)) :
-      (binaryCofan M c.pt).inl ≫ descFun s = leftMap s := by
-    simpa [descFun, BinaryCofan.ι_app_left] using
-      (binaryCofanIsColimit M c.pt).fac (BinaryCofan.mk (leftMap s) (rightMap s))
-        (Discrete.mk WalkingPair.left)
-  have descFun_inr (s : Cocone (K ⋙ MonoidalCategory.tensorLeft M)) :
-      (binaryCofan M c.pt).inr ≫ descFun s = rightMap s := by
-    simpa [descFun, BinaryCofan.ι_app_right] using
-      (binaryCofanIsColimit M c.pt).fac (BinaryCofan.mk (leftMap s) (rightMap s))
-        (Discrete.mk WalkingPair.right)
-  refine (show IsColimit t from ?_)
-  refine ⟨descFun, ?_, ?_⟩
-  · intro s j
-    apply (BinaryCofan.IsColimit.hom_ext (binaryCofanIsColimit M (K.obj j)))
-    · have hinl :
-          (binaryCofan M (K.obj j)).inl ≫ (M ◁ c.ι.app j) = (binaryCofan M c.pt).inl := by
-        apply CommAlgCat.hom_ext
-        ext x
-        simp [binaryCofan, whiskerLeft_hom]
-      -- left part
-      have step1 : (binaryCofan M (K.obj j)).inl ≫ t.ι.app j ≫ descFun s =
-            (binaryCofan M (K.obj j)).inl ≫ (M ◁ c.ι.app j) ≫ descFun s := by simp [t]
-      have step2 : (binaryCofan M (K.obj j)).inl ≫ (M ◁ c.ι.app j) ≫ descFun s =
-            (binaryCofan M c.pt).inl ≫ descFun s := by
-        simpa [Category.assoc] using congrArg (fun f => f ≫ descFun s) hinl
-      exact step1.trans (step2.trans ((descFun_inl s).trans (leftMap_eq s j)))
-    · have hinr :
-          (binaryCofan M (K.obj j)).inr ≫ (M ◁ c.ι.app j) =
-            c.ι.app j ≫ (binaryCofan M c.pt).inr := by
-        apply CommAlgCat.hom_ext
-        ext x
-        simp [binaryCofan, whiskerLeft_hom]
-      -- right part
-      have rstep1 : (binaryCofan M (K.obj j)).inr ≫ t.ι.app j ≫ descFun s =
-            (binaryCofan M (K.obj j)).inr ≫ (M ◁ c.ι.app j) ≫ descFun s := by simp [t]
-      have rstep2 : (binaryCofan M (K.obj j)).inr ≫ (M ◁ c.ι.app j) ≫ descFun s =
-            c.ι.app j ≫ (binaryCofan M c.pt).inr ≫ descFun s := by
-        simpa [Category.assoc] using congrArg (fun f => f ≫ descFun s) hinr
-      have rstep3 : c.ι.app j ≫ (binaryCofan M c.pt).inr ≫ descFun s =
-            c.ι.app j ≫ rightMap s := by
-        simpa [Category.assoc] using congrArg (fun f => c.ι.app j ≫ f) (descFun_inr s)
-      have rstep4 : c.ι.app j ≫ rightMap s =
-            (binaryCofan M (K.obj j)).inr ≫ s.ι.app j := by simpa using rightMap_eq s j
-      exact rstep1.trans (rstep2.trans (rstep3.trans rstep4))
-  · intro s m hm
-    apply (BinaryCofan.IsColimit.hom_ext (binaryCofanIsColimit M c.pt))
-    · -- equality after `inl`
-      have hleft : (binaryCofan M c.pt).inl ≫ m = leftMap s := by
-        -- Use uniqueness for the colimit of the constant diagram.
-        refine (isColimitConstCocone J M).uniq (leftCocone s) ((binaryCofan M c.pt).inl ≫ m) ?_
-        intro j
-        have hinl :
-            (binaryCofan M (K.obj j)).inl ≫ (M ◁ c.ι.app j) = (binaryCofan M c.pt).inl := by
-          apply CommAlgCat.hom_ext
-          ext x
-          simp [binaryCofan, whiskerLeft_hom]
-        have h := congrArg (fun f => (binaryCofan M (K.obj j)).inl ≫ f) (hm j)
-        have h' :
-            (binaryCofan M (K.obj j)).inl ≫ (M ◁ c.ι.app j) ≫ m =
-              (binaryCofan M (K.obj j)).inl ≫ s.ι.app j := by
-          simpa [t] using h
-        have h'' :
-            (binaryCofan M c.pt).inl ≫ m =
-              (binaryCofan M (K.obj j)).inl ≫ s.ι.app j := by
-          have h₁ :
-              ((binaryCofan M (K.obj j)).inl ≫ (M ◁ c.ι.app j)) ≫ m =
-                (binaryCofan M (K.obj j)).inl ≫ s.ι.app j := by
-            simpa [Category.assoc] using h'
-          have h₂ :
-              (binaryCofan M c.pt).inl ≫ m =
-                ((binaryCofan M (K.obj j)).inl ≫ (M ◁ c.ι.app j)) ≫ m := by
-            simpa [Category.assoc] using (congrArg (fun f => f ≫ m) hinl).symm
-          exact h₂.trans h₁
-        simpa [leftCocone] using h''
-      exact hleft.trans (by simpa using (descFun_inl s).symm)
-    · -- equality after `inr`
-      have hright : (binaryCofan M c.pt).inr ≫ m = rightMap s := by
-        -- Use that `c` is a colimit cocone.
-        apply hc.hom_ext
-        intro j
-        have hinr :
-            (binaryCofan M (K.obj j)).inr ≫ (M ◁ c.ι.app j) =
-              c.ι.app j ≫ (binaryCofan M c.pt).inr := by
-          apply CommAlgCat.hom_ext
-          ext x
-          simp [binaryCofan, whiskerLeft_hom]
-        have h := congrArg (fun f => (binaryCofan M (K.obj j)).inr ≫ f) (hm j)
-        have h' :
-            (binaryCofan M (K.obj j)).inr ≫ (M ◁ c.ι.app j) ≫ m =
-              (binaryCofan M (K.obj j)).inr ≫ s.ι.app j := by
-          simpa [t] using h
-        have h'' :
-            c.ι.app j ≫ (binaryCofan M c.pt).inr ≫ m =
-              (binaryCofan M (K.obj j)).inr ≫ s.ι.app j := by
-          rw [← Category.assoc, hinr, Category.assoc] at h'
-          exact h'
-        -- Rewrite the RHS using the definition of `rightMap`.
-        rw [rightMap_eq s j]
-        simpa [Category.assoc] using h''
-      exact hright.trans (by simpa using (descFun_inr s).symm)
+    PreservesColimitsOfShape J (MonoidalCategory.tensorLeft M) :=
+  have := IsFiltered.isConnected J
+  inferInstance
+
+private lemma preservesFilteredColimitsOfSize_forget₂
+    {C D : Type*} [Category C] [Category D]
+    {FC : C → C → Type*} {CC : C → Type u} [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)]
+    [ConcreteCategory.{u} C FC]
+    {FD : D → D → Type*} {CD : D → Type u} [∀ X Y, FunLike (FD X Y) (CD X) (CD Y)]
+    [ConcreteCategory.{u} D FD]
+    [HasForget₂ C D]
+    [PreservesFilteredColimitsOfSize.{u, u} (forget C)]
+    [PreservesFilteredColimitsOfSize.{u, u} (forget D)]
+    [(forget D).ReflectsIsomorphisms]
+    (hD : ∀ (J : Type u) [SmallCategory J] [IsFiltered J], HasColimitsOfShape J D) :
+    PreservesFilteredColimitsOfSize.{u, u} (forget₂ C D) where
+  preserves_filtered_colimits J _ _ := by
+    have : HasColimitsOfShape J D := hD J
+    have : PreservesColimitsOfShape J (forget D) :=
+      PreservesFilteredColimitsOfSize.preserves_filtered_colimits J
+    have : ReflectsColimitsOfShape J (forget D) :=
+      reflectsColimitsOfShape_of_reflectsIsomorphisms (J := J) (G := forget D)
+    have hpres : PreservesColimitsOfShape J (forget C) :=
+      PreservesFilteredColimitsOfSize.preserves_filtered_colimits J
+    have : PreservesColimitsOfShape J (forget₂ C D ⋙ forget D) :=
+      (HasForget₂.forget_comp (C := C) (D := D)).symm ▸ hpres
+    exact preservesColimitsOfShape_of_reflects_of_preserves (forget₂ C D) (forget D)
 
 -- `forget₂ (CommAlgCat R) CommRingCat` preserves filtered colimits because it factors as
 -- `(commAlgCatEquivUnder R).functor ⋙ Under.forget R`, where the equivalence preserves all
@@ -206,21 +139,8 @@ instance preservesFilteredColimitsOfSize_forget (R : Type u) [CommRing R] :
         (forget CommRingCat.{u}) : PreservesFilteredColimitsOfSize.{u, u} _)
 
 instance preservesFilteredColimitsOfSize_forget_algCat (R : Type u) [CommRing R] :
-    PreservesFilteredColimitsOfSize.{u, u} (forget₂ (CommAlgCat.{u} R) (AlgCat.{u} R)) where
-  preserves_filtered_colimits J _ _ := by
-    have h : forget₂ (CommAlgCat.{u} R) (AlgCat.{u} R) ⋙ forget (AlgCat.{u} R) =
-        forget (CommAlgCat.{u} R) := HasForget₂.forget_comp
-    have : PreservesColimitsOfShape J (forget (AlgCat.{u} R)) :=
-      PreservesFilteredColimitsOfSize.preserves_filtered_colimits J
-    have : ReflectsColimitsOfShape J (forget (AlgCat.{u} R)) :=
-      reflectsColimitsOfShape_of_reflectsIsomorphisms (J := J) (G := forget (AlgCat.{u} R))
-    have hpres : PreservesColimitsOfShape J (forget (CommAlgCat.{u} R)) :=
-      PreservesFilteredColimitsOfSize.preserves_filtered_colimits J
-    have : PreservesColimitsOfShape J
-        (forget₂ (CommAlgCat.{u} R) (AlgCat.{u} R) ⋙ forget (AlgCat.{u} R)) :=
-      h.symm ▸ hpres
-    exact preservesColimitsOfShape_of_reflects_of_preserves
-      (forget₂ (CommAlgCat.{u} R) (AlgCat.{u} R)) (forget (AlgCat.{u} R))
+    PreservesFilteredColimitsOfSize.{u, u} (forget₂ (CommAlgCat.{u} R) (AlgCat.{u} R)) :=
+  preservesFilteredColimitsOfSize_forget₂ (fun _ _ _ ↦ inferInstance)
 
 instance preservesLimitsOfSize_forget (R : Type u) [CommRing R] :
     PreservesLimitsOfSize.{u, u} (forget (CommAlgCat.{u} R)) := by
@@ -270,18 +190,5 @@ end Pi
 end CommAlgCat
 
 instance AlgCat.preservesFilteredColimitsOfSize_forget_moduleCat (R : Type u) [CommRing R] :
-    PreservesFilteredColimitsOfSize.{u, u} (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) where
-  preserves_filtered_colimits J _ _ := by
-    have h : forget₂ (AlgCat.{u} R) (ModuleCat.{u} R) ⋙ forget (ModuleCat.{u} R) =
-        forget (AlgCat.{u} R) := HasForget₂.forget_comp
-    have : PreservesColimitsOfShape J (forget (ModuleCat.{u} R)) :=
-      PreservesFilteredColimitsOfSize.preserves_filtered_colimits J
-    have : ReflectsColimitsOfShape J (forget (ModuleCat.{u} R)) :=
-      reflectsColimitsOfShape_of_reflectsIsomorphisms (J := J) (G := forget (ModuleCat.{u} R))
-    have hpres : PreservesColimitsOfShape J (forget (AlgCat.{u} R)) :=
-      PreservesFilteredColimitsOfSize.preserves_filtered_colimits J
-    have : PreservesColimitsOfShape J
-        (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R) ⋙ forget (ModuleCat.{u} R)) :=
-      h.symm ▸ hpres
-    exact preservesColimitsOfShape_of_reflects_of_preserves
-      (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) (forget (ModuleCat.{u} R))
+    PreservesFilteredColimitsOfSize.{u, u} (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) :=
+  CommAlgCat.preservesFilteredColimitsOfSize_forget₂ (fun _ _ _ ↦ inferInstance)

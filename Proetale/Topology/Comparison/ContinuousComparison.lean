@@ -160,9 +160,7 @@ lemma subsingleton_H_limit_of_isSplitEpi
   have hML := shortExact_telescope G hepi
   have hprod : ∀ q, 0 < q → Subsingleton (Ext (proetaleConstantUnit S)
       (∏ᶜ fun n : ℕ ↦ G.obj (op n)) q) :=
-    Ext.subsingleton_pi
-      (fun A B φ h ↦ haveI := h; epi_piMap A B φ)
-      (proetaleConstantUnit S) (fun n : ℕ ↦ G.obj (op n))
+    Ext.subsingleton_pi (proetaleConstantUnit S) (fun n : ℕ ↦ G.obj (op n))
       (fun n q hq ↦ hacyc (op n) q hq)
   have hsurj : ∀ s : proetaleConstantUnit S ⟶ ∏ᶜ fun n : ℕ ↦ G.obj (op n),
       ∃ t : proetaleConstantUnit S ⟶ ∏ᶜ fun n : ℕ ↦ G.obj (op n),

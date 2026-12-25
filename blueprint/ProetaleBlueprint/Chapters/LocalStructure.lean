@@ -549,7 +549,7 @@ An ind-Zariski ring map is a filtered colimit of local isomorphisms. A local
 isomorphism is flat.
 :::
 
-:::lemma_ "lemma:ind-ind-Zariski" (parent := "local-structure") (uses := "def:ind-Zariski") (lean := "Algebra.IndZariski.of_colimitPresentation, RingHom.IndZariski.of_isColimit, Algebra.IndZariski.iff_ind_indZariksi, RingHom.IndZariski.iff_ind_indZariski")
+:::lemma_ "lemma:ind-ind-Zariski" (parent := "local-structure") (uses := "def:ind-Zariski") (lean := "Algebra.IndZariski.of_colimitPresentation, RingHom.IndZariski.of_isColimit, Algebra.IndZariski.iff_ind_indZariski, RingHom.IndZariski.iff_ind_indZariski")
 A filtered colimit of ind-Zariski algebras is ind-Zariski.
 :::
 
