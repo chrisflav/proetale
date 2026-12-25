@@ -14,7 +14,7 @@ variable (S : Scheme.{u}) {P Q : MorphismProperty Scheme.{u}}
 
 instance (hPQ : P ≤ Q) :
     (Over.changeProp S hPQ le_rfl).IsContinuous
-    (smallGrothendieckTopology P) (smallGrothendieckTopology Q) :=
+    (S.smallGrothendieckTopology (Q := P) P) (S.smallGrothendieckTopology (Q := Q) Q) :=
   sorry
 
 section
@@ -26,8 +26,8 @@ variable (A : Type*) [Category* A]
 
 instance :
     (Over.pullback P ⊤ f).PreservesOneHypercovers
-      (T.smallGrothendieckTopology P)
-      (S.smallGrothendieckTopology P) := by
+      (T.smallGrothendieckTopology (Q := P) P)
+      (S.smallGrothendieckTopology (Q := P) P) := by
   intro X E
   constructor
   · sorry
@@ -35,17 +35,20 @@ instance :
 
 noncomputable
 abbrev smallPushforward :
-    Sheaf (S.smallGrothendieckTopology P) A ⥤ Sheaf (T.smallGrothendieckTopology P) A :=
+    Sheaf (S.smallGrothendieckTopology (Q := P) P) A ⥤
+      Sheaf (T.smallGrothendieckTopology (Q := P) P) A :=
   (Over.pullback P ⊤ f).sheafPushforwardContinuous _ _ _
 
 instance :
-    ((Over.pullback P ⊤ f).sheafPushforwardContinuous A (smallGrothendieckTopology P)
-      (smallGrothendieckTopology P)).IsRightAdjoint :=
+    ((Over.pullback P ⊤ f).sheafPushforwardContinuous A
+      (T.smallGrothendieckTopology (Q := P) P)
+      (S.smallGrothendieckTopology (Q := P) P)).IsRightAdjoint :=
   sorry
 
 noncomputable
 abbrev smallPullback :
-    Sheaf (T.smallGrothendieckTopology P) A ⥤ Sheaf (S.smallGrothendieckTopology P) A :=
+    Sheaf (T.smallGrothendieckTopology (Q := P) P) A ⥤
+      Sheaf (S.smallGrothendieckTopology (Q := P) P) A :=
   (Over.pullback P ⊤ f).sheafPullback _ _ _
 
 noncomputable
@@ -54,11 +57,13 @@ def smallPullbackPushforwardAdj :
   (Over.pullback P ⊤ f).sheafAdjunctionContinuous A _ _
 
 instance (hf : P f) :
-    (Over.map ⊤ hf).IsContinuous (smallGrothendieckTopology P) (smallGrothendieckTopology P) :=
+    (Over.map ⊤ hf).IsContinuous (S.smallGrothendieckTopology (Q := P) P)
+      (T.smallGrothendieckTopology (Q := P) P) :=
   sorry
 
 def smallSheafRestrict (hf : P f) :
-    Sheaf (T.smallGrothendieckTopology P) A ⥤ Sheaf (S.smallGrothendieckTopology P) A :=
+    Sheaf (T.smallGrothendieckTopology (Q := P) P) A ⥤
+      Sheaf (S.smallGrothendieckTopology (Q := P) P) A :=
   (Over.map ⊤ hf).sheafPushforwardContinuous _ _ _
 
 noncomputable def smallSheafRestrictAdj (hf : P f) :

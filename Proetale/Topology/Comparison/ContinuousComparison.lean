@@ -173,7 +173,7 @@ lemma subsingleton_H_limit_of_isSplitEpi
       (fun n ↦ Preadditive.rightComp (proetaleConstantUnit S)
         (SequentialSystem.transition G n))
       (fun n u ↦ by
-        haveI := hsplit n
+        have := hsplit n
         refine ⟨u ≫ section_ (SequentialSystem.transition G n), ?_⟩
         have h : (u ≫ section_ (SequentialSystem.transition G n)) ≫
             SequentialSystem.transition G n = u := by
@@ -184,8 +184,7 @@ lemma subsingleton_H_limit_of_isSplitEpi
     have hn : x n - x (n + 1) ≫ SequentialSystem.transition G n =
         s ≫ Pi.π (fun m : ℕ ↦ G.obj (op m)) n := congrFun hx n
     rw [← hn]
-    simp only [telescope, Preadditive.comp_sub, Preadditive.sub_comp, Category.assoc,
-      Category.comp_id, Limits.Pi.lift_π, Limits.Pi.lift_π_assoc]
+    simp [telescope, Preadditive.comp_sub, Preadditive.sub_comp]
   exact Ext.subsingleton_x₁_of_shortExact hML (proetaleConstantUnit S) hsurj hprod hprod
 
 /-! ### The degree-zero comparison equivalence -/
@@ -349,28 +348,28 @@ theorem nonempty_continuousH_addEquiv_H_limit
       let SC : ShortComplex (ℕᵒᵖ ⥤ Sheaf S.smallEtaleTopology Ab.{u + 1}) :=
         ShortComplex.mk (Injective.ι F) (cokernel.π (Injective.ι F)) (cokernel.condition _)
       have hSC : SC.ShortExact := { exact := ShortComplex.exact_cokernel _ }
-      haveI hinj : Injective SC.X₂ := inferInstanceAs (Injective (Injective.under F))
+      have hinj : Injective SC.X₂ := inferInstanceAs (Injective (Injective.under F))
       let T : ShortComplex (ℕᵒᵖ ⥤ Sheaf (ProEt.topology S) Ab.{u + 1}) :=
         SC.map ((Functor.whiskeringRight ℕᵒᵖ (Sheaf S.smallEtaleTopology Ab.{u + 1})
           (Sheaf (ProEt.topology S) Ab.{u + 1})).obj (ProEt.sheafPullback S Ab.{u + 1}))
       have hT : ∀ k : ℕᵒᵖ, (T.map ((CategoryTheory.evaluation ℕᵒᵖ
           (Sheaf (ProEt.topology S) Ab.{u + 1})).obj k)).ShortExact := by
         intro k
-        haveI : PreservesFiniteLimits ((CategoryTheory.evaluation ℕᵒᵖ
+        have : PreservesFiniteLimits ((CategoryTheory.evaluation ℕᵒᵖ
             (Sheaf S.smallEtaleTopology Ab.{u + 1})).obj k) :=
           ⟨fun _ _ _ ↦ inferInstance⟩
-        haveI : PreservesFiniteColimits ((CategoryTheory.evaluation ℕᵒᵖ
+        have : PreservesFiniteColimits ((CategoryTheory.evaluation ℕᵒᵖ
             (Sheaf S.smallEtaleTopology Ab.{u + 1})).obj k) :=
           ⟨fun _ _ _ ↦ inferInstance⟩
-        haveI := comp_preservesFiniteLimits ((CategoryTheory.evaluation ℕᵒᵖ
+        have := comp_preservesFiniteLimits ((CategoryTheory.evaluation ℕᵒᵖ
           (Sheaf S.smallEtaleTopology Ab.{u + 1})).obj k) (ProEt.sheafPullback S Ab.{u + 1})
-        haveI := comp_preservesFiniteColimits ((CategoryTheory.evaluation ℕᵒᵖ
+        have := comp_preservesFiniteColimits ((CategoryTheory.evaluation ℕᵒᵖ
           (Sheaf S.smallEtaleTopology Ab.{u + 1})).obj k) (ProEt.sheafPullback S Ab.{u + 1})
         exact hSC.map_of_exact ((CategoryTheory.evaluation ℕᵒᵖ
           (Sheaf S.smallEtaleTopology Ab.{u + 1})).obj k ⋙ ProEt.sheafPullback S Ab.{u + 1})
       have hX₁ : ∀ n, Epi (SequentialSystem.transition T.X₁ n) := by
         intro n
-        haveI : (ProEt.sheafPullback S Ab.{u + 1}).PreservesEpimorphisms :=
+        have : (ProEt.sheafPullback S Ab.{u + 1}).PreservesEpimorphisms :=
           Functor.preservesEpimorphisms_of_adjunction (ProEt.sheafAdjunction S Ab.{u + 1})
         exact SequentialSystem.epi_transition_whisker (ProEt.sheafPullback S Ab.{u + 1}) hF n
       have hTL : (T.map lim).ShortExact := shortExact_limMap hT hX₁
@@ -383,10 +382,10 @@ theorem nonempty_continuousH_addEquiv_H_limit
         refine subsingleton_H_limit_of_isSplitEpi
           (Injective.under F ⋙ ProEt.sheafPullback S Ab.{u + 1})
           (fun n ↦ ?_) (fun k q hq ↦ ?_)
-        · haveI := SequentialSystem.isSplitEpi_transition_of_injective (Injective.under F) n
+        · have := SequentialSystem.isSplitEpi_transition_of_injective (Injective.under F) n
           exact inferInstanceAs (IsSplitEpi ((ProEt.sheafPullback S Ab.{u + 1}).map
             (SequentialSystem.transition (Injective.under F) n)))
-        · haveI : Injective ((Injective.under F).obj k) :=
+        · have : Injective ((Injective.under F).obj k) :=
             SequentialSystem.injective_obj_of_injective (Injective.under F) k.unop
           exact subsingleton_H_sheafPullback_injective ((Injective.under F).obj k) q hq
       obtain _ | i := i
@@ -400,7 +399,7 @@ theorem nonempty_continuousH_addEquiv_H_limit
             haveI := SequentialSystem.isSplitEpi_transition_of_injective
               (Injective.under F) n
             inferInstanceAs (Epi (SequentialSystem.transition (Injective.under F) n))
-          haveI : Epi SC.g := inferInstanceAs (Epi (cokernel.π (Injective.ι F)))
+          have : Epi SC.g := inferInstanceAs (Epi (cokernel.π (Injective.ι F)))
           exact SequentialSystem.epi_transition_of_epi_app SC.g
             (fun k ↦ inferInstance) hIepi
         obtain ⟨e⟩ := IH (i + 1) (by omega) SC.X₃ hQepi

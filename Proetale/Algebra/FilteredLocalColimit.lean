@@ -35,7 +35,7 @@ lemma isLocalHom_ι (hc : IsColimit c) (j : J) :
     IsLocalHom (c.ι.app j).hom := by
   apply IsLocalHom.mk
   rintro x ⟨y, hy⟩
-  obtain ⟨j1, z, hz⟩ := Concrete.isColimit_exists_rep F hc (y⁻¹).1
+  obtain ⟨j1, z, hz⟩ := Concrete.isColimit_exists_rep F hc (y⁻¹).val
   obtain ⟨j2, f', g', _⟩ := IsFilteredOrEmpty.cocone_objs j j1
   have : (c.ι.app j2).hom ((F.map f' x) * (F.map g' z)) = (c.ι.app j2).hom 1 := by
     simp only [map_mul, map_one, ← comp_apply .., Cocone.w, ← y.mul_inv, hy, ← hz]
@@ -84,7 +84,7 @@ lemma maximalIdeal_eq_iSup_of_isColimit (hc : IsColimit c) :
     apply Set.iUnion_subset fun j ↦ le_trans ?_ (SetLike.coe_mono (le_iSup _ j))
     exact Ideal.subset_span
   · have : IsLocalRing (((Functor.const J).obj c.pt).obj j) := isLocalRing_of_isColimit F hc
-    exact ((IsLocalRing.local_hom_TFAE (c.ι.app j).hom).out 0 2).mp (isLocalHom_ι F hc j)
+    exact ((IsLocalRing.local_hom_tfae (c.ι.app j).hom).out 1 3).mp (isLocalHom_ι F hc j)
 
 set_option linter.unusedVariables false in
 lemma residueField_exists_rep (hc : IsColimit c) :

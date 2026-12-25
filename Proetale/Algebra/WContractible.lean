@@ -266,7 +266,7 @@ instance algebra' : Algebra (S → A) (Pullback S f) :=
   inferInstanceAs <| Algebra (S → A) <| Restriction (Z S f)
 
 instance algebra : Algebra A (Pullback S f) :=
-  Algebra.compHom _ (Pi.ringHom fun _ : S ↦ RingHom.id A)
+  Algebra.compHom _ (RingHom.pi fun _ : S ↦ RingHom.id A)
 
 instance isScalarTower : IsScalarTower A (S → A) (Pullback S f) :=
   .of_algebraMap_eq' rfl
@@ -447,12 +447,12 @@ lemma coe_fiberHomeo (y : PrimeSpectrum (PullbackProfinite R T i)) :
   rfl
 
 lemma fst_fiberHomeo (y : PrimeSpectrum (PullbackProfinite R T i)) :
-    (fiberHomeo R T i y).1.1 = projT R T i y := by
+    (fiberHomeo R T i y).val.1 = projT R T i y := by
   rw [coe_fiberHomeo]
   rfl
 
 lemma snd_fiberHomeo (y : PrimeSpectrum (PullbackProfinite R T i)) :
-    (fiberHomeo R T i y).1.2 = projSpec R T i y := by
+    (fiberHomeo R T i y).val.2 = projSpec R T i y := by
   rw [coe_fiberHomeo, homeomorphPrimeSpectrum_symm_snd, comap_algebraMap_comap]
   rfl
 
@@ -474,7 +474,7 @@ theorem isPullback :
     ext y
     change i (projT R T i y) = ConnectedComponents.mk (projSpec R T i y)
     rw [← fst_fiberHomeo, ← snd_fiberHomeo]
-    exact (fiberHomeo R T i y).2
+    exact (fiberHomeo R T i y).property
   refine CategoryTheory.IsPullback.of_iso_pullback ⟨hcomm⟩
     (isoOfHomeo (fiberHomeo R T i) ≪≫ (pullbackIsoProdSubtype _ _).symm) ?_ ?_
   · rw [CategoryTheory.Iso.trans_hom, CategoryTheory.Category.assoc, CategoryTheory.Iso.symm_hom,
@@ -534,9 +534,9 @@ private theorem exists_retraction_of_isClosed_of_bijOn [IsWLocalRing R]
         (PrimeSpectrum.continuous_comap (algebraMap R S)).connectedComponentsMap t₂ →
       t₁ = t₂) :
     ∃ f : S →+* R, f.comp (algebraMap R S) = RingHom.id R := by
-  letI : Algebra R (Restriction T) := Algebra.compHom _ (algebraMap R S)
-  haveI : IsScalarTower R S (Restriction T) := .of_algebraMap_eq' rfl
-  haveI : IsWLocalRing (Restriction T) :=
+  let : Algebra R (Restriction T) := Algebra.compHom _ (algebraMap R S)
+  have : IsScalarTower R S (Restriction T) := .of_algebraMap_eq' rfl
+  have : IsWLocalRing (Restriction T) :=
     .of_surjective (Restriction.algebraMap_surjective T)
   -- The triangle of spectra commutes.
   have htower : ∀ w : PrimeSpectrum (Restriction T),
@@ -635,7 +635,7 @@ private theorem exists_retraction_of_isClosed_of_bijOn [IsWLocalRing R]
   have hbij : Function.Bijective (algebraMap R (Restriction T)) :=
     hwlocal.bijective_of_bijective hbosB hbijπ₀
   let e : R ≃+* Restriction T := RingEquiv.ofBijective _ hbij
-  refine ⟨(e.symm : Restriction T →+* R).comp (algebraMap S (Restriction T)), ?_⟩
+  refine ⟨e.symm.toRingHom.comp (algebraMap S (Restriction T)), ?_⟩
   refine RingHom.ext fun r ↦ ?_
   change e.symm (algebraMap S (Restriction T) (algebraMap R S r)) = r
   rw [← IsScalarTower.algebraMap_apply R S (Restriction T)]
@@ -700,15 +700,15 @@ theorem IsWContractibleRing.exists_retraction_of_zeroLocus_map_eq_closedPoints
     (hS : zeroLocus (I.map (algebraMap R S)) = closedPoints (PrimeSpectrum S)) :
     ∃ (f : S →+* R), f.comp (algebraMap R S) = RingHom.id R := by
   -- thm:ind-etale-plus-c-has-retraction-if-w-contractible
-  haveI : ExtremallyDisconnected (ConnectedComponents (PrimeSpectrum R)) :=
+  have : ExtremallyDisconnected (ConnectedComponents (PrimeSpectrum R)) :=
     IsWContractibleRing.extremallyDisconnected_connectedComponents
   -- `R → S` identifies local rings: it is weakly étale (being ind-étale) and every prime of
   -- `S` is contained in a maximal ideal lying over a maximal ideal of `R`, at which the local
   -- ring of the w-strictly local ring `R` is strictly henselian.
-  haveI : Algebra.BijectiveOnStalks R S := by
+  have : Algebra.BijectiveOnStalks R S := by
     refine Algebra.WeaklyEtale.bijectiveOnStalks fun q hq ↦ ?_
     obtain ⟨n, hnmax, hqn⟩ := q.exists_le_maximal hq.ne_top
-    haveI hnp : n.IsPrime := hnmax.isPrime
+    have hnp : n.IsPrime := hnmax.isPrime
     have hncl : (⟨n, hnp⟩ : PrimeSpectrum S) ∈ closedPoints (PrimeSpectrum S) :=
       mem_closedPoints_iff.mpr
         ((PrimeSpectrum.isClosed_singleton_iff_isMaximal _).mpr hnmax)
@@ -718,7 +718,7 @@ theorem IsWContractibleRing.exists_retraction_of_zeroLocus_map_eq_closedPoints
       rw [← hI, mem_zeroLocus]
       intro a ha
       exact Ideal.mem_comap.mpr (hncl (Ideal.mem_map_of_mem _ ha))
-    haveI : (n.comap (algebraMap R S)).IsMaximal :=
+    have : (n.comap (algebraMap R S)).IsMaximal :=
       (PrimeSpectrum.isClosed_singleton_iff_isMaximal _).mp (mem_closedPoints_iff.mp hm)
     exact ⟨n, hnp, hqn,
       IsWStrictlyLocalRing.isStrictlyHenselianLocalRing_localization (n.comap (algebraMap R S))⟩
@@ -764,8 +764,8 @@ lemma exists_isWContractibleRing_of_isWStrictlyLocal
   -- The extremally disconnected cover of `π₀(Spec R)`, by Gleason's theorem.
   let X₀ : CompHaus := CompHaus.of (ConnectedComponents (PrimeSpectrum R))
   let pres := CompHaus.projectivePresentation X₀
-  haveI : CategoryTheory.Projective pres.p := pres.projective
-  haveI hED : ExtremallyDisconnected pres.p := inferInstance
+  have : CategoryTheory.Projective pres.p := pres.projective
+  have hED : ExtremallyDisconnected pres.p := inferInstance
   let T : Type u := pres.p
   let i : C(T, ConnectedComponents (PrimeSpectrum R)) :=
     CategoryTheory.ConcreteCategory.hom pres.f
@@ -775,18 +775,18 @@ lemma exists_isWContractibleRing_of_isWStrictlyLocal
   let D := WContractification.PullbackProfinite R T i
   have pb := WContractification.PullbackProfinite.isPullback R T i
   -- `Spec D` is w-local (Stacks 096C).
-  haveI : WLocalSpace (PrimeSpectrum D) :=
+  have : WLocalSpace (PrimeSpectrum D) :=
     ConnectedComponents.wlocalSpace_of_isPullback pb
-  haveI : IsWLocalRing D := ⟨inferInstance⟩
-  haveI hbos : Algebra.BijectiveOnStalks R D :=
+  have : IsWLocalRing D := ⟨inferInstance⟩
+  have hbos : Algebra.BijectiveOnStalks R D :=
     RingHom.bijectiveOnStalks_algebraMap.mp <|
       RingHom.IndZariski.bijectiveOnStalks
         ((RingHom.IndZariski.algebraMap_iff (R := R) (S := D)).mpr inferInstance)
   -- The local rings of `D` at maximal ideals are strictly henselian: maximal ideals
   -- of `D` lie over maximal ideals of `R` and `R → D` identifies local rings.
-  haveI : IsWStrictlyLocalRing D := by
+  have : IsWStrictlyLocalRing D := by
     refine ⟨fun m hm ↦ ?_⟩
-    haveI : m.IsPrime := hm.isPrime
+    have : m.IsPrime := hm.isPrime
     set y : PrimeSpectrum D := ⟨m, inferInstance⟩
     have hy : y ∈ closedPoints (PrimeSpectrum D) :=
       (PrimeSpectrum.isClosed_singleton_iff_isMaximal y).mpr hm
@@ -796,14 +796,14 @@ lemma exists_isWContractibleRing_of_isWStrictlyLocal
         closedPoints (PrimeSpectrum R) := by
       rw [← hpre] at hy
       exact hy
-    haveI hn : (m.comap (algebraMap R D)).IsMaximal :=
+    have hn : (m.comap (algebraMap R D)).IsMaximal :=
       (PrimeSpectrum.isClosed_singleton_iff_isMaximal _).mp hxc
-    haveI := IsWStrictlyLocalRing.isStrictlyHenselianLocalRing_localization
+    have := IsWStrictlyLocalRing.isStrictlyHenselianLocalRing_localization
       (R := R) (m.comap (algebraMap R D))
     exact IsStrictlyHenselianLocalRing.of_ringEquiv
       (RingEquiv.ofBijective _ (hbos.bijective_localRingHom m))
   -- `π₀(Spec D) ≃ T` is extremally disconnected.
-  haveI : ExtremallyDisconnected (ConnectedComponents (PrimeSpectrum D)) := by
+  have : ExtremallyDisconnected (ConnectedComponents (PrimeSpectrum D)) := by
     have hlift := ConnectedComponents.isHomeomorph_lift_of_isPullback pb
     exact extremallyDisconnected_of_homeo hlift.homeomorph.symm
   exact ⟨D, inferInstance, inferInstance, inferInstance,

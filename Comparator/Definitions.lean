@@ -35,12 +35,6 @@ universe u
 open CategoryTheory Limits Opposite Abelian AlgebraicGeometry AlgebraicGeometry.Scheme
   MorphismProperty
 
-instance Ab.hasFilteredColimitsOfSize : HasFilteredColimitsOfSize.{u, u + 1} Ab.{u + 1} :=
-  hasFilteredColimitsOfSize_of_univLE.{u, u + 1, u + 1, u + 1}
-
-instance Ab.ab5OfSize : AB5OfSize.{u, u + 1} Ab.{u + 1} :=
-  AB5OfSize_of_univLE.{u, u + 1, u + 1, u + 1} Ab.{u + 1}
-
 /-- The category of abelian sheaves on the small étale site of `X : Scheme.{u}` (with
 coefficients in `Ab.{u + 1}`) is Grothendieck abelian. In particular it has enough
 injectives and `Ext`-groups (`HasExt`). -/
@@ -89,9 +83,12 @@ instance isContinuous_toProEtale :
   refine Functor.isContinuous_of_coverPreserving
     (compatiblePreservingOfFlat _ (toProEtale S)) ?_
   refine ⟨fun {X R} hR ↦ ?_⟩
-  rw [ProEt.topology_eq_inducedTopology, Functor.mem_inducedTopology_sieves_iff,
-    ← Sieve.functorPushforward_comp]
-  have hR' : R.functorPushforward (Over.forget @Etale ⊤ S) ∈ etaleTopology.over S _ := hR
+  have htop : ProEt.topology S = (ProEt.forget S).restrictedTopology (proetaleTopology.over S) :=
+    MorphismProperty.toGrothendieck_comap_forget_eq_restrictedTopology
+      _ proetalePrecoverage_le_precoverage_weaklyEtale
+  rw [htop, Functor.mem_restrictedTopology_iff, ← Sieve.functorPushforward_comp]
+  have hR' : R.functorPushforward (Over.forget @Etale ⊤ S) ∈ etaleTopology.over S _ :=
+    Functor.mem_restrictedTopology_iff.mp hR
   rw [GrothendieckTopology.mem_over_iff] at hR' ⊢
   exact etaleTopology_le_proetaleTopology _ hR'
 
@@ -169,7 +166,7 @@ noncomputable instance preservesFiniteLimits_lan :
   intro J _ _
   apply preservesLimitsOfShape_of_evaluation
   intro K
-  haveI : IsFiltered (CostructuredArrow (toProEtale X).op K) :=
+  have : IsFiltered (CostructuredArrow (toProEtale X).op K) :=
     IsFiltered.of_equivalence (structuredArrowOpEquivalence (toProEtale X) (unop K))
   exact preservesLimitsOfShape_of_natIso (lanEvaluationIsoColim' (toProEtale X).op K).symm
 
@@ -183,7 +180,7 @@ instance : PreservesFiniteColimits (sheafPullback X Ab) := by
   infer_instance
 
 instance : (sheafPullback X Ab).Additive := by
-  haveI : (sheafPullback X Ab).IsLeftAdjoint := (sheafAdjunction X Ab).isLeftAdjoint
+  have : (sheafPullback X Ab).IsLeftAdjoint := (sheafAdjunction X Ab).isLeftAdjoint
   exact Functor.additive_of_preserves_binary_products _
 
 /-! ### Terminal objects and constant sheaf units -/

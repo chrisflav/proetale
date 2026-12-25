@@ -40,7 +40,7 @@ lemma RingHom.injective_of_localRingHom_injective {f : R →+* S}
     (hq.eq_of_le (Ideal.comap_ne_top f hm.ne_top)
       (hpq' ▸ Ideal.comap_mono hpm)).symm
   subst hmcomap
-  haveI := hm
+  have := hm
   apply hf m
   simp only [MaximalSpectrum.toPiLocalization_apply_apply,
     Localization.localRingHom_to_map, hr]

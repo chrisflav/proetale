@@ -65,8 +65,8 @@ lemma epi_map_of_epi_transition (F : ℕᵒᵖ ⥤ C)
     · have hmn' : m ≤ n := Nat.lt_succ_iff.mp (lt_of_le_of_ne hmn hm)
       rw [Subsingleton.elim (homOfLE hmn) (homOfLE hmn' ≫ homOfLE (Nat.le_succ n)), op_comp,
         F.map_comp]
-      haveI := hF n
-      haveI := ih hmn'
+      have := hF n
+      have := ih hmn'
       exact epi_comp _ _
 
 /-- Transition maps of quotients of systems with epimorphic transitions are epimorphisms:
@@ -77,9 +77,9 @@ lemma epi_transition_of_epi_app {F G : ℕᵒᵖ ⥤ C} (τ : F ⟶ G)
     Epi (transition G n) := by
   have hnat : transition F n ≫ τ.app (op n) = τ.app (op (n + 1)) ≫ transition G n :=
     τ.naturality (homOfLE (Nat.le_succ n)).op
-  haveI := hF n
-  haveI := hτ (op n)
-  haveI : Epi (τ.app (op (n + 1)) ≫ transition G n) := by
+  have := hF n
+  have := hτ (op n)
+  have : Epi (τ.app (op (n + 1)) ≫ transition G n) := by
     rw [← hnat]
     exact epi_comp _ _
   exact epi_of_epi (τ.app (op (n + 1))) _
@@ -132,31 +132,31 @@ noncomputable def extendSystem (n : ℕ) (M : C) : ℕᵒᵖ ⥤ C where
   obj k := if k.unop ≤ n then M else 0
   map {k k'} f :=
     if h : k.unop ≤ n then
-      eqToHom (if_pos h) ≫ eqToHom (if_pos (le_trans (leOfHom f.unop) h)).symm
+      eqToHom (ite_eq_left h) ≫ eqToHom (ite_eq_left (le_trans (leOfHom f.unop) h)).symm
     else 0
   map_id := by
     intro k
     by_cases h : k.unop ≤ n
-    · simp [dif_pos h]
-    · exact ((isZero_zero C).of_iso (eqToIso (if_neg h))).eq_of_src _ _
+    · simp [dite_eq_left h]
+    · exact ((isZero_zero C).of_iso (eqToIso (ite_eq_right h))).eq_of_src _ _
   map_comp := by
     intro k k' k'' f g
     have hf := leOfHom f.unop
     by_cases h1 : k.unop ≤ n
     · have h2 : k'.unop ≤ n := le_trans hf h1
-      simp [dif_pos h1, dif_pos h2]
-    · simp [dif_neg h1]
+      simp [dite_eq_left h1, dite_eq_left h2]
+    · simp [dite_eq_right h1]
 
 variable (n : ℕ) (M : C) (F : ℕᵒᵖ ⥤ C)
 
 /-- Morphisms out of `extendSystem n M` are morphisms `M ⟶ F.obj (op n)`. -/
 @[simps! apply]
 noncomputable def extendSystemHomEquiv : (extendSystem n M ⟶ F) ≃ (M ⟶ F.obj (op n)) where
-  toFun φ := eqToHom (if_pos le_rfl).symm ≫ φ.app (op n)
+  toFun φ := eqToHom (ite_eq_left le_rfl).symm ≫ φ.app (op n)
   invFun u :=
     { app := fun k ↦
         if h : k.unop ≤ n then
-          eqToHom (if_pos h) ≫ u ≫ F.map (homOfLE h).op
+          eqToHom (ite_eq_left h) ≫ u ≫ F.map (homOfLE h).op
         else 0
       naturality := by
         intro k k' f
@@ -167,37 +167,37 @@ noncomputable def extendSystemHomEquiv : (extendSystem n M ⟶ F) ≃ (M ⟶ F.o
           have hcomp : (homOfLE h1).op ≫ f = (homOfLE h2).op := by
             rw [← f.op_unop, ← op_comp]
             exact congrArg Quiver.Hom.op (Subsingleton.elim _ _)
-          simp only [dif_pos h1, dif_pos h2]
+          simp only [dite_eq_left h1, dite_eq_left h2]
           rw [← hcomp, F.map_comp]
           simp
-        · simp [dif_neg h1] }
+        · simp [dite_eq_right h1] }
   left_inv := by
     intro φ
     ext k
     dsimp only
     by_cases h : k.unop ≤ n
-    · simp only [dif_pos h]
+    · simp only [dite_eq_left h]
       have hmap : (extendSystem n M).map (homOfLE h).op =
-          eqToHom (if_pos (le_refl n)) ≫ eqToHom (if_pos h).symm := dif_pos le_rfl
+          eqToHom (ite_eq_left (le_refl n)) ≫ eqToHom (ite_eq_left h).symm := dite_eq_left le_rfl
       have hnat : φ.app (op n) ≫ F.map (homOfLE h).op =
-          eqToHom (if_pos (le_refl n)) ≫ eqToHom (if_pos h).symm ≫ φ.app k := by
+          eqToHom (ite_eq_left (le_refl n)) ≫ eqToHom (ite_eq_left h).symm ≫ φ.app k := by
         rw [← Category.assoc, ← hmap]
         exact (φ.naturality (homOfLE h).op).symm
       simp only [Category.assoc]
       rw [hnat]
       simp
-    · exact ((isZero_zero C).of_iso (eqToIso (if_neg h))).eq_of_src _ _
+    · exact ((isZero_zero C).of_iso (eqToIso (ite_eq_right h))).eq_of_src _ _
   right_inv := by
     intro u
     dsimp only
-    rw [dif_pos (le_refl n)]
+    rw [dite_eq_left (le_refl n)]
     simp
 
 /-- The canonical monomorphism `extendSystem n M ⟶ extendSystem (n + 1) M`. -/
 noncomputable def extendSystemι : extendSystem n M ⟶ extendSystem (n + 1) M where
   app k :=
     if h : k.unop ≤ n then
-      eqToHom (if_pos h) ≫ eqToHom (if_pos (h.trans (Nat.le_succ n))).symm
+      eqToHom (ite_eq_left h) ≫ eqToHom (ite_eq_left (h.trans (Nat.le_succ n))).symm
     else 0
   naturality := by
     intro k k' f
@@ -206,18 +206,19 @@ noncomputable def extendSystemι : extendSystem n M ⟶ extendSystem (n + 1) M w
     by_cases h1 : k.unop ≤ n
     · have h2 : k'.unop ≤ n := le_trans hf h1
       have h3 : k.unop ≤ n + 1 := h1.trans (Nat.le_succ n)
-      simp [dif_pos h1, dif_pos h2, dif_pos h3]
-    · simp [dif_neg h1]
+      simp [dite_eq_left h1, dite_eq_left h2, dite_eq_left h3]
+    · simp [dite_eq_right h1]
 
 instance : Mono (extendSystemι n M) := by
-  haveI : ∀ k, Mono ((extendSystemι n M).app k) := by
+  have : ∀ k, Mono ((extendSystemι n M).app k) := by
     intro k
     by_cases h : k.unop ≤ n
     · have e : (extendSystemι n M).app k =
-          eqToHom (if_pos h) ≫ eqToHom (if_pos (h.trans (Nat.le_succ n))).symm := dif_pos h
+          eqToHom (ite_eq_left h) ≫ eqToHom (ite_eq_left (h.trans (Nat.le_succ n))).symm :=
+        dite_eq_left h
       rw [e]
       infer_instance
-    · exact mono_of_source_iso_zero _ (eqToIso (if_neg h))
+    · exact mono_of_source_iso_zero _ (eqToIso (ite_eq_right h))
   exact NatTrans.mono_of_mono_app _
 
 /-- Compatibility of `extendSystemHomEquiv` with precomposition by `extendSystemι`:
@@ -226,13 +227,14 @@ lemma extendSystemHomEquiv_ι_comp (ψ : extendSystem (n + 1) M ⟶ F) :
     extendSystemHomEquiv n M F (extendSystemι n M ≫ ψ) =
       extendSystemHomEquiv (n + 1) M F ψ ≫ transition F n := by
   have hι : (extendSystemι n M).app (op n) =
-      eqToHom (if_pos (le_refl n)) ≫ eqToHom (if_pos ((le_refl n).trans (Nat.le_succ n))).symm :=
-    dif_pos le_rfl
+      eqToHom (ite_eq_left (le_refl n)) ≫
+        eqToHom (ite_eq_left ((le_refl n).trans (Nat.le_succ n))).symm :=
+    dite_eq_left le_rfl
   have hmap : (extendSystem (n + 1) M).map (homOfLE (Nat.le_succ n)).op =
-      eqToHom (if_pos (le_refl (n + 1))) ≫ eqToHom (if_pos (Nat.le_succ n)).symm :=
-    dif_pos le_rfl
+      eqToHom (ite_eq_left (le_refl (n + 1))) ≫ eqToHom (ite_eq_left (Nat.le_succ n)).symm :=
+    dite_eq_left le_rfl
   have hnat : ψ.app (op (n + 1)) ≫ transition F n =
-      eqToHom (if_pos (le_refl (n + 1))) ≫ eqToHom (if_pos (Nat.le_succ n)).symm ≫
+      eqToHom (ite_eq_left (le_refl (n + 1))) ≫ eqToHom (ite_eq_left (Nat.le_succ n)).symm ≫
         ψ.app (op n) := by
     rw [← Category.assoc, ← hmap]
     exact (ψ.naturality (homOfLE (Nat.le_succ n)).op).symm
@@ -244,7 +246,7 @@ lemma extendSystemHomEquiv_ι_comp (ψ : extendSystem (n + 1) M ⟶ F) :
 noncomputable def extendSystemMap {M M' : C} (h : M ⟶ M') :
     extendSystem n M ⟶ extendSystem n M' where
   app k :=
-    if hk : k.unop ≤ n then eqToHom (if_pos hk) ≫ h ≫ eqToHom (if_pos hk).symm
+    if hk : k.unop ≤ n then eqToHom (ite_eq_left hk) ≫ h ≫ eqToHom (ite_eq_left hk).symm
     else 0
   naturality := by
     intro k k' f
@@ -252,18 +254,18 @@ noncomputable def extendSystemMap {M M' : C} (h : M ⟶ M') :
     dsimp only [extendSystem]
     by_cases h1 : k.unop ≤ n
     · have h2 : k'.unop ≤ n := le_trans hf h1
-      simp [dif_pos h1, dif_pos h2]
-    · simp [dif_neg h1]
+      simp [dite_eq_left h1, dite_eq_left h2]
+    · simp [dite_eq_right h1]
 
 instance {M M' : C} (h : M ⟶ M') [Mono h] : Mono (extendSystemMap n h) := by
-  haveI : ∀ k, Mono ((extendSystemMap n h).app k) := by
+  have : ∀ k, Mono ((extendSystemMap n h).app k) := by
     intro k
     by_cases hk : k.unop ≤ n
     · have e : (extendSystemMap n h).app k =
-          eqToHom (if_pos hk) ≫ h ≫ eqToHom (if_pos hk).symm := dif_pos hk
+          eqToHom (ite_eq_left hk) ≫ h ≫ eqToHom (ite_eq_left hk).symm := dite_eq_left hk
       rw [e]
       infer_instance
-    · exact mono_of_source_iso_zero _ (eqToIso (if_neg hk))
+    · exact mono_of_source_iso_zero _ (eqToIso (ite_eq_right hk))
   exact NatTrans.mono_of_mono_app _
 
 /-- Naturality of `extendSystemHomEquiv` in the object. -/
@@ -272,7 +274,8 @@ lemma extendSystemHomEquiv_map_comp {M M' : C} (h : M ⟶ M')
     extendSystemHomEquiv n M F (extendSystemMap n h ≫ φ) =
       h ≫ extendSystemHomEquiv n M' F φ := by
   have e : (extendSystemMap n h).app (op n) =
-      eqToHom (if_pos (le_refl n)) ≫ h ≫ eqToHom (if_pos (le_refl n)).symm := dif_pos le_rfl
+      eqToHom (ite_eq_left (le_refl n)) ≫ h ≫ eqToHom (ite_eq_left (le_refl n)).symm :=
+    dite_eq_left le_rfl
   simp only [extendSystemHomEquiv_apply, NatTrans.comp_app, e, Category.assoc]
   simp
 
@@ -309,20 +312,20 @@ noncomputable def coextendSystem (n : ℕ) (M : C) : ℕᵒᵖ ⥤ C where
   obj k := if n ≤ k.unop then M else 0
   map {k k'} f :=
     if h : n ≤ k'.unop then
-      eqToHom (if_pos (h.trans (leOfHom f.unop))) ≫ eqToHom (if_pos h).symm
+      eqToHom (ite_eq_left (h.trans (leOfHom f.unop))) ≫ eqToHom (ite_eq_left h).symm
     else 0
   map_id := by
     intro k
     by_cases h : n ≤ k.unop
-    · simp [dif_pos h]
-    · exact ((isZero_zero C).of_iso (eqToIso (if_neg h))).eq_of_src _ _
+    · simp [dite_eq_left h]
+    · exact ((isZero_zero C).of_iso (eqToIso (ite_eq_right h))).eq_of_src _ _
   map_comp := by
     intro k k' k'' f g
     have hg := leOfHom g.unop
     by_cases h1 : n ≤ k''.unop
     · have h2 : n ≤ k'.unop := h1.trans hg
-      simp [dif_pos h1, dif_pos h2]
-    · simp [dif_neg h1]
+      simp [dite_eq_left h1, dite_eq_left h2]
+    · simp [dite_eq_right h1]
 
 variable (n : ℕ) (M : C) (F : ℕᵒᵖ ⥤ C)
 
@@ -330,11 +333,11 @@ variable (n : ℕ) (M : C) (F : ℕᵒᵖ ⥤ C)
 @[simps! apply]
 noncomputable def coextendSystemHomEquiv :
     (F ⟶ coextendSystem n M) ≃ (F.obj (op n) ⟶ M) where
-  toFun φ := φ.app (op n) ≫ eqToHom (if_pos le_rfl)
+  toFun φ := φ.app (op n) ≫ eqToHom (ite_eq_left le_rfl)
   invFun u :=
     { app := fun k ↦
         if h : n ≤ k.unop then
-          F.map (homOfLE h).op ≫ u ≫ eqToHom (if_pos h).symm
+          F.map (homOfLE h).op ≫ u ≫ eqToHom (ite_eq_left h).symm
         else 0
       naturality := by
         intro k k' f
@@ -345,38 +348,39 @@ noncomputable def coextendSystemHomEquiv :
           have hcomp : f ≫ (homOfLE h1).op = (homOfLE h2).op := by
             rw [← f.op_unop, ← op_comp]
             exact congrArg Quiver.Hom.op (Subsingleton.elim _ _)
-          simp only [dif_pos h1, dif_pos h2]
+          simp only [dite_eq_left h1, dite_eq_left h2]
           rw [← hcomp, F.map_comp]
           simp
-        · simp [dif_neg h1] }
+        · simp [dite_eq_right h1] }
   left_inv := by
     intro φ
     ext k
     dsimp only
     by_cases h : n ≤ k.unop
-    · simp only [dif_pos h]
+    · simp only [dite_eq_left h]
       have hmap : (coextendSystem n M).map (homOfLE h).op =
-          eqToHom (if_pos h) ≫ eqToHom (if_pos (le_refl n)).symm := dif_pos le_rfl
+          eqToHom (ite_eq_left h) ≫ eqToHom (ite_eq_left (le_refl n)).symm := dite_eq_left le_rfl
       have hnat : F.map (homOfLE h).op ≫ φ.app (op n) =
-          φ.app k ≫ (eqToHom (if_pos h) ≫ eqToHom (if_pos (le_refl n)).symm) := by
+          φ.app k ≫ (eqToHom (ite_eq_left h) ≫ eqToHom (ite_eq_left (le_refl n)).symm) := by
         rw [← hmap]
         exact φ.naturality (homOfLE h).op
       simp only [← Category.assoc]
       rw [hnat]
       simp
-    · exact ((isZero_zero C).of_iso (eqToIso (if_neg h))).eq_of_tgt _ _
+    · exact ((isZero_zero C).of_iso (eqToIso (ite_eq_right h))).eq_of_tgt _ _
   right_inv := by
     intro u
     dsimp only
-    rw [dif_pos (le_refl n)]
+    rw [dite_eq_left (le_refl n)]
     simp
 
 /-- The component at `op n` of the adjunct of `u : F.obj (op n) ⟶ M` is `u` itself,
 up to `eqToHom`. -/
 private lemma coextendSystemHomEquiv_symm_app (u : F.obj (op n) ⟶ M) :
-    ((coextendSystemHomEquiv n M F).symm u).app (op n) = u ≫ eqToHom (if_pos le_rfl).symm := by
+    ((coextendSystemHomEquiv n M F).symm u).app (op n) = u ≫ eqToHom (ite_eq_left le_rfl).symm := by
   have h : ((coextendSystemHomEquiv n M F).symm u).app (op n) =
-      F.map (homOfLE (le_refl n)).op ≫ u ≫ eqToHom (if_pos (le_refl n)).symm := dif_pos le_rfl
+      F.map (homOfLE (le_refl n)).op ≫ u ≫ eqToHom (ite_eq_left (le_refl n)).symm :=
+    dite_eq_left le_rfl
   rw [h, Subsingleton.elim (homOfLE (le_refl n)) (𝟙 n), op_id, F.map_id, Category.id_comp]
 
 private lemma mono_coextendSystemHomEquiv_symm_app (u : F.obj (op n) ⟶ M) [Mono u] :
@@ -396,8 +400,8 @@ morphisms out of the evaluation at `n`, and evaluation preserves monomorphisms. 
 instance (J : C) [Injective J] : Injective (coextendSystem n J) := by
   constructor
   intro X Y g f hf
-  haveI := hf
-  haveI := mono_app_of_mono n f
+  have := hf
+  have := mono_app_of_mono n f
   obtain ⟨u, hu⟩ := Injective.factors (coextendSystemHomEquiv n J X g) (f.app (op n))
   refine ⟨(coextendSystemHomEquiv n J Y).symm u, ?_⟩
   apply (coextendSystemHomEquiv n J X).injective
@@ -414,7 +418,7 @@ enough injectives and countable products: embed `F` into
 `∏ₙ coextendSystem n (Injective.under (F.obj (op n)))`. -/
 instance enoughInjectives : EnoughInjectives (ℕᵒᵖ ⥤ C) where
   presentation F := by
-    haveI key : ∀ k : ℕᵒᵖ, Mono ((Pi.lift fun p ↦ (coextendSystemHomEquiv p
+    have key : ∀ k : ℕᵒᵖ, Mono ((Pi.lift fun p ↦ (coextendSystemHomEquiv p
         (Injective.under (F.obj (op p))) F).symm (Injective.ι (F.obj (op p)))).app k) := by
       intro k
       obtain ⟨m⟩ := k
@@ -424,7 +428,7 @@ instance enoughInjectives : EnoughInjectives (ℕᵒᵖ ⥤ C) where
           (coextendSystemHomEquiv m (Injective.under (F.obj (op m))) F).symm
             (Injective.ι (F.obj (op m))) := by
         simp
-      haveI : Mono ((Pi.lift fun p ↦ (coextendSystemHomEquiv p
+      have : Mono ((Pi.lift fun p ↦ (coextendSystemHomEquiv p
             (Injective.under (F.obj (op p))) F).symm (Injective.ι (F.obj (op p)))).app (op m) ≫
           (Pi.π (fun p ↦ coextendSystem p (Injective.under (F.obj (op p)))) m).app (op m)) := by
         rw [← NatTrans.comp_app, h1]
@@ -459,7 +463,7 @@ theorem injective_obj_of_injective (I : ℕᵒᵖ ⥤ C) [Injective I] (n : ℕ)
     Injective (I.obj (op n)) := by
   constructor
   intro X Y g f hf
-  haveI := hf
+  have := hf
   have h := extendSystemHomEquiv_map_comp n I f
     (Injective.factorThru ((extendSystemHomEquiv n X I).symm g) (extendSystemMap n f))
   rw [Injective.comp_factorThru, Equiv.apply_symm_apply] at h

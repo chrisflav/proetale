@@ -1,4 +1,6 @@
-import Mathlib.CategoryTheory.Sites.Sieves
+import Mathlib.CategoryTheory.Sites.Sieves.Basic
+import Mathlib.CategoryTheory.Sites.Sieves.Functoriality
+import Mathlib.CategoryTheory.Sites.Sieves.Presieve
 
 namespace CategoryTheory
 

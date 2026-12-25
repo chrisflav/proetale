@@ -366,8 +366,7 @@ private theorem isLocalRing_tensorProduct_of_isPurelyInseparable_left
   let Φ : (ResidueField R) ⊗[R] K →ₐ[R] K := Algebra.TensorProduct.productMap u (AlgHom.id R K)
   have htmul : ∀ z : (ResidueField R) ⊗[R] K, ∃ x : K, z = 1 ⊗ₜ[R] x := by
     intro z
-    induction z with
-    | zero => exact ⟨0, (TensorProduct.tmul_zero _ _).symm⟩
+    induction z using TensorProduct.inductionOn with
     | tmul r x =>
       obtain ⟨r, rfl⟩ := IsLocalRing.residue_surjective r
       refine ⟨algebraMap R K r * x, ?_⟩
@@ -427,13 +426,13 @@ private theorem isLocalRing_tensorProduct_aux
   -- the tensor product of the residue fields is local
   have hcase : IsLocalRing ((ResidueField T) ⊗[R] (ResidueField S)) := by
     rcases h with h | h
-    · haveI := h
+    · have := h
       have hloc : IsLocalRing ((ResidueField S) ⊗[R] (ResidueField T)) :=
         isLocalRing_tensorProduct_of_isPurelyInseparable_left R (ResidueField S)
           (ResidueField T) (hkill T)
       exact (Algebra.TensorProduct.comm R (ResidueField S)
         (ResidueField T)).toRingEquiv.isLocalRing
-    · haveI := h
+    · have := h
       exact isLocalRing_tensorProduct_of_isPurelyInseparable_left R (ResidueField T)
         (ResidueField S) (hkill S)
   -- the two distinguished ideals of the tensor product
@@ -453,7 +452,7 @@ private theorem isLocalRing_tensorProduct_aux
     exact Algebra.TensorProduct.tensorQuotientEquiv_apply_tmul (R := R) R S T
       (maximalIdeal S) t 1
   have hIJ : J₁.map (Ideal.Quotient.mk J₂)
-      = I₁.map (e₁.toRingEquiv : T ⊗[R] (ResidueField S) ≃+* A ⧸ J₂) := by
+      = I₁.map (e₁.toRingEquiv : T ⊗[R] (ResidueField S) ≃+* A ⧸ J₂).toRingHom := by
     change J₁.map (Ideal.Quotient.mk J₂)
       = I₁.map (e₁ : T ⊗[R] (ResidueField S) →+* A ⧸ J₂)
     rw [Ideal.map_map, Ideal.map_map, hcomm]
@@ -467,9 +466,11 @@ private theorem isLocalRing_tensorProduct_aux
   -- every maximal ideal of `A` contains `J₂ ⊔ J₁`
   have hle : ∀ Q : Ideal A, Q.IsMaximal → J₂ ⊔ J₁ ≤ Q := by
     intro Q hQ
-    haveI := hQ.isPrime
+    have := hQ.isPrime
     have hT : Q.comap (algebraMap T A) = maximalIdeal T :=
-      IsLocalRing.eq_maximalIdeal (Ideal.isMaximal_comap_of_isIntegral_of_isMaximal Q)
+      IsLocalRing.eq_maximalIdeal
+        (Ideal.isMaximal_comap_of_isIntegral_of_isMaximal (algebraMap T A)
+          Algebra.IsIntegral.isIntegral Q)
     have hR : Q.comap (algebraMap R A) = maximalIdeal R := by
       rw [IsScalarTower.algebraMap_eq R T A, ← Ideal.comap_comap, hT,
         IsLocalRing.maximalIdeal_comap]
@@ -479,8 +480,8 @@ private theorem isLocalRing_tensorProduct_aux
         exact inclS.commutes r
       rw [Ideal.comap_comap, hcompS, hR]
     have hSmax : (Q.comap inclS.toRingHom).IsMaximal := by
-      refine Ideal.isMaximal_of_isIntegral_of_isMaximal_comap (R := R)
-        (Q.comap inclS.toRingHom) ?_
+      refine Ideal.isMaximal_of_isIntegral_of_isMaximal_comap (algebraMap R S)
+        Algebra.IsIntegral.isIntegral (Q.comap inclS.toRingHom) ?_
       rw [hScomap]
       exact IsLocalRing.maximalIdeal.isMaximal R
     have hS : Q.comap inclS.toRingHom = maximalIdeal S := IsLocalRing.eq_maximalIdeal hSmax

@@ -44,7 +44,7 @@ lemma Scheme.Hom.generate_singleton_mem_fpqcTopology_of_locallyOfFinitePresentat
     · intro x hx
       use ⟨⟩
       exact f.surjective x
-    · exact U.2
+    · exact U.is_open'
     · exact hU.isCompact
   rw [← Presieve.ofArrows_pUnit.{u}]
   exact (f.cover _).mem_propQCTopology
@@ -59,7 +59,7 @@ lemma effectiveEpi_of_flat {R S : CommRingCat.{u}} (f : R ⟶ S) (hf : f.hom.Fla
 /-- A quasi-compact flat cover is an effective epimorphism family. -/
 lemma Scheme.Cover.effectiveEpiFamily_of_quasiCompact {X : Scheme.{u}}
     (𝒰 : Cover.{u} (precoverage @Flat) X)
-    [QuasiCompactCover 𝒰.1] : EffectiveEpiFamily 𝒰.X 𝒰.f := by
+    [QuasiCompactCover 𝒰.toPreZeroHypercover] : EffectiveEpiFamily 𝒰.X 𝒰.f := by
   rw [← Sieve.effectiveEpimorphic_family]
   refine .of_subcanonical fpqcTopology _ ?_
   exact 𝒰.mem_propQCTopology

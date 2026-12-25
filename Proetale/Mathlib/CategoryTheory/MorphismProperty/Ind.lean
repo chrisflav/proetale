@@ -111,7 +111,7 @@ lemma pro_eq_unop_ind_op : pro.{w} P = (ind.{w} P.op).unop := by
   ext X Y f
   refine ⟨fun ⟨J, _, _, D, t, s, hs, hst⟩ ↦ ?_, fun ⟨J, _, _, D, t, s, hs, hst⟩ ↦ ?_⟩
   · exact ⟨Jᵒᵖ, inferInstance, inferInstance, D.op, NatTrans.op t,
-      NatTrans.op s, isColimitOfUnop hs, fun j ↦ ⟨(hst j.1).1, by simp [← (hst j.1).2]⟩⟩
+      NatTrans.op s, isColimitOfUnop hs, fun j ↦ ⟨(hst j.unop).1, by simp [← (hst j.unop).2]⟩⟩
   · exact ⟨Jᵒᵖ, inferInstance, inferInstance, D.leftOp, NatTrans.leftOp t,
       NatTrans.leftOp s, isLimitOfCoconeRightOpOfCone D.leftOp hs, fun j ↦ ⟨(hst _).1,
       op_injective (hst _).2⟩⟩
@@ -153,9 +153,9 @@ lemma le_isFinitelyPresentable_op_op {P : MorphismProperty C}
     (H : P ≤ isFinitelyPresentable.{w} C) :
     P.op.op ≤ isFinitelyPresentable.{w} Cᵒᵖᵒᵖ := by
   intro X Y f hf
-  haveI h : IsCardinalPresentable (CategoryTheory.Under.mk f.unop.unop)
+  have h : IsCardinalPresentable (CategoryTheory.Under.mk f.unop.unop)
       (Cardinal.aleph0.{w}) := H _ hf
-  haveI h2 := isCardinalPresentable_of_isEquivalence (CategoryTheory.Under.mk f.unop.unop)
+  have h2 := isCardinalPresentable_of_isEquivalence (CategoryTheory.Under.mk f.unop.unop)
     Cardinal.aleph0 (CategoryTheory.Under.post (opOp C))
   exact isCardinalPresentable_of_iso
     (X := (CategoryTheory.Under.post (opOp C)).obj (CategoryTheory.Under.mk f.unop.unop))

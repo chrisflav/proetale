@@ -21,9 +21,9 @@ theorem RingHom.IsIntegral.isLocalHom_of_isLocalRing
     {R S : Type*} [CommRing R] [IsLocalRing R] [CommRing S] [IsLocalRing S]
     {f : R →+* S} (hf : f.IsIntegral) :
     IsLocalHom f :=
-  ((IsLocalRing.local_hom_TFAE f).out 0 4).mpr <|
+  ((IsLocalRing.local_hom_tfae f).out 1 5).mpr <|
     IsLocalRing.eq_maximalIdeal
-      (Ideal.isMaximal_comap_of_isIntegral_of_isMaximal' f hf _)
+      (Ideal.isMaximal_comap_of_isIntegral_of_isMaximal f hf _)
 
 /-- The structure map of an integral algebra between local rings is a local ring homomorphism.
 

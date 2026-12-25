@@ -111,7 +111,7 @@ lemma zeroLocus_map_eq_closedPoints :
 
 instance isWStrictlyLocalRing : IsWStrictlyLocalRing (WStrictLocalization R) := by
   refine ⟨fun n hn ↦ ?_⟩
-  haveI : n.IsPrime := hn.isPrime
+  have : n.IsPrime := hn.isPrime
   set B' := IndEtaleContraction (WLocalization R)
   -- `n` is a closed point of the w-strict localization, hence contains the pulled-back ideal.
   have hn_mem : (⟨n, inferInstance⟩ : PrimeSpectrum (WStrictLocalization R)) ∈
@@ -121,7 +121,7 @@ instance isWStrictlyLocalRing : IsWStrictlyLocalRing (WStrictLocalization R) := 
     exact (isClosed_singleton_iff_isMaximal _).mpr hn
   -- Its restriction `q` to the ind-étale contraction contains `contractionIdeal R`.
   set q : Ideal B' := n.comap (algebraMap B' (WStrictLocalization R)) with hq_def
-  haveI : q.IsPrime := Ideal.IsPrime.comap _
+  have : q.IsPrime := Ideal.IsPrime.comap _
   have hq_mem : (⟨q, inferInstance⟩ : PrimeSpectrum B') ∈ zeroLocus (contractionIdeal R) := by
     rw [mem_zeroLocus] at hn_mem ⊢
     intro x hx
@@ -137,12 +137,12 @@ instance isWStrictlyLocalRing : IsWStrictlyLocalRing (WStrictLocalization R) := 
   have hq_closed : (⟨q, inferInstance⟩ : PrimeSpectrum B') ∈ closedPoints (PrimeSpectrum B') :=
     zeroLocus_map_algebraMap_subset_closedPoints
       (fun _ _ ↦ inferInstance) (zeroLocus_closedIdeal R).le hq_mem
-  haveI : q.IsMaximal := (isClosed_singleton_iff_isMaximal _).mp hq_closed
+  have : q.IsMaximal := (isClosed_singleton_iff_isMaximal _).mp hq_closed
   -- The local ring of the contraction at `q` is strictly henselian, and the
   -- ind-Zariski map `B' → WStrictLocalization R` identifies local rings.
-  haveI := IsStrictlyHenselianLocalRing.localization_atPrime_indEtaleContraction
+  have := IsStrictlyHenselianLocalRing.localization_atPrime_indEtaleContraction
     (WLocalization R) q
-  haveI : Algebra.IndZariski B' (WStrictLocalization R) :=
+  have : Algebra.IndZariski B' (WStrictLocalization R) :=
     inferInstanceAs <| Algebra.IndZariski _ (contractionIdeal R).WLocalization
   have hbos : Algebra.BijectiveOnStalks B' (WStrictLocalization R) :=
     RingHom.bijectiveOnStalks_algebraMap.mp <|

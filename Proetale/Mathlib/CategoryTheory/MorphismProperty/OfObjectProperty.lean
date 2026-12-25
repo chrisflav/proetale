@@ -1,4 +1,5 @@
 import Mathlib.CategoryTheory.MorphismProperty.OfObjectProperty
+import Mathlib.CategoryTheory.MorphismProperty.Composition
 
 namespace CategoryTheory.MorphismProperty
 
@@ -15,7 +16,7 @@ lemma ofObjectProperty_top_left_iff {C : Type*} [Category* C] {X Y : C} {f : X �
   ⟨fun h ↦ h.right, fun h ↦ ⟨trivial, h⟩⟩
 
 instance {C : Type*} [Category* C] (P Q : ObjectProperty C) :
-    (ofObjectProperty P Q).IsStableUnderComposition where
+    IsStableUnderComposition (ofObjectProperty P Q) where
   comp_mem _ _ hf hg := ⟨hf.left, hg.right⟩
 
 end CategoryTheory.MorphismProperty

@@ -41,7 +41,7 @@ lemma EnoughProjectives.epi_iff_forall_projective [EnoughProjectives C] {X Y : C
     Epi f ↔ ∀ (P : C), Projective P → Function.Surjective ((coyoneda.obj (op P)).map f) := by
   refine ⟨fun hf P hP ↦ ?_, fun H ↦ ?_⟩
   · exact (epi_iff_surjective _).mp <|
-      (Projective.projective_iff_preservesEpimorphisms_coyoneda_obj P).mp hP |>.1 f
+      (Projective.projective_iff_preservesEpimorphisms_coyoneda_obj P).mp hP |>.preserves f
   · obtain ⟨(g : Projective.over Y ⟶ X), (hg : g ≫ f = _)⟩ :=
       H (Projective.over Y) inferInstance (Projective.π Y)
     exact epi_of_epi_fac hg

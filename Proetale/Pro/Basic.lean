@@ -8,9 +8,9 @@ import Mathlib.CategoryTheory.Limits.Indization.Category
 import Mathlib.CategoryTheory.Limits.Lattice
 import Mathlib.CategoryTheory.Limits.Shapes.FiniteMultiequalizer
 import Mathlib.CategoryTheory.Sites.Continuous
-import Mathlib.Data.Finite.Prod
-import Mathlib.Data.Finite.Sigma
-import Mathlib.Data.Finite.Sum
+import Mathlib.Basic.Finite.Prod
+import Mathlib.Basic.Finite.Sigma
+import Mathlib.Basic.Finite.Sum
 
 /-!
 # Sheafs in the pro category
@@ -48,7 +48,7 @@ def Limits.IsLimit.ofPreservesLimitColim {J K C : Type*} [Category J] [Category 
       Functor.comp_obj, Functor.mapCone_π_app, colim_map, colimitIsoFlipCompColim_inv_app,
       ι_colimMap_assoc, Functor.flip_obj_obj, Category.assoc,
       colimit.comp_coconePointUniqueUpToIso_hom_assoc, natiso]
-    erw [colimitObjIsoColimitCompEvaluation_ι_inv_assoc]
+    rw [HasColimit.ι_isoOfNatIso_inv_assoc, colimitObjIsoColimitCompEvaluation_ι_inv_assoc]
     simp [← NatTrans.comp_app, w]
   IsLimit.equivOfNatIsoOfIso natiso _ e t hc'
 
@@ -201,7 +201,7 @@ lemma map_π (j : J) : f.map ≫ pres₂.π.app j = pres₁.π.app j ≫ F.map (
 @[simps]
 def self [IsConnected J] {X Y : C} (f : X ⟶ Y) :
     (self (F := F) (J := J) X).Hom (self (J := J) Y) where
-  natTrans.app j := f
+  natTrans := { app := fun _ ↦ f, naturality := fun _ _ _ ↦ by change 𝟙 X ≫ f = f ≫ 𝟙 Y; simp }
 
 @[simp]
 lemma self_map [IsConnected J] {X Y : C} (f : X ⟶ Y) :
@@ -269,12 +269,21 @@ def PreOneHypercover.functor (F : C ⥤ D) (X : C) :
       h₀ i := F.map (f.h₀ i)
       s₁ k := f.s₁ k
       h₁ k := F.map (f.h₁ k)
-      w₀ i := by simp [← Functor.map_comp]
+      w₀ i := by
+        change F.map (f.h₀ i) ≫ F.map (G.f (f.s₀ i)) = F.map (E.f i)
+        rw [← F.map_comp, f.w₀]
       w₁₁ := by simp [← Functor.map_comp, Hom.w₁₁]
       w₁₂ := by simp [← Functor.map_comp, Hom.w₁₂] }
-  -- TODO: improve these proofs by adding some `simp` lemmas
-  map_id E := by apply Hom.ext <;> simp <;> rfl
-  map_comp {E₁ E₂ E₃} f g := by apply Hom.ext <;> simp <;> rfl
+  map_id E := by
+    refine Hom.ext rfl (heq_of_eq ?_) (heq_of_eq ?_) (heq_of_eq ?_)
+    · funext i; exact F.map_id _
+    · rfl
+    · funext i j k; exact F.map_id _
+  map_comp {E₁ E₂ E₃} f g := by
+    refine Hom.ext rfl (heq_of_eq ?_) (heq_of_eq ?_) (heq_of_eq ?_)
+    · funext i; exact F.map_comp _ _
+    · rfl
+    · funext i j k; exact F.map_comp _ _
 
 structure PreOneHypercover.RelativeLimitPresentation (J : Type*) [Category J]
     {X : D} (F : C ⥤ D) (E : PreOneHypercover.{w} X) where
@@ -320,6 +329,7 @@ def PreOneHypercover.RelativeLimitPresentation.oneHypercover
 
 variable {A : Type*} [Category A]
 
+set_option backward.isDefEq.respectTransparency false in
 @[simps]
 def PreOneHypercover.RelativeLimitPresentation.multicospan (pres : E.RelativeLimitPresentation J F)
     (P : Dᵒᵖ ⥤ A) :
@@ -330,10 +340,34 @@ def PreOneHypercover.RelativeLimitPresentation.multicospan (pres : E.RelativeLim
         | .left k => P.map (F.map <| (pres.pres₀ k).diag.map f.unop).op
         | .right k => P.map (F.map <| (pres.pres₁ k.2).diag.map f.unop).op
       naturality k l f := by
-        rcases f
+        rcases f with _ | k | k
         · simp
-        · simp [← Functor.map_comp, ← op_comp]
-        · simp [← Functor.map_comp, ← op_comp] }
+        · change P.map (F.map ((pres.p₁ k.2).natTrans.app i.unop)).op ≫
+              P.map (F.map ((pres.pres₁ k.2).diag.map f.unop)).op =
+            P.map (F.map ((pres.pres₀ k.1.1).diag.map f.unop)).op ≫
+              P.map (F.map ((pres.p₁ k.2).natTrans.app j.unop)).op
+          rw [← Functor.map_comp, ← Functor.map_comp, ← op_comp, ← op_comp,
+            ← F.map_comp, ← F.map_comp]
+          congr 3
+          exact (pres.p₁ k.2).natTrans.naturality f.unop
+        · change P.map (F.map ((pres.p₂ k.2).natTrans.app i.unop)).op ≫
+              P.map (F.map ((pres.pres₁ k.2).diag.map f.unop)).op =
+            P.map (F.map ((pres.pres₀ k.1.2).diag.map f.unop)).op ≫
+              P.map (F.map ((pres.p₂ k.2).natTrans.app j.unop)).op
+          rw [← Functor.map_comp, ← Functor.map_comp, ← op_comp, ← op_comp,
+            ← F.map_comp, ← F.map_comp]
+          congr 3
+          exact (pres.p₂ k.2).natTrans.naturality f.unop }
+  map_id X := by
+    ext x
+    rcases x with k | k
+    · exact (congrArg (fun u ↦ P.map (F.map u).op) ((pres.pres₀ k).diag.map_id (unop X))).trans
+        ((congrArg (fun u : _ ⟶ _ ↦ P.map u.op) (F.map_id _)).trans (P.map_id _))
+    · exact (congrArg (fun u ↦ P.map (F.map u).op) ((pres.pres₁ k.snd).diag.map_id (unop X))).trans
+        ((congrArg (fun u : _ ⟶ _ ↦ P.map u.op) (F.map_id _)).trans (P.map_id _))
+  map_comp f g := by
+    ext x
+    rcases x with k | k <;> simp
 
 @[simps]
 def PreOneHypercover.RelativeLimitPresentation.cocone (pres : E.RelativeLimitPresentation J F)
@@ -368,19 +402,13 @@ def PreOneHypercover.RelativeLimitPresentation.cocone (pres : E.RelativeLimitPre
     ext k
     match k with
     | .left k =>
-        simp only [multicospan_obj, MulticospanIndex.multicospan_obj, multicospanShape_L,
-          preOneHypercover_I₀, multicospanIndex_left, preOneHypercover_X, Functor.comp_obj,
-          Functor.op_obj, multicospanShape_R, multicospanIndex_right, preOneHypercover_I₁,
-          preOneHypercover_Y, Functor.const_obj_obj, NatTrans.comp_app, multicospan_map_app,
-          ← Functor.map_comp, ← op_comp, Functor.const_obj_map, Category.comp_id]
+        dsimp [multicospan]
+        rw [← Functor.map_comp, ← op_comp, Category.comp_id]
         congr 2
         simpa using ((pres.pres₀ k).π.naturality f.unop).symm
     | .right k =>
-        simp only [multicospan_obj, MulticospanIndex.multicospan_obj, multicospanShape_L,
-          preOneHypercover_I₀, multicospanIndex_left, preOneHypercover_X, Functor.comp_obj,
-          Functor.op_obj, multicospanShape_R, multicospanIndex_right, preOneHypercover_I₁,
-          preOneHypercover_Y, Functor.const_obj_obj, NatTrans.comp_app, multicospan_map_app,
-          ← Functor.map_comp, ← op_comp, Functor.const_obj_map, Category.comp_id]
+        dsimp [multicospan]
+        rw [← Functor.map_comp, ← op_comp, Category.comp_id]
         congr 2
         simpa using ((pres.pres₁ k.2).π.naturality f.unop).symm
 
@@ -405,20 +433,22 @@ def PreOneHypercover.RelativeLimitPresentation.multifork (pres : E.RelativeLimit
     | .right k =>
       Functor.whiskerRight (NatTrans.op <| (pres.p₁ k.2).natTrans ≫ (pres.f k.1.1).natTrans) _
   π.naturality k l f := by
-    rcases f
+    rcases f with _ | k | k
     · simp
-    · ext; simp
-    · ext
-      simp only [multicospanShape_snd, Functor.const_obj_obj, Functor.comp_obj, Functor.op_obj,
-        Functor.flip_obj_obj, multicospan_obj, MulticospanIndex.multicospan_obj, multicospanShape_L,
-        preOneHypercover_I₀, multicospanIndex_left, preOneHypercover_X, multicospanShape_R,
-        multicospanIndex_right, preOneHypercover_I₁, preOneHypercover_Y, Functor.const_obj_map,
-        NatTrans.op_comp, Functor.whiskerRight_comp, Category.id_comp, NatTrans.comp_app,
-        Functor.whiskerRight_app, NatTrans.op_app, Functor.comp_map, Functor.op_map,
-        Quiver.Hom.unop_op, Functor.flip_map_app, MulticospanIndex.multicospan_map,
-        multicospanIndex_snd, preOneHypercover_p₂, ← Functor.map_comp, ← op_comp]
+    · ext x
+      change 𝟙 _ ≫ P.map (F.map ((pres.p₁ k.2).natTrans.app x.unop ≫
+          (pres.f k.1.1).natTrans.app x.unop)).op =
+        P.map (F.map ((pres.f k.1.1).natTrans.app x.unop)).op ≫
+          P.map (F.map ((pres.p₁ k.2).natTrans.app x.unop)).op
+      rw [Category.id_comp, ← Functor.map_comp, ← op_comp, ← F.map_comp]
+    · ext x
+      change 𝟙 _ ≫ P.map (F.map ((pres.p₁ k.2).natTrans.app x.unop ≫
+          (pres.f k.1.1).natTrans.app x.unop)).op =
+        P.map (F.map ((pres.f k.1.2).natTrans.app x.unop)).op ≫
+          P.map (F.map ((pres.p₂ k.2).natTrans.app x.unop)).op
+      rw [Category.id_comp, ← Functor.map_comp, ← op_comp, ← F.map_comp]
       congr 3
-      simpa using congr($(pres.w _).natTrans.app _)
+      simpa using congr($(pres.w k.2).natTrans.app x.unop)
 
 noncomputable
 def PreOneHypercover.RelativeLimitPresentation.isLimit (P : Dᵒᵖ ⥤ A)
@@ -434,15 +464,12 @@ def PreOneHypercover.RelativeLimitPresentation.isLimit (P : Dᵒᵖ ⥤ A)
       (pres.isColimit P h₀ h₁)
       (P.mapCocone pres.pres.cone.op) hX _ (.refl _) ?_
   · refine evaluationJointlyReflectsLimits _ fun j ↦ ?_
-    refine IsLimit.ofIsoLimit (h j.1) (Cone.ext (Iso.refl _) ?_)
+    refine IsLimit.ofIsoLimit (h j.unop) (Cone.ext (Iso.refl _) ?_)
     intro l
-    simp only [Functor.const_obj_obj, MulticospanIndex.multicospan_obj, multicospanShape_L,
-      preOneHypercover_I₀, multicospanIndex_left, preOneHypercover_X, Functor.comp_obj,
-      Functor.op_obj, multicospanShape_R, multicospanIndex_right, preOneHypercover_I₁,
-      preOneHypercover_Y, Functor.mapCone_pt, multifork_pt, evaluation_obj_obj, Iso.refl_hom,
-      Functor.mapCone_π_app, multifork_π_app, NatTrans.op_comp, Functor.whiskerRight_comp,
-      evaluation_obj_map, Category.id_comp]
-    cases l <;> rfl
+    cases l
+    · simp [PreOneHypercover.multifork]
+    · simp [PreOneHypercover.multifork, ← Functor.map_comp, ← op_comp, ← F.map_comp]
+      rfl
   · intro j k
     match k with
     | .left k =>
@@ -456,6 +483,7 @@ def PreOneHypercover.RelativeLimitPresentation.isLimit (P : Dᵒᵖ ⥤ A)
           F.map ((pres.p₁ k.snd).natTrans.app (unop j) ≫ (pres.f k.fst.1).natTrans.app (unop j)) =
           E.p₁ k.snd ≫ E.f k.fst.1 ≫ pres.pres.π.app (unop j) by
         simp [h, ← Functor.map_comp, ← op_comp, PreOneHypercover.multifork]
+        rfl
       rw [← pres.hf, ← pres.hp₁]
       simp
 
@@ -474,8 +502,8 @@ attribute [instance] PreZeroHypercover.Finite.finite₀ PreOneHypercover.Finite.
 
 instance {X : C} (E : PreZeroHypercover.{w} X) [E.HasPullbacks] [E.Finite] :
     E.toPreOneHypercover.Finite where
-  finite₀ := by dsimp; infer_instance
-  finite₁ i j := by dsimp; infer_instance
+  finite₀ := inferInstanceAs (Finite E.I₀)
+  finite₁ _ _ := inferInstanceAs (Finite PUnit)
 
 instance {X : C} (E : PreOneHypercover.{w} X) [E.Finite] : Finite E.I₁' := by
   dsimp [PreOneHypercover.I₁']
@@ -509,8 +537,8 @@ instance {J : MulticospanShape} [Finite J.L] [Finite J.R] (a b : WalkingMulticos
 noncomputable
 instance {X : C} (E : PreOneHypercover.{w} X) [E.Finite] :
     FinCategory (WalkingMulticospan E.multicospanShape) := by
-  haveI : Finite E.multicospanShape.L := by dsimp; infer_instance
-  haveI : Finite E.multicospanShape.R := by dsimp; infer_instance
+  haveI : Finite E.multicospanShape.L := inferInstanceAs (Finite E.I₀)
+  haveI : Finite E.multicospanShape.R := inferInstanceAs (Finite E.I₁')
   letI := Fintype.ofFinite E.multicospanShape.L
   letI := Fintype.ofFinite E.multicospanShape.R
   classical

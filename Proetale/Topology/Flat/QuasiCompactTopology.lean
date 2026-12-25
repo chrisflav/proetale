@@ -37,7 +37,7 @@ lemma isSheafFor_singleton_iff_of_iso
     (e : X ≅ Y) (he : e.hom ≫ g = f) :
     Presieve.IsSheafFor F (.singleton f) ↔ Presieve.IsSheafFor F (.singleton g) := by
   subst he
-  rw [← Presieve.ofArrows_pUnit.{_, _, 0}, ← Presieve.ofArrows_pUnit,
+  rw [← Presieve.ofArrows_pUnit.{0}, ← Presieve.ofArrows_pUnit.{0},
     Presieve.isSheafFor_ofArrows_comp_iff]
 
 @[gcongr]

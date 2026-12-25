@@ -22,7 +22,7 @@ namespace ProEt
 variable (X : Scheme.{u})
 
 def zariskiTopology : GrothendieckTopology X.ProEt :=
-  smallGrothendieckTopologyOfLE (P := @IsOpenImmersion) _ fun _ _ _ _ ↦ inferInstance
+  X.smallGrothendieckTopology (P := @IsOpenImmersion) (Q := @WeaklyEtale)
 
 lemma zariskiTopology_le_topology : zariskiTopology X ≤ topology X :=
   sorry

@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jiedong Jiang, Christian Merten
 -/
 import Proetale.Mathlib.CategoryTheory.MorphismProperty.Limits
-import Proetale.FromPi1.Etale
 import Proetale.Algebra.WeaklyEtale
 import Mathlib.AlgebraicGeometry.Morphisms.WeaklyEtale
 

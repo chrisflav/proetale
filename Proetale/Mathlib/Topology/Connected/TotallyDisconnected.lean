@@ -49,7 +49,7 @@ theorem Continuous.connectedComponentsLift_injective {X : Type*} [TopologicalSpa
     · intro hz
       have hz' : g z = y := by
         simpa [t, Set.mem_preimage, Set.mem_singleton_iff] using hz
-      rcases Quot.exists_rep z with ⟨x', rfl⟩
+      rcases ConnectedComponents.surjective_coe z with ⟨x', rfl⟩
       have hx' : f x' = y := by simpa [h_apply_coe x'] using hz'
       exact ⟨x', by simpa [Set.mem_preimage, Set.mem_singleton_iff] using hx', rfl⟩
     · rintro ⟨x', hx', rfl⟩

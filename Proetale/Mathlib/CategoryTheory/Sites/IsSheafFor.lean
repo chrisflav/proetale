@@ -47,9 +47,9 @@ lemma Presieve.IsSheafFor.of_isSheafFor_pullback
     (hF' : ∀ {Y : C} (f : Y ⟶ X), Presieve.IsSeparatedFor F ((Sieve.generate S).pullback f).arrows)
     (H' : ∀ {Y Z : C} (f : Y ⟶ X) (g : Z ⟶ X) (hf : S f) (hg : S g),
       haveI := HasPairwisePullbacks.has_pullbacks hf hg
-      ∃ (R : Presieve (pullback f g)), Presieve.IsSeparatedFor F R ∧
-        ∀ {W : C} (w : W ⟶ pullback f g),
-          R w → Presieve.IsSeparatedFor F (T.pullback (w ≫ pullback.fst f g ≫ f)).arrows)
+      ∃ (R : Presieve (Limits.pullback f g)), Presieve.IsSeparatedFor F R ∧
+        ∀ {W : C} (w : W ⟶ Limits.pullback f g),
+          R w → Presieve.IsSeparatedFor F (T.pullback (w ≫ Limits.pullback.fst f g ≫ f)).arrows)
     (H : ∀ {Y : C} (f : Y ⟶ X), S f → Presieve.IsSheafFor F (T.pullback f).arrows) :
     Presieve.IsSheafFor F T.arrows := by
   intro t ht
@@ -58,7 +58,7 @@ lemma Presieve.IsSheafFor.of_isSheafFor_pullback
   have hr : FamilyOfElements.Compatible s := by
     rw [pullbackCompatible_iff]
     intro Y Z f g hf hg
-    haveI := HasPairwisePullbacks.has_pullbacks hf hg
+    have := HasPairwisePullbacks.has_pullbacks hf hg
     obtain ⟨R, hR, h⟩ := H' f g hf hg
     refine hR.ext fun W w hw ↦ (h w hw).ext fun U u hu ↦ ?_
     simp only [← Functor.map_comp_apply, ← op_comp]
@@ -87,10 +87,10 @@ lemma Presieve.IsSheafFor.of_isSheafFor_pullback' (F : Cᵒᵖ ⥤ Type*) {X : C
     (hF' : ∀ {Y : C} (f : Y ⟶ X), Presieve.IsSeparatedFor F ((Sieve.generate S).pullback f).arrows)
     (H' : ∀ {Y Z : C} (f : Y ⟶ X) (g : Z ⟶ X) (hf : S f) (hg : S g),
       haveI := HasPairwisePullbacks.has_pullbacks hf hg
-      ∃ (R : Presieve (pullback f g)), Presieve.IsSeparatedFor F R ∧
-        ∀ {W : C} (w : W ⟶ pullback f g),
+      ∃ (R : Presieve (Limits.pullback f g)), Presieve.IsSeparatedFor F R ∧
+        ∀ {W : C} (w : W ⟶ Limits.pullback f g),
           R w → Presieve.IsSeparatedFor F
-            ((Sieve.generate T).pullback (w ≫ pullback.fst f g ≫ f)).arrows)
+            ((Sieve.generate T).pullback (w ≫ Limits.pullback.fst f g ≫ f)).arrows)
     (H : ∀ {Y : C} (f : Y ⟶ X),
       S f → Presieve.IsSheafFor F ((Sieve.generate T).pullback f).arrows) :
     Presieve.IsSheafFor F T := by

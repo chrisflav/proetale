@@ -45,7 +45,7 @@ lemma isFiltered_costructuredArrow_forget' [HasPushouts C]
     refine ⟨fun u v ↦ ⟨?_, ?_, ?_, trivial⟩, fun u v f g ↦ ?_⟩
     · fapply CategoryTheory.CostructuredArrow.mk
       · apply Under.mk ⊤ (u.left.hom ≫ pushout.inl u.left.hom v.left.hom)
-          (P.comp_mem _ _ u.left.2 (P.pushout_inl _ _ v.left.2))
+          (P.comp_mem _ _ u.left.prop (P.pushout_inl _ _ v.left.prop))
       · fapply CategoryTheory.Under.homMk
         · fapply pushout.desc
           · exact u.hom.right
@@ -78,8 +78,8 @@ lemma isFiltered_costructuredArrow_forget' [HasPushouts C]
               | .one => v.hom
             ι.naturality i j t := by
               rcases t
-              · simpa using u.w _
-              · simpa using u.w _
+              · simpa using f.w
+              · simpa using g.w
               · simp
           }
           exact hc.desc s
@@ -104,7 +104,7 @@ lemma isFiltered_costructuredArrow_forget [HasPushouts C] [P.IsMultiplicative]
     refine ⟨fun u v ↦ ⟨?_, ?_, ?_, trivial⟩, fun u v f g ↦ ?_⟩
     · exact CategoryTheory.CostructuredArrow.mk <| hS.from
         ((Under.forget P ⊤ X).obj <| Under.mk ⊤ (u.left.hom ≫ pushout.inl u.left.hom v.left.hom)
-          (P.comp_mem _ _ u.left.2 (P.pushout_inl _ _ v.left.2)))
+          (P.comp_mem _ _ u.left.prop (P.pushout_inl _ _ v.left.prop)))
     · apply CategoryTheory.CostructuredArrow.homMk
       · apply hS.hom_ext
       · exact Under.homMk (pushout.inl _ _)
@@ -176,7 +176,7 @@ lemma property_indContraction_hom [HasPushouts C] [P.IsMultiplicative]
   refine ObjectProperty.of_essentiallySmall_index (J := CostructuredArrow (Under.forget P ⊤ X) S)
     { diag := CostructuredArrow.proj (Under.forget P ⊤ X) S ⋙ Under.forget P ⊤ X
       ι := (indContractionCocone P S).ι
-      isColimit := isColimitIndContractionCocone P S } fun j ↦ j.left.2
+      isColimit := isColimitIndContractionCocone P S } fun j ↦ j.left.prop
 
 lemma exists_costructuredArrow_aux [HasPushouts C] [IndSpreads P]
     {S : Under X} (hS : ∀ {T : Under X} (g : S ⟶ T), P g.right → Q g.right →
@@ -203,7 +203,7 @@ lemma exists_costructuredArrow_aux [HasPushouts C] [IndSpreads P]
       simp [← pushout.condition, Pt])
   obtain ⟨su, hsu⟩ := hS gu (P.pushout_inr _ _ hPf) (Q.pushout_inr _ _ hQf)
   let T'' : CostructuredArrow (Under.forget P ⊤ X) S :=
-      ⟨MorphismProperty.Under.mk ⊤ (j.1.hom ≫ f') (P.comp_mem _ _ j.1.2 hf'), ⟨⟨⟩⟩,
+      ⟨MorphismProperty.Under.mk ⊤ (j.left.hom ≫ f') (P.comp_mem _ _ j.left.prop hf'), ⟨⟨⟩⟩,
       CategoryTheory.Under.homMk g (by simp [← h.w]) ≫
         CategoryTheory.Under.homMk (pushout.inl _ _) rfl ≫ su⟩
   use T''

@@ -238,6 +238,101 @@ open CategoryTheory.Abelian
 
 variable {S : Scheme.{u}}
 
+private lemma bijective_extLimitToLimit_one
+    (F : ℕᵒᵖ ⥤ Sheaf S.smallEtaleTopology Ab.{u + 1})
+    (hF : ∀ n, Epi (SequentialSystem.transition F n))
+    (hML : (((F ⋙ ProEt.sheafPullback S Ab.{u + 1}) ⋙
+      extFunctorObj (proetaleConstantUnit S) 0) ⋙
+        CategoryTheory.forget AddCommGrpCat.{u + 1}).IsMittagLeffler) :
+    Function.Bijective (ConcreteCategory.hom (Ext.extLimitToLimit
+      (proetaleConstantUnit S) (F ⋙ ProEt.sheafPullback S Ab.{u + 1}) 1)) := by
+  let SC : ShortComplex (ℕᵒᵖ ⥤ Sheaf S.smallEtaleTopology Ab.{u + 1}) :=
+    ShortComplex.mk (Injective.ι F) (cokernel.π (Injective.ι F)) (cokernel.condition _)
+  have hSC : SC.ShortExact := { exact := ShortComplex.exact_cokernel _ }
+  have hinj : Injective SC.X₂ := inferInstanceAs (Injective (Injective.under F))
+  let T : ShortComplex (ℕᵒᵖ ⥤ Sheaf (ProEt.topology S) Ab.{u + 1}) :=
+    SC.map ((Functor.whiskeringRight ℕᵒᵖ (Sheaf S.smallEtaleTopology Ab.{u + 1})
+      (Sheaf (ProEt.topology S) Ab.{u + 1})).obj (ProEt.sheafPullback S Ab.{u + 1}))
+  have hTk : ∀ k : ℕᵒᵖ, (T.map ((CategoryTheory.evaluation ℕᵒᵖ
+      (Sheaf (ProEt.topology S) Ab.{u + 1})).obj k)).ShortExact := by
+    intro k
+    have : PreservesFiniteLimits ((CategoryTheory.evaluation ℕᵒᵖ
+        (Sheaf S.smallEtaleTopology Ab.{u + 1})).obj k) :=
+      ⟨fun _ _ _ ↦ inferInstance⟩
+    have : PreservesFiniteColimits ((CategoryTheory.evaluation ℕᵒᵖ
+        (Sheaf S.smallEtaleTopology Ab.{u + 1})).obj k) :=
+      ⟨fun _ _ _ ↦ inferInstance⟩
+    have := comp_preservesFiniteLimits ((CategoryTheory.evaluation ℕᵒᵖ
+      (Sheaf S.smallEtaleTopology Ab.{u + 1})).obj k) (ProEt.sheafPullback S Ab.{u + 1})
+    have := comp_preservesFiniteColimits ((CategoryTheory.evaluation ℕᵒᵖ
+      (Sheaf S.smallEtaleTopology Ab.{u + 1})).obj k) (ProEt.sheafPullback S Ab.{u + 1})
+    exact hSC.map_of_exact ((CategoryTheory.evaluation ℕᵒᵖ
+      (Sheaf S.smallEtaleTopology Ab.{u + 1})).obj k ⋙ ProEt.sheafPullback S Ab.{u + 1})
+  have hX₁ : ∀ n, Epi (SequentialSystem.transition T.X₁ n) := by
+    intro n
+    have : (ProEt.sheafPullback S Ab.{u + 1}).PreservesEpimorphisms :=
+      Functor.preservesEpimorphisms_of_adjunction (ProEt.sheafAdjunction S Ab.{u + 1})
+    exact SequentialSystem.epi_transition_whisker (ProEt.sheafPullback S Ab.{u + 1}) hF n
+  have hTL : (T.map lim).ShortExact := shortExact_limMap hTk hX₁
+  have hsplit : ∀ n, IsSplitEpi (SequentialSystem.transition T.X₂ n) := fun n ↦ by
+    have := SequentialSystem.isSplitEpi_transition_of_injective SC.X₂ n
+    exact inferInstanceAs (IsSplitEpi ((ProEt.sheafPullback S Ab.{u + 1}).map
+      (SequentialSystem.transition SC.X₂ n)))
+  have hsubk : ∀ (k : ℕᵒᵖ) (q : ℕ), Subsingleton
+      (Ext (proetaleConstantUnit S) (T.X₂.obj k) (q + 1)) := by
+    intro k q
+    have : Injective (SC.X₂.obj k) :=
+      SequentialSystem.injective_obj_of_injective SC.X₂ k.unop
+    exact subsingleton_H_sheafPullback_injective (SC.X₂.obj k) (q + 1) q.succ_pos
+  have h₂lim : ∀ q, 0 < q → Subsingleton
+      (Sheaf.H (limit (Injective.under F ⋙ ProEt.sheafPullback S Ab.{u + 1})) q) := by
+    refine subsingleton_H_limit_of_isSplitEpi _ (fun n ↦ ?_) (fun k q hq ↦ ?_)
+    · have := SequentialSystem.isSplitEpi_transition_of_injective (Injective.under F) n
+      exact inferInstanceAs (IsSplitEpi ((ProEt.sheafPullback S Ab.{u + 1}).map
+        (SequentialSystem.transition (Injective.under F) n)))
+    · have : Injective ((Injective.under F).obj k) :=
+        SequentialSystem.injective_obj_of_injective (Injective.under F) k.unop
+      exact subsingleton_H_sheafPullback_injective ((Injective.under F).obj k) q hq
+  obtain ⟨hsurjL, hexactL⟩ := Ext.surjective_limMap_and_exact
+    (Functor.whiskerRight T.g (extFunctorObj (proetaleConstantUnit S) 0))
+    (Ext.levelDelta (proetaleConstantUnit S) hTk 0)
+    (Ext.levelDelta_comp_app_zero (proetaleConstantUnit S) hTk 0)
+    (Ext.exists_of_levelDelta_app_eq_zero (proetaleConstantUnit S) hTk 0)
+    (fun k ↦ Ext.surjective_levelDelta_app (proetaleConstantUnit S) hTk 0 k (hsubk k 0))
+    (Ext.surjective_transition_levelSystem_of_isSplitEpi
+      (proetaleConstantUnit S) T.X₂ hsplit)
+    (Ext.exists_transition_preimage_ker (proetaleConstantUnit S) hTk hML)
+  constructor
+  · rw [injective_iff_map_eq_zero]
+    intro ξ hξ
+    obtain ⟨s, rfl⟩ := Ext.deltaZero_surjective hTL (proetaleConstantUnit S)
+      (h₂lim 1 one_pos) ξ
+    rw [Ext.deltaZero_apply] at hξ
+    have h0 : ConcreteCategory.hom (limMap (Ext.levelDelta (proetaleConstantUnit S)
+        hTk 0)) (ConcreteCategory.hom (Ext.extLimitToLimit (proetaleConstantUnit S)
+          T.X₃ 0) (Ext.mk₀ s)) = 0 := by
+      rw [Ext.extLimitToLimit_levelDelta (proetaleConstantUnit S) hTk hTL 0 (Ext.mk₀ s)]
+      exact hξ
+    obtain ⟨b, hb⟩ := hexactL _ h0
+    obtain ⟨w', hw'⟩ := (Ext.bijective_extLimitToLimit_zero
+      (proetaleConstantUnit S) T.X₂).2 b
+    obtain ⟨w, rfl⟩ := (Ext.mk₀_bijective (proetaleConstantUnit S) (limit T.X₂)).2 w'
+    rw [← hw', Ext.extLimitToLimit_limMap (proetaleConstantUnit S) T.g 0 (Ext.mk₀ w),
+      Ext.mk₀_comp_mk₀] at hb
+    have hs : w ≫ limMap T.g = s :=
+      (Ext.mk₀_bijective _ _).1
+        ((Ext.bijective_extLimitToLimit_zero (proetaleConstantUnit S) T.X₃).1 hb)
+    exact (Ext.deltaZero_apply_eq_zero_iff hTL _ s).2 ⟨w, hs⟩
+  · intro t
+    obtain ⟨c, hc⟩ := hsurjL t
+    obtain ⟨x, hx⟩ := (Ext.bijective_extLimitToLimit_zero
+      (proetaleConstantUnit S) T.X₃).2 c
+    refine ⟨x.comp hTL.extClass rfl, ?_⟩
+    exact Eq.trans
+      (Ext.extLimitToLimit_levelDelta (proetaleConstantUnit S) hTk hTL 0 x).symm
+      (Eq.trans (congrArg (ConcreteCategory.hom
+        (limMap (Ext.levelDelta (proetaleConstantUnit S) hTk 0))) hx) hc)
+
 /-- **`Ext` into the limit of a pulled-back system is the limit of the levelwise
 `Ext`-groups, under a Mittag-Leffler hypothesis** (the `lim¹`-free case of Jannsen's
 exact sequence, in its canonical-map form): for an inverse system `F` of abelian
@@ -259,146 +354,54 @@ theorem bijective_extLimitToLimit_of_isMittagLeffler
   -- `0 → F → I → Q → 0`, with the connecting ladders on the source side provided by
   -- `Ext.extLimitToLimit_levelDelta` and on the target side by `Ext.levelDelta`.
   induction i generalizing F with
-  | zero =>
-    -- Setup: the short exact sequence `0 → F → I → Q → 0` and its pullback `T`.
-    let SC : ShortComplex (ℕᵒᵖ ⥤ Sheaf S.smallEtaleTopology Ab.{u + 1}) :=
-      ShortComplex.mk (Injective.ι F) (cokernel.π (Injective.ι F)) (cokernel.condition _)
-    have hSC : SC.ShortExact := { exact := ShortComplex.exact_cokernel _ }
-    haveI hinj : Injective SC.X₂ := inferInstanceAs (Injective (Injective.under F))
-    let T : ShortComplex (ℕᵒᵖ ⥤ Sheaf (ProEt.topology S) Ab.{u + 1}) :=
-      SC.map ((Functor.whiskeringRight ℕᵒᵖ (Sheaf S.smallEtaleTopology Ab.{u + 1})
-        (Sheaf (ProEt.topology S) Ab.{u + 1})).obj (ProEt.sheafPullback S Ab.{u + 1}))
-    have hTk : ∀ k : ℕᵒᵖ, (T.map ((CategoryTheory.evaluation ℕᵒᵖ
-        (Sheaf (ProEt.topology S) Ab.{u + 1})).obj k)).ShortExact := by
-      intro k
-      haveI : PreservesFiniteLimits ((CategoryTheory.evaluation ℕᵒᵖ
-          (Sheaf S.smallEtaleTopology Ab.{u + 1})).obj k) :=
-        ⟨fun _ _ _ ↦ inferInstance⟩
-      haveI : PreservesFiniteColimits ((CategoryTheory.evaluation ℕᵒᵖ
-          (Sheaf S.smallEtaleTopology Ab.{u + 1})).obj k) :=
-        ⟨fun _ _ _ ↦ inferInstance⟩
-      haveI := comp_preservesFiniteLimits ((CategoryTheory.evaluation ℕᵒᵖ
-        (Sheaf S.smallEtaleTopology Ab.{u + 1})).obj k) (ProEt.sheafPullback S Ab.{u + 1})
-      haveI := comp_preservesFiniteColimits ((CategoryTheory.evaluation ℕᵒᵖ
-        (Sheaf S.smallEtaleTopology Ab.{u + 1})).obj k) (ProEt.sheafPullback S Ab.{u + 1})
-      exact hSC.map_of_exact ((CategoryTheory.evaluation ℕᵒᵖ
-        (Sheaf S.smallEtaleTopology Ab.{u + 1})).obj k ⋙ ProEt.sheafPullback S Ab.{u + 1})
-    have hX₁ : ∀ n, Epi (SequentialSystem.transition T.X₁ n) := by
-      intro n
-      haveI : (ProEt.sheafPullback S Ab.{u + 1}).PreservesEpimorphisms :=
-        Functor.preservesEpimorphisms_of_adjunction (ProEt.sheafAdjunction S Ab.{u + 1})
-      exact SequentialSystem.epi_transition_whisker (ProEt.sheafPullback S Ab.{u + 1}) hF n
-    have hTL : (T.map lim).ShortExact := shortExact_limMap hTk hX₁
-    have hsplit : ∀ n, IsSplitEpi (SequentialSystem.transition T.X₂ n) := fun n ↦ by
-      haveI := SequentialSystem.isSplitEpi_transition_of_injective SC.X₂ n
-      exact inferInstanceAs (IsSplitEpi ((ProEt.sheafPullback S Ab.{u + 1}).map
-        (SequentialSystem.transition SC.X₂ n)))
-    have hsubk : ∀ (k : ℕᵒᵖ) (q : ℕ), Subsingleton
-        (Ext (proetaleConstantUnit S) (T.X₂.obj k) (q + 1)) := by
-      intro k q
-      haveI : Injective (SC.X₂.obj k) :=
-        SequentialSystem.injective_obj_of_injective SC.X₂ k.unop
-      exact subsingleton_H_sheafPullback_injective (SC.X₂.obj k) (q + 1) q.succ_pos
-    have h₂lim : ∀ q, 0 < q → Subsingleton
-        (Sheaf.H (limit (Injective.under F ⋙ ProEt.sheafPullback S Ab.{u + 1})) q) := by
-      refine subsingleton_H_limit_of_isSplitEpi _ (fun n ↦ ?_) (fun k q hq ↦ ?_)
-      · haveI := SequentialSystem.isSplitEpi_transition_of_injective (Injective.under F) n
-        exact inferInstanceAs (IsSplitEpi ((ProEt.sheafPullback S Ab.{u + 1}).map
-          (SequentialSystem.transition (Injective.under F) n)))
-      · haveI : Injective ((Injective.under F).obj k) :=
-          SequentialSystem.injective_obj_of_injective (Injective.under F) k.unop
-        exact subsingleton_H_sheafPullback_injective ((Injective.under F).obj k) q hq
-    -- The Mittag-Leffler exchange of limit and cokernel on the level systems.
-    obtain ⟨hsurjL, hexactL⟩ := Ext.surjective_limMap_and_exact
-      (Functor.whiskerRight T.g (extFunctorObj (proetaleConstantUnit S) 0))
-      (Ext.levelDelta (proetaleConstantUnit S) hTk 0)
-      (Ext.levelDelta_comp_app_zero (proetaleConstantUnit S) hTk 0)
-      (Ext.exists_of_levelDelta_app_eq_zero (proetaleConstantUnit S) hTk 0)
-      (fun k ↦ Ext.surjective_levelDelta_app (proetaleConstantUnit S) hTk 0 k (hsubk k 0))
-      (Ext.surjective_transition_levelSystem_of_isSplitEpi
-        (proetaleConstantUnit S) T.X₂ hsplit)
-      (Ext.exists_transition_preimage_ker (proetaleConstantUnit S) hTk hML)
-    constructor
-    · -- Injectivity: a class killed by the canonical map is `δ` of a section which
-      -- lifts to the middle object, hence vanishes.
-      rw [injective_iff_map_eq_zero]
-      intro ξ hξ
-      obtain ⟨s, rfl⟩ := Ext.deltaZero_surjective hTL (proetaleConstantUnit S)
-        (h₂lim 1 one_pos) ξ
-      rw [Ext.deltaZero_apply] at hξ
-      have h0 : ConcreteCategory.hom (limMap (Ext.levelDelta (proetaleConstantUnit S)
-          hTk 0)) (ConcreteCategory.hom (Ext.extLimitToLimit (proetaleConstantUnit S)
-            T.X₃ 0) (Ext.mk₀ s)) = 0 := by
-        rw [Ext.extLimitToLimit_levelDelta (proetaleConstantUnit S) hTk hTL 0 (Ext.mk₀ s)]
-        exact hξ
-      obtain ⟨b, hb⟩ := hexactL _ h0
-      obtain ⟨w', hw'⟩ := (Ext.bijective_extLimitToLimit_zero
-        (proetaleConstantUnit S) T.X₂).2 b
-      obtain ⟨w, rfl⟩ := (Ext.mk₀_bijective (proetaleConstantUnit S) (limit T.X₂)).2 w'
-      rw [← hw', Ext.extLimitToLimit_limMap (proetaleConstantUnit S) T.g 0 (Ext.mk₀ w),
-        Ext.mk₀_comp_mk₀] at hb
-      have hs : w ≫ limMap T.g = s :=
-        (Ext.mk₀_bijective _ _).1
-          ((Ext.bijective_extLimitToLimit_zero (proetaleConstantUnit S) T.X₃).1 hb)
-      exact (Ext.deltaZero_apply_eq_zero_iff hTL _ s).2 ⟨w, hs⟩
-    · -- Surjectivity: lift through the surjection of limits and the degree-zero
-      -- bijectivity, then apply the connecting ladder.
-      intro t
-      obtain ⟨c, hc⟩ := hsurjL t
-      obtain ⟨x, hx⟩ := (Ext.bijective_extLimitToLimit_zero
-        (proetaleConstantUnit S) T.X₃).2 c
-      refine ⟨x.comp hTL.extClass rfl, ?_⟩
-      exact Eq.trans
-        (Ext.extLimitToLimit_levelDelta (proetaleConstantUnit S) hTk hTL 0 x).symm
-        (Eq.trans (congrArg (ConcreteCategory.hom
-          (limMap (Ext.levelDelta (proetaleConstantUnit S) hTk 0))) hx) hc)
+  | zero => exact bijective_extLimitToLimit_one F hF hML
   | succ i IH =>
     -- Setup as in the base case.
     let SC : ShortComplex (ℕᵒᵖ ⥤ Sheaf S.smallEtaleTopology Ab.{u + 1}) :=
       ShortComplex.mk (Injective.ι F) (cokernel.π (Injective.ι F)) (cokernel.condition _)
     have hSC : SC.ShortExact := { exact := ShortComplex.exact_cokernel _ }
-    haveI hinj : Injective SC.X₂ := inferInstanceAs (Injective (Injective.under F))
+    have hinj : Injective SC.X₂ := inferInstanceAs (Injective (Injective.under F))
     let T : ShortComplex (ℕᵒᵖ ⥤ Sheaf (ProEt.topology S) Ab.{u + 1}) :=
       SC.map ((Functor.whiskeringRight ℕᵒᵖ (Sheaf S.smallEtaleTopology Ab.{u + 1})
         (Sheaf (ProEt.topology S) Ab.{u + 1})).obj (ProEt.sheafPullback S Ab.{u + 1}))
     have hTk : ∀ k : ℕᵒᵖ, (T.map ((CategoryTheory.evaluation ℕᵒᵖ
         (Sheaf (ProEt.topology S) Ab.{u + 1})).obj k)).ShortExact := by
       intro k
-      haveI : PreservesFiniteLimits ((CategoryTheory.evaluation ℕᵒᵖ
+      have : PreservesFiniteLimits ((CategoryTheory.evaluation ℕᵒᵖ
           (Sheaf S.smallEtaleTopology Ab.{u + 1})).obj k) :=
         ⟨fun _ _ _ ↦ inferInstance⟩
-      haveI : PreservesFiniteColimits ((CategoryTheory.evaluation ℕᵒᵖ
+      have : PreservesFiniteColimits ((CategoryTheory.evaluation ℕᵒᵖ
           (Sheaf S.smallEtaleTopology Ab.{u + 1})).obj k) :=
         ⟨fun _ _ _ ↦ inferInstance⟩
-      haveI := comp_preservesFiniteLimits ((CategoryTheory.evaluation ℕᵒᵖ
+      have := comp_preservesFiniteLimits ((CategoryTheory.evaluation ℕᵒᵖ
         (Sheaf S.smallEtaleTopology Ab.{u + 1})).obj k) (ProEt.sheafPullback S Ab.{u + 1})
-      haveI := comp_preservesFiniteColimits ((CategoryTheory.evaluation ℕᵒᵖ
+      have := comp_preservesFiniteColimits ((CategoryTheory.evaluation ℕᵒᵖ
         (Sheaf S.smallEtaleTopology Ab.{u + 1})).obj k) (ProEt.sheafPullback S Ab.{u + 1})
       exact hSC.map_of_exact ((CategoryTheory.evaluation ℕᵒᵖ
         (Sheaf S.smallEtaleTopology Ab.{u + 1})).obj k ⋙ ProEt.sheafPullback S Ab.{u + 1})
     have hX₁ : ∀ n, Epi (SequentialSystem.transition T.X₁ n) := by
       intro n
-      haveI : (ProEt.sheafPullback S Ab.{u + 1}).PreservesEpimorphisms :=
+      have : (ProEt.sheafPullback S Ab.{u + 1}).PreservesEpimorphisms :=
         Functor.preservesEpimorphisms_of_adjunction (ProEt.sheafAdjunction S Ab.{u + 1})
       exact SequentialSystem.epi_transition_whisker (ProEt.sheafPullback S Ab.{u + 1}) hF n
     have hTL : (T.map lim).ShortExact := shortExact_limMap hTk hX₁
     have hsplit : ∀ n, IsSplitEpi (SequentialSystem.transition T.X₂ n) := fun n ↦ by
-      haveI := SequentialSystem.isSplitEpi_transition_of_injective SC.X₂ n
+      have := SequentialSystem.isSplitEpi_transition_of_injective SC.X₂ n
       exact inferInstanceAs (IsSplitEpi ((ProEt.sheafPullback S Ab.{u + 1}).map
         (SequentialSystem.transition SC.X₂ n)))
     have hsubk : ∀ (k : ℕᵒᵖ) (q : ℕ), Subsingleton
         (Ext (proetaleConstantUnit S) (T.X₂.obj k) (q + 1)) := by
       intro k q
-      haveI : Injective (SC.X₂.obj k) :=
+      have : Injective (SC.X₂.obj k) :=
         SequentialSystem.injective_obj_of_injective SC.X₂ k.unop
       exact subsingleton_H_sheafPullback_injective (SC.X₂.obj k) (q + 1) q.succ_pos
     have h₂lim : ∀ q, 0 < q → Subsingleton
         (Sheaf.H (limit (Injective.under F ⋙ ProEt.sheafPullback S Ab.{u + 1})) q) := by
       refine subsingleton_H_limit_of_isSplitEpi _ (fun n ↦ ?_) (fun k q hq ↦ ?_)
-      · haveI := SequentialSystem.isSplitEpi_transition_of_injective (Injective.under F) n
+      · have := SequentialSystem.isSplitEpi_transition_of_injective (Injective.under F) n
         exact inferInstanceAs (IsSplitEpi ((ProEt.sheafPullback S Ab.{u + 1}).map
           (SequentialSystem.transition (Injective.under F) n)))
-      · haveI : Injective ((Injective.under F).obj k) :=
+      · have : Injective ((Injective.under F).obj k) :=
           SequentialSystem.injective_obj_of_injective (Injective.under F) k.unop
         exact subsingleton_H_sheafPullback_injective ((Injective.under F).obj k) q hq
     -- Transport the Mittag-Leffler hypothesis to the cokernel system at degree `i`.
@@ -427,7 +430,7 @@ theorem bijective_extLimitToLimit_of_isMittagLeffler
         haveI := SequentialSystem.isSplitEpi_transition_of_injective
           (Injective.under F) n
         inferInstanceAs (Epi (SequentialSystem.transition (Injective.under F) n))
-      haveI : Epi SC.g := inferInstanceAs (Epi (cokernel.π (Injective.ι F)))
+      have : Epi SC.g := inferInstanceAs (Epi (cokernel.π (Injective.ι F)))
       exact SequentialSystem.epi_transition_of_epi_app SC.g (fun k ↦ inferInstance) hIepi
     have hbij3 := IH SC.X₃ hQepi hMLQ
     -- The connecting maps are bijective on both sides.
@@ -435,13 +438,13 @@ theorem bijective_extLimitToLimit_of_isMittagLeffler
         (limit T.X₃) (i + 1) ↦ x.comp hTL.extClass rfl) :=
       (Ext.connectingEquiv hTL (proetaleConstantUnit S) i
         (h₂lim (i + 1) i.succ_pos) (h₂lim (i + 2) (by omega))).bijective
-    haveI : ∀ k, IsIso ((Ext.levelDelta (proetaleConstantUnit S) hTk (i + 1)).app k) := by
+    have : ∀ k, IsIso ((Ext.levelDelta (proetaleConstantUnit S) hTk (i + 1)).app k) := by
       intro k
       rw [ConcreteCategory.isIso_iff_bijective]
       exact ⟨Ext.injective_levelDelta_app (proetaleConstantUnit S) hTk i k (hsubk k i),
         Ext.surjective_levelDelta_app (proetaleConstantUnit S) hTk (i + 1) k
           (hsubk k (i + 1))⟩
-    haveI : IsIso (Ext.levelDelta (proetaleConstantUnit S) hTk (i + 1)) :=
+    have : IsIso (Ext.levelDelta (proetaleConstantUnit S) hTk (i + 1)) :=
       NatIso.isIso_of_isIso_app _
     have hlimδ : Function.Bijective (ConcreteCategory.hom
         (limMap (Ext.levelDelta (proetaleConstantUnit S) hTk (i + 1)))) :=

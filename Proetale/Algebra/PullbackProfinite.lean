@@ -5,7 +5,7 @@ Authors: Christian Merten
 -/
 import Mathlib.Topology.LocallyConstant.Algebra
 import Mathlib.Topology.DiscreteQuotient
-import Mathlib.Topology.Separation.Profinite
+import Mathlib.Topology.Separation.Regular
 import Mathlib.RingTheory.Spectrum.Prime.Topology
 import Proetale.Algebra.IndZariski
 
@@ -92,7 +92,7 @@ defines a homeomorphism `T × Spec R ≃ₜ Spec (LocallyConstant T R)`, see
 `LocallyConstant.homeomorphPrimeSpectrum`. -/
 def toPrimeSpectrum (tp : T × PrimeSpectrum R) :
     PrimeSpectrum (LocallyConstant T R) :=
-  PrimeSpectrum.comap (evalRingHom tp.1) tp.2
+  PrimeSpectrum.comap (FunLike.evalRingHom (LocallyConstant T R) tp.1) tp.2
 
 lemma mem_toPrimeSpectrum_asIdeal {tp : T × PrimeSpectrum R} {f : LocallyConstant T R} :
     f ∈ (toPrimeSpectrum tp).asIdeal ↔ f tp.1 ∈ tp.2.asIdeal :=
@@ -125,7 +125,7 @@ lemma continuous_toPrimeSpectrum :
     change f t' ∉ p'.asIdeal
     rw [ht']
     exact hp'
-  · exact ((f.isLocallyConstant.isClopen_fiber _).isOpen).prod (basicOpen (f t)).2
+  · exact ((f.isLocallyConstant.isClopen_fiber _).isOpen).prod (basicOpen (f t)).is_open'
   · exact ⟨rfl, htp⟩
 
 section Profinite
@@ -170,14 +170,14 @@ lemma toPrimeSpectrum_surjective :
   have hclosed : ∀ U ∈ C, IsClosed U := by
     rintro U ⟨hU, -⟩
     exact hU.isClosed
-  haveI : Nonempty C := ⟨⟨Set.univ, hUniv⟩⟩
+  have : Nonempty C := ⟨⟨Set.univ, hUniv⟩⟩
   obtain ⟨t₀, ht₀⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
-    (fun U : C ↦ (U.1 : Set T))
-    (fun U V ↦ ⟨⟨U.1 ∩ V.1, hinter _ U.2 _ V.2⟩, Set.inter_subset_left,
+    (fun U : C ↦ (U.val : Set T))
+    (fun U V ↦ ⟨⟨U.val ∩ V.val, hinter _ U.property _ V.property⟩, Set.inter_subset_left,
       Set.inter_subset_right⟩)
-    (fun U ↦ hne _ U.2)
-    (fun U ↦ (hclosed _ U.2).isCompact)
-    (fun U ↦ hclosed _ U.2)
+    (fun U ↦ hne _ U.property)
+    (fun U ↦ (hclosed _ U.property).isCompact)
+    (fun U ↦ hclosed _ U.property)
   have ht₀' : ∀ U ∈ C, t₀ ∈ U := fun U hU ↦ Set.mem_iInter.mp ht₀ ⟨U, hU⟩
   -- Key: the characteristic function of any clopen containing `t₀` is not in `P`.
   have hkey : ∀ (U : Set T) (hU : IsClopen U), t₀ ∈ U → charFn R hU ∉ P.asIdeal := by
@@ -228,7 +228,7 @@ lemma toPrimeSpectrum_injective :
   subst hp
   suffices ht : t = t' by rw [ht]
   by_contra hne
-  haveI : TotallySeparatedSpace T := loc_compact_t2_tot_disc_iff_tot_sep.mp ‹_›
+  have : TotallySeparatedSpace T := totallyDisconnectedSpace_iff_totallySeparatedSpace.mp ‹_›
   obtain ⟨U, hU, htU, ht'U⟩ := exists_isClopen_of_totally_separated hne
   have h1 : charFn R hU ∈ (toPrimeSpectrum (t', p)).asIdeal := by
     rw [mem_toPrimeSpectrum_asIdeal, charFn_apply_of_notMem hU ht'U]
@@ -251,7 +251,7 @@ lemma isOpenMap_toPrimeSpectrum :
   obtain ⟨r, rfl⟩ := hs
   have hUclopen : IsClopen U := hU
   refine ⟨(basicOpen (charFn R hUclopen * algebraMap R (LocallyConstant T R) r) :
-      Set (PrimeSpectrum (LocallyConstant T R))), ?_, (basicOpen _).2, ?_⟩
+      Set (PrimeSpectrum (LocallyConstant T R))), ?_, (basicOpen _).is_open', ?_⟩
   · intro Q' hQ'
     obtain ⟨⟨t', p'⟩, rfl⟩ := toPrimeSpectrum_surjective Q'
     rw [SetLike.mem_coe, toPrimeSpectrum_mem_basicOpen] at hQ'
@@ -318,7 +318,7 @@ def algEquivPi (R : Type*) [CommRing R] (S : Type*) [TopologicalSpace S]
   right_inv _ := rfl
   map_mul' _ _ := rfl
   map_add' _ _ := rfl
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 
 variable (R : Type u) [CommRing R] (T : Type u) [TopologicalSpace T] [CompactSpace T]
 

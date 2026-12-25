@@ -45,7 +45,7 @@ noncomputable instance {ι : Type*} [Small.{u} ι] [Finite ι] :
   refine ⟨fun {K} ↦ ?_⟩
   have : CreatesColimit (Discrete.functor (K.obj ∘ Discrete.mk))
       AffineScheme.forgetToScheme := by
-    apply createsColimitOfFullyFaithfulOfIso (.mk (∐ fun i ↦ (K.obj ⟨i⟩).1) inferInstance)
+    apply createsColimitOfFullyFaithfulOfIso (.mk (∐ fun i ↦ (K.obj ⟨i⟩).obj) inferInstance)
     apply HasColimit.isoOfNatIso
     exact Discrete.natIso fun i ↦ Iso.refl _
   exact createsColimitOfIsoDiagram AffineScheme.forgetToScheme Discrete.natIsoFunctor.symm

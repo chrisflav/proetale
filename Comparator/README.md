@@ -36,10 +36,10 @@ two sides of the headline statement compatible with `ρ` and `c`.
   (`Proetale/Topology/Comparison/EllAdicCanonical.lean`).
 - `config.json` — the comparator configuration.
 
-To verify, build both modules and run comparator (see the comparator README for the
-sandboxed invocation):
+To verify, build both modules and run Lean's built-in `lake comparator` (requires
+`bubblewrap` on Linux):
 
 ```bash
 lake build Challenge Solution
-lake env <path/to/comparator> Comparator/config.json
+lake comparator --config Comparator/config.json
 ```

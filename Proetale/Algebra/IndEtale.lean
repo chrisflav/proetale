@@ -7,6 +7,7 @@ import Mathlib.FieldTheory.Extension
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.Separable
 import Mathlib.FieldTheory.SeparableClosure
+import Mathlib.RingTheory.Etale.Finite
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.RingTheory.RingHom.Etale
 import Proetale.Algebra.IndZariski
@@ -25,11 +26,7 @@ open CategoryTheory Limits TensorProduct
 
 variable (R : Type u) {S : Type u} [CommRing R] [CommRing S] [Algebra R S]
 
-/-- The object property on commutative `R`-algebras of being étale. -/
-def CommAlgCat.etale : ObjectProperty (CommAlgCat.{u} R) :=
-  fun S ↦ Algebra.Etale R S
-
-lemma CommAlgCat.etale_eq : etale R = RingHom.toObjectProperty RingHom.Etale R := by
+lemma CommAlgCat.etale_eq : etale.{u} R = RingHom.toObjectProperty RingHom.Etale R := by
   ext S
   exact RingHom.etale_algebraMap.symm
 
@@ -56,7 +53,7 @@ lemma iff_ind_etale (R S : Type u) [CommRing R] [CommRing S] [Algebra R S] :
 lemma etale_le_finitePresentation :
     CommAlgCat.etale R ≤ CommAlgCat.finitePresentation R := by
   intro S hS
-  exact (RingHom.etale_algebraMap.mpr hS).2
+  exact (RingHom.etale_algebraMap.mpr hS).finitePresentation
 
 /-- If every stage of a filtered colimit presentation of `S` over `R` is ind-étale,
 then `S` is ind-étale over `R`. -/
@@ -67,19 +64,19 @@ theorem of_colimitPresentation {ι : Type u} [SmallCategory ι] [IsFiltered ι]
     (CommAlgCat.finitePresentation_le_isFinitelyPresentable R))]
   exact ⟨ι, ‹_›, ‹_›, P, fun i => (iff_ind_etale R _).mp (h i)⟩
 
-instance : (CommAlgCat.etale R).IsClosedUnderIsomorphisms := by
+instance : (CommAlgCat.etale.{u} R).IsClosedUnderIsomorphisms := by
   rw [CommAlgCat.etale_eq]
   exact RingHom.Etale.respectsIso.isClosedUnderIsomorphisms_toObjectProperty R
 
 /-- Étale algebras are closed under finite products. -/
 instance (I : Type u) [Finite I] :
-    (CommAlgCat.etale R).IsClosedUnderLimitsOfShape (Discrete I) where
+    (CommAlgCat.etale.{u} R).IsClosedUnderLimitsOfShape (Discrete I) where
   limitsOfShape_le := by
     rintro X ⟨h⟩
     have (i : I) : Algebra.Etale R (h.diag.obj ⟨i⟩) := h.prop_diag_obj _
-    have hpi : (CommAlgCat.etale R) (CommAlgCat.of R (∀ i, h.diag.obj ⟨i⟩)) :=
+    have hpi : (CommAlgCat.etale.{u} R) (CommAlgCat.of R (∀ i, h.diag.obj ⟨i⟩)) :=
       inferInstanceAs (Algebra.Etale R _)
-    exact (CommAlgCat.etale R).prop_of_iso
+    exact (CommAlgCat.etale.{u} R).prop_of_iso
       (h.isLimit.conePointsIsoOfNatIso
         (CommAlgCat.isLimitPiFan fun i ↦ h.diag.obj ⟨i⟩) Discrete.natIsoFunctor).symm hpi
 
@@ -114,8 +111,8 @@ lemma isSeparable_of_algHom_to_isLocalRing {A B : Type u} [CommRing A] [CommRing
     [Algebra A k] [Algebra A L] [Algebra k L] [IsScalarTower A k L]
     (φ : B →ₐ[A] L) (b : B) : IsSeparable k (φ b) := by
   obtain ⟨ι, hcat, hfilt, P, hP⟩ := IndEtale.exists_colimitPresentation (R := A) (S := B)
-  letI : SmallCategory ι := hcat
-  letI : IsFiltered ι := hfilt
+  let : SmallCategory ι := hcat
+  let : IsFiltered ι := hfilt
   have hcolim : IsColimit ((forget (CommAlgCat.{u} A)).mapCocone P.cocone) :=
     isColimitOfPreserves (forget (CommAlgCat.{u} A)) P.isColimit
   obtain ⟨i, bᵢ, hbᵢ⟩ := Types.jointly_surjective_of_isColimit hcolim b
@@ -137,7 +134,7 @@ residue fields, for any pair of primes `q ∈ Spec S` lying over `p ∈ Spec R`.
 instance isSeparable_residueField [IndEtale R S] (p : Ideal R) (q : Ideal S)
     [q.LiesOver p] [p.IsPrime] [q.IsPrime]
     [Algebra (Localization.AtPrime p) (Localization.AtPrime q)]
-    [Localization.AtPrime.IsLiesOverAlgebra p q] :
+    [IsScalarTower R (Localization.AtPrime p) (Localization.AtPrime q)] :
     Algebra.IsSeparable p.ResidueField q.ResidueField := by
   -- Every image in `q.ResidueField` of an element of `S` factors through a finite étale
   -- `p.ResidueField`-subalgebra, hence is separable over `p.ResidueField`.
@@ -236,20 +233,22 @@ private lemma exists_isIdempotentElem_mem_of_ne {K C : Type u} [Field K] [CommRi
   classical
   obtain ⟨I, hfin, Ai, hfield, halg, eqv, -⟩ :=
     (Algebra.Etale.iff_exists_algEquiv_prod (K := K) (A := C)).mp inferInstance
-  haveI : Finite I := hfin
-  letI : ∀ i, Field (Ai i) := hfield
-  letI : ∀ i, Algebra K (Ai i) := halg
+  have : Finite I := hfin
+  let : ∀ i, Field (Ai i) := hfield
+  let : ∀ i, Algebra K (Ai i) := halg
   set f : (∀ i, Ai i) →ₐ[K] C := eqv.symm.toAlgHom with hf
   have hfx : ∀ x : C, f (eqv x) = x := fun x ↦ eqv.symm_apply_apply x
-  haveI : (p₁.comap f).IsPrime := inferInstance
-  haveI : (p₂.comap f).IsPrime := inferInstance
-  obtain ⟨j₁, hj₁⟩ := exists_eq_ker_evalRingHom (p₁.comap f)
-  obtain ⟨j₂, hj₂⟩ := exists_eq_ker_evalRingHom (p₂.comap f)
+  have : (p₁.comap f.toRingHom).IsPrime := inferInstance
+  have : (p₂.comap f.toRingHom).IsPrime := inferInstance
+  obtain ⟨j₁, hj₁⟩ := exists_eq_ker_evalRingHom (p₁.comap f.toRingHom)
+  obtain ⟨j₂, hj₂⟩ := exists_eq_ker_evalRingHom (p₂.comap f.toRingHom)
   have hj : j₁ ≠ j₂ := by
     rintro rfl
     refine h (SetLike.ext fun x ↦ ?_)
-    have h₁ : x ∈ p₁ ↔ eqv x ∈ p₁.comap f := by rw [Ideal.mem_comap, hfx]
-    have h₂ : x ∈ p₂ ↔ eqv x ∈ p₂.comap f := by rw [Ideal.mem_comap, hfx]
+    have h₁ : x ∈ p₁ ↔ eqv x ∈ p₁.comap f.toRingHom := by
+      rw [Ideal.mem_comap, AlgHom.coe_toRingHom, hfx]
+    have h₂ : x ∈ p₂ ↔ eqv x ∈ p₂.comap f.toRingHom := by
+      rw [Ideal.mem_comap, AlgHom.coe_toRingHom, hfx]
     rw [h₁, h₂, hj₁, hj₂]
   have hsingle : Pi.single j₁ (1 : Ai j₁) * Pi.single j₁ 1 = Pi.single j₁ 1 := by
     funext k
@@ -258,7 +257,7 @@ private lemma exists_isIdempotentElem_mem_of_ne {K C : Type u} [Field K] [CommRi
     · simp [Pi.single_eq_of_ne hk]
   refine ⟨f ((1 : ∀ i, Ai i) - Pi.single j₁ 1),
     (IsIdempotentElem.one_sub hsingle).map f, ?_, ?_⟩
-  · have hz : ((1 : ∀ i, Ai i) - Pi.single j₁ 1) ∈ p₁.comap f := by
+  · have hz : ((1 : ∀ i, Ai i) - Pi.single j₁ 1) ∈ p₁.comap f.toRingHom := by
       rw [hj₁, RingHom.mem_ker]
       change (1 : ∀ i, Ai i) j₁ - Pi.single j₁ (1 : Ai j₁) j₁ = 0
       simp
@@ -266,7 +265,7 @@ private lemma exists_isIdempotentElem_mem_of_ne {K C : Type u} [Field K] [CommRi
   · have h1f : (1 : C) - f ((1 : ∀ i, Ai i) - Pi.single j₁ 1) = f (Pi.single j₁ 1) := by
       rw [map_sub, map_one, sub_sub_cancel]
     rw [h1f]
-    have hz : (Pi.single j₁ (1 : Ai j₁) : ∀ i, Ai i) ∈ p₂.comap f := by
+    have hz : (Pi.single j₁ (1 : Ai j₁) : ∀ i, Ai i) ∈ p₂.comap f.toRingHom := by
       rw [hj₂, RingHom.mem_ker]
       change Pi.single j₁ (1 : Ai j₁) j₂ = 0
       exact Pi.single_eq_of_ne (Ne.symm hj) 1
@@ -288,21 +287,21 @@ theorem exists_isIdempotentElem_of_two_primes {K B : Type u} [Field K] [CommRing
   let φ : P.diag.obj i →ₐ[K] B := (P.ι.app i).hom
   let x' : P.diag.obj i := x₀
   replace hx' : φ x' = x := by simpa using hx'
-  haveI : Algebra.Etale K (P.diag.obj i) := hP i
+  have : Algebra.Etale K (P.diag.obj i) := hP i
   -- The contractions of `q₁` and `q₂` to the étale stage are distinct primes.
-  haveI : (q₁.comap φ).IsPrime := inferInstance
-  haveI : (q₂.comap φ).IsPrime := inferInstance
-  have hne : q₁.comap φ ≠ q₂.comap φ := by
+  have : (q₁.comap φ.toRingHom).IsPrime := inferInstance
+  have : (q₂.comap φ.toRingHom).IsPrime := inferInstance
+  have hne : q₁.comap φ.toRingHom ≠ q₂.comap φ.toRingHom := by
     intro he
     apply hx
     rw [← hx']
     constructor
     · intro h1
-      have hm : x' ∈ q₁.comap φ := Ideal.mem_comap.mpr h1
+      have hm : x' ∈ q₁.comap φ.toRingHom := Ideal.mem_comap.mpr h1
       rw [he] at hm
       exact Ideal.mem_comap.mp hm
     · intro h2
-      have hm : x' ∈ q₂.comap φ := Ideal.mem_comap.mpr h2
+      have hm : x' ∈ q₂.comap φ.toRingHom := Ideal.mem_comap.mpr h2
       rw [← he] at hm
       exact Ideal.mem_comap.mp hm
   obtain ⟨e', he', hm₁, hm₂⟩ := exists_isIdempotentElem_mem_of_ne (K := K) hne
@@ -360,7 +359,8 @@ lemma isStableUnderBaseChange : IsStableUnderBaseChange IndEtale := by
   intro R S R' S' _ _ _ _ _ _ _ _ _ _ _ hpush hRS
   rw [iff_ind_etale] at hRS ⊢
   rw [← CommRingCat.isPushout_iff_isPushout] at hpush
-  exact (inferInstance : (MorphismProperty.ind CommRingCat.etale).IsStableUnderCobaseChange).1
+  exact (inferInstance :
+    (MorphismProperty.ind CommRingCat.etale).IsStableUnderCobaseChange).of_isPushout
     hpush.flip hRS
 
 /-- Ind-étale is equivalent to ind-ind-étale. -/
@@ -378,8 +378,9 @@ lemma iff_ind_indEtale (f : R →+* S) :
 lemma of_isColimit {R S : CommRingCat.{u}} (f : R ⟶ S) (J : Type u) [SmallCategory J]
     [IsFiltered J] (D : J ⥤ CommRingCat.{u}) {t : (Functor.const J).obj R ⟶ D}
     {c : D ⟶ (Functor.const J).obj S} (hc : IsColimit (.mk _ c))
-    (htc : ∀ i, (t.app i).hom.IndEtale ∧ t.app i ≫ c.app i = f) : f.hom.IndEtale :=
-  (iff_ind_indEtale _).mpr ⟨J, ‹_›, ‹_›, D, t, c, hc, by simpa using htc⟩
+    (htc : ∀ i, (t.app i).hom.IndEtale ∧ t.app i ≫ c.app i = f) : f.hom.IndEtale := by
+  refine (iff_ind_indEtale _).mpr ⟨J, ‹_›, ‹_›, D, t, c, hc, fun j ↦ ?_⟩
+  exact htc j
 
 /-- Ind-étale algebras are equivalent to ind-ind-étale algebras. -/
 theorem _root_.Algebra.IndEtale.iff_ind_indEtale [Algebra R S] :
@@ -418,9 +419,9 @@ theorem exists_isIdempotentElem_tensorProduct_of_residueField_ne {K B : Type u}
     (h : ¬ Function.Bijective (algebraMap K q.ResidueField)) :
     ∃ e : q.ResidueField ⊗[K] B, IsIdempotentElem e ∧ e ≠ 0 ∧ e ≠ 1 := by
   classical
-  haveI : Algebra.IsSeparable K q.ResidueField := isSeparable_residueField_of_field q
+  have : Algebra.IsSeparable K q.ResidueField := isSeparable_residueField_of_field q
   -- `κ(q) ⊗[K] B` is ind-étale over `κ(q)` by base change.
-  haveI : Algebra.IndEtale q.ResidueField (q.ResidueField ⊗[K] B) := by
+  have : Algebra.IndEtale q.ResidueField (q.ResidueField ⊗[K] B) := by
     have hbc := RingHom.IsStableUnderBaseChange.tensorProduct
       RingHom.IndEtale.isStableUnderBaseChange (R := K) (S := B) q.ResidueField
       ((RingHom.IndEtale.algebraMap_iff (R := K) (S := B)).mpr inferInstance)
@@ -430,8 +431,8 @@ theorem exists_isIdempotentElem_tensorProduct_of_residueField_ne {K B : Type u}
   suffices hp : ∃ P₁ P₂ : Ideal (q.ResidueField ⊗[K] B),
       P₁.IsPrime ∧ P₂.IsPrime ∧ P₁ ≠ P₂ by
     obtain ⟨P₁, P₂, hP₁, hP₂, hPne⟩ := hp
-    haveI := hP₁
-    haveI := hP₂
+    have := hP₁
+    have := hP₂
     exact exists_isIdempotentElem_of_two_primes (K := q.ResidueField) hPne
   -- An element `y` of the residue field not in the image of `K`.
   obtain ⟨y, hy⟩ : ∃ y : q.ResidueField, y ∉ (algebraMap K q.ResidueField).range :=
@@ -501,10 +502,11 @@ theorem exists_isIdempotentElem_tensorProduct_of_residueField_ne {K B : Type u}
       rw [map_sub, hΦ₂tmul y b₂, hΦ₂tmul 1 b₁, map_one, one_mul, hyb, map_mul, sub_mul]
     rw [hcalc]
     exact mul_ne_zero (sub_ne_zero_of_ne (by rw [hσ]; exact hyne)) hβ₂Ω
-  refine ⟨RingHom.ker Φ₁, RingHom.ker Φ₂, RingHom.ker_isPrime _, RingHom.ker_isPrime _, ?_⟩
+  refine ⟨RingHom.ker Φ₁.toRingHom, RingHom.ker Φ₂.toRingHom,
+    RingHom.ker_isPrime _, RingHom.ker_isPrime _, ?_⟩
   intro hk
   apply hw₂
-  have hmem : (y ⊗ₜ[K] b₂ - 1 ⊗ₜ[K] b₁ : q.ResidueField ⊗[K] B) ∈ RingHom.ker Φ₁ :=
+  have hmem : (y ⊗ₜ[K] b₂ - 1 ⊗ₜ[K] b₁ : q.ResidueField ⊗[K] B) ∈ RingHom.ker Φ₁.toRingHom :=
     RingHom.mem_ker.mpr hw₁
   rw [hk] at hmem
   exact RingHom.mem_ker.mp hmem
@@ -521,14 +523,14 @@ instance : Nonempty {A : Subalgebra R S // A.FG} :=
   ⟨⊥, Subalgebra.fg_bot⟩
 
 instance : IsDirected {A : Subalgebra R S // A.FG} (· ≤ ·) :=
-  ⟨fun A B ↦ ⟨⟨A.1 ⊔ B.1, A.2.sup B.2⟩,
+  ⟨fun A B ↦ ⟨⟨A.val ⊔ B.val, A.property.sup B.property⟩,
     Subtype.coe_le_coe.mp le_sup_left, Subtype.coe_le_coe.mp le_sup_right⟩⟩
 
 variable (R S) in
 /-- The filtered diagram of the finitely generated subalgebras of an `R`-algebra `S`. -/
 @[simps]
 def fgDiag : {A : Subalgebra R S // A.FG} ⥤ CommAlgCat.{u} R where
-  obj A := .of R A.1
+  obj A := .of R A.val
   map h := CommAlgCat.ofHom (Subalgebra.inclusion (Subtype.coe_le_coe.mpr h.le))
   map_id _ := CommAlgCat.hom_ext (AlgHom.ext fun _ ↦ rfl)
   map_comp _ _ := CommAlgCat.hom_ext (AlgHom.ext fun _ ↦ rfl)
@@ -538,14 +540,14 @@ private def descFun (c : Cocone (fgDiag R S)) (x : S) : c.pt :=
     ⟨x, Algebra.self_mem_adjoin_singleton R x⟩
 
 private lemma descFun_eq {c : Cocone (fgDiag R S)} (A : {A : Subalgebra R S // A.FG})
-    {x : S} (hx : x ∈ A.1) :
+    {x : S} (hx : x ∈ A.val) :
     descFun c x = (c.ι.app A).hom ⟨x, hx⟩ := by
   have h : (⟨Algebra.adjoin R {x}, fg_def.mpr ⟨{x}, Set.finite_singleton x, rfl⟩⟩ :
       {A : Subalgebra R S // A.FG}) ≤ A :=
     Subtype.coe_le_coe.mp (Algebra.adjoin_le (Set.singleton_subset_iff.mpr hx))
   have key := congrArg (fun f ↦ f.hom ⟨x, Algebra.self_mem_adjoin_singleton R x⟩)
     (c.w (homOfLE h))
-  simpa [descFun] using key.symm
+  exact key.symm
 
 private def descAlgHom (c : Cocone (fgDiag R S)) : S →ₐ[R] c.pt where
   toFun := descFun c
@@ -582,16 +584,16 @@ def fgColimitPresentation :
     ColimitPresentation {A : Subalgebra R S // A.FG} (CommAlgCat.of R S) where
   diag := fgDiag R S
   ι :=
-    { app A := CommAlgCat.ofHom A.1.val
+    { app A := CommAlgCat.ofHom A.val.val
       naturality _ _ _ := CommAlgCat.hom_ext (AlgHom.ext fun _ ↦ rfl) }
   isColimit :=
     { desc c := CommAlgCat.ofHom (descAlgHom c)
-      fac c A := CommAlgCat.hom_ext (AlgHom.ext fun x ↦ descFun_eq A x.2)
+      fac c A := CommAlgCat.hom_ext (AlgHom.ext fun x ↦ descFun_eq A x.property)
       uniq c m hm := by
         refine CommAlgCat.hom_ext (AlgHom.ext fun x ↦ ?_)
         have key := congrArg (fun f ↦ f.hom ⟨x, Algebra.self_mem_adjoin_singleton R x⟩)
           (hm ⟨Algebra.adjoin R {x}, fg_def.mpr ⟨{x}, Set.finite_singleton x, rfl⟩⟩)
-        simpa [descAlgHom, descFun] using key }
+        exact key }
 
 end Subalgebra
 
@@ -601,6 +603,6 @@ theorem Algebra.IndEtale.of_forall_fg_etale
     (h : ∀ A : Subalgebra R S, A.FG → Algebra.Etale R A) :
     Algebra.IndEtale R S :=
   ⟨{A : Subalgebra R S // A.FG}, inferInstance, inferInstance,
-    Subalgebra.fgColimitPresentation R S, fun A ↦ h A.1 A.2⟩
+    Subalgebra.fgColimitPresentation R S, fun A ↦ h A.val A.property⟩
 
 end FGColimitPresentation

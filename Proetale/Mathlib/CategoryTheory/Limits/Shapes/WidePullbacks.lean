@@ -62,7 +62,7 @@ namespace WidePullbackCone
 
 variable {ι : Type*} {X : C} {Y : ι → C} {f : ∀ i, Y i ⟶ X}
 
-def isPullback_sum {α β : Type*} {X : C} {Y : α ⊕ β → C}
+theorem isPullback_sum {α β : Type*} {X : C} {Y : α ⊕ β → C}
     {f : ∀ i, Y i ⟶ X} (c : WidePullbackCone f)
     (cl : WidePullbackCone (fun i ↦ f (.inl i))) (cr : WidePullbackCone (fun i ↦ f (.inr i)))
     (hc : IsLimit c) (hcl : IsLimit cl) (hcr : IsLimit cr) :
@@ -82,7 +82,7 @@ def isPullback_sum {α β : Type*} {X : C} {Y : α ⊕ β → C}
   · intro s m h1 h2
     apply WidePullbackCone.IsLimit.hom_ext hc <;> simp [← h1, ← h2]
 
-def isPullback_of_isCompl {α β γ : Type*} {X : C}
+theorem isPullback_of_isCompl {α β γ : Type*} {X : C}
     {Y : γ → C} (f : ∀ i, Y i ⟶ X) (il : α → γ) (ir : β → γ)
     (hlr : IsCompl (Set.range il) (Set.range ir))
     (hil : il.Injective) (hir : ir.Injective)
@@ -98,7 +98,7 @@ def isPullback_of_isCompl {α β γ : Type*} {X : C}
       forall_const] at hlr
     obtain ⟨x, rfl⟩ | ⟨x, rfl⟩ := hlr.2 x <;> simp
   let e : α ⊕ β ≃ γ :=
-    .ofBijective (Sum.elim il ir) ⟨hil.sumElim hir (Set.disjoint_range_iff.mp hlr.1), this⟩
+    .ofBijective (Sum.elim il ir) ⟨hil.sumElim hir (Set.disjoint_range_iff.mp hlr.disjoint), this⟩
   let c' : WidePullbackCone (fun i ↦ f (e i)) := c.reindex e
   have hc' : IsLimit c' :=
     (WidePullbackCone.reindexIsLimitEquiv _ _).symm hc
@@ -124,13 +124,16 @@ lemma isPullback_of_isCompl' {α β : Type*} {X : C}
       simp [cl]
     · intro t m hm h
       simpa [cl] using h ()
-  convert c.isPullback_of_isCompl _ _ _ (by simpa)
-    (Function.injective_of_subsingleton _) hl cl d hc hcl hd
-  apply WidePullbackCone.IsLimit.hom_ext hcl
-  · simp only [WidePullbackCone.IsLimit.lift_base]
-    simp [cl]
-  · simp only [WidePullbackCone.IsLimit.lift_π]
-    simp [cl]
+  have hlift : WidePullbackCone.IsLimit.lift hcl c.base
+      (fun _ : Unit ↦ c.π i) (by simp) = c.π i := by
+    apply WidePullbackCone.IsLimit.hom_ext hcl
+    · simp only [WidePullbackCone.IsLimit.lift_base]
+      simp [cl]
+    · simp only [WidePullbackCone.IsLimit.lift_π]
+      simp [cl]
+  rw [← hlift]
+  exact isPullback_of_isCompl f (fun _ : Unit ↦ i) l (by simpa)
+    (Function.injective_of_subsingleton _) hl c cl d hc hcl hd
 
 lemma isPullback_ne {β : Type*} {X : C}
     {Y : β → C} (f : ∀ i, Y i ⟶ X) (i : β)

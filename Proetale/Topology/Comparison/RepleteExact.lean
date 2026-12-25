@@ -79,7 +79,7 @@ private lemma _root_.AddCommGrpCat.bijective_components_of_isLimit
     isLimitOfPreserves (CategoryTheory.forget AddCommGrpCat.{w'}) hc
   -- Extracting the components of a section of the discrete diagram is bijective.
   have hsec : Function.Bijective
-      (fun (s : (X ⋙ CategoryTheory.forget AddCommGrpCat.{w'}).sections) (i : ι) ↦ s.1 ⟨i⟩) := by
+      (fun (s : (X ⋙ CategoryTheory.forget AddCommGrpCat.{w'}).sections) (i : ι) ↦ s.val ⟨i⟩) := by
     constructor
     · intro s₁ s₂ h
       apply Subtype.ext
@@ -96,7 +96,7 @@ private lemma _root_.AddCommGrpCat.bijective_components_of_isLimit
       rw [hf]
       exact ConcreteCategory.id_apply _
   have key : (fun (t : ToType c.pt) (i : ι) ↦ ConcreteCategory.hom (c.π.app ⟨i⟩) t) =
-      (fun (s : (X ⋙ CategoryTheory.forget AddCommGrpCat.{w'}).sections) (i : ι) ↦ s.1 ⟨i⟩) ∘
+      (fun (s : (X ⋙ CategoryTheory.forget AddCommGrpCat.{w'}).sections) (i : ι) ↦ s.val ⟨i⟩) ∘
         (Types.isLimitEquivSections hT) := by
     funext t i
     exact (Types.isLimitEquivSections_apply hT ⟨i⟩ t).symm
@@ -163,64 +163,64 @@ lemma _root_.AddCommGrpCat.surjective_limMap
   obtain ⟨x0, hx0⟩ := hsurj (op 0) (y 0)
   let x : ∀ n, {v : ToType (F.obj (op n)) // ConcreteCategory.hom (τ.app (op n)) v = y n} :=
     fun n ↦ Nat.rec ⟨x0, hx0⟩
-      (fun m ih ↦ ⟨(step m ih.1 ih.2).choose, (step m ih.1 ih.2).choose_spec.1⟩) n
-  have hxc : ∀ n, ConcreteCategory.hom (SequentialSystem.transition F n) (x (n + 1)).1 =
-      (x n).1 :=
-    fun n ↦ (step n (x n).1 (x n).2).choose_spec.2
+      (fun m ih ↦ ⟨(step m ih.val ih.property).choose, (step m ih.val ih.property).choose_spec.1⟩) n
+  have hxc : ∀ n, ConcreteCategory.hom (SequentialSystem.transition F n) (x (n + 1)).val =
+      (x n).val :=
+    fun n ↦ (step n (x n).val (x n).property).choose_spec.2
   -- Compatibility for all `m ≤ n` follows from successive compatibility by induction.
   have hxall : ∀ (m n : ℕ) (h : m ≤ n),
-      ConcreteCategory.hom (F.map (homOfLE h).op) (x n).1 = (x m).1 := by
+      ConcreteCategory.hom (F.map (homOfLE h).op) (x n).val = (x m).val := by
     intro m n h
     induction n, h using Nat.le_induction with
     | base =>
       have h1 : (homOfLE (le_refl m)).op = 𝟙 (op m) := rfl
-      calc ConcreteCategory.hom (F.map (homOfLE (le_refl m)).op) (x m).1
-          = ConcreteCategory.hom (F.map (𝟙 (op m))) (x m).1 := by rw [h1]
-        _ = ConcreteCategory.hom (𝟙 (F.obj (op m))) (x m).1 := by rw [F.map_id]
-        _ = (x m).1 := ConcreteCategory.id_apply _
+      calc ConcreteCategory.hom (F.map (homOfLE (le_refl m)).op) (x m).val
+          = ConcreteCategory.hom (F.map (𝟙 (op m))) (x m).val := by rw [h1]
+        _ = ConcreteCategory.hom (𝟙 (F.obj (op m))) (x m).val := by rw [F.map_id]
+        _ = (x m).val := ConcreteCategory.id_apply _
     | succ n hmn ih =>
       have hsplit : (homOfLE (le_trans hmn (Nat.le_succ n))).op =
           (homOfLE (Nat.le_succ n)).op ≫ (homOfLE hmn).op := rfl
       calc ConcreteCategory.hom (F.map (homOfLE (le_trans hmn (Nat.le_succ n))).op)
-            (x (n + 1)).1
+            (x (n + 1)).val
           = ConcreteCategory.hom
-              (F.map ((homOfLE (Nat.le_succ n)).op ≫ (homOfLE hmn).op)) (x (n + 1)).1 := by
+              (F.map ((homOfLE (Nat.le_succ n)).op ≫ (homOfLE hmn).op)) (x (n + 1)).val := by
             rw [hsplit]
         _ = ConcreteCategory.hom
               (F.map (homOfLE (Nat.le_succ n)).op ≫ F.map (homOfLE hmn).op)
-              (x (n + 1)).1 := by
+              (x (n + 1)).val := by
             rw [Functor.map_comp]
         _ = ConcreteCategory.hom (F.map (homOfLE hmn).op)
-              (ConcreteCategory.hom (SequentialSystem.transition F n) (x (n + 1)).1) :=
+              (ConcreteCategory.hom (SequentialSystem.transition F n) (x (n + 1)).val) :=
             ConcreteCategory.comp_apply _ _ _
-        _ = ConcreteCategory.hom (F.map (homOfLE hmn).op) (x n).1 := by rw [hxc n]
-        _ = (x m).1 := ih
+        _ = ConcreteCategory.hom (F.map (homOfLE hmn).op) (x n).val := by rw [hxc n]
+        _ = (x m).val := ih
   -- Assemble the family into an element of the limit.
   have hLF : IsLimit ((CategoryTheory.forget AddCommGrpCat.{w}).mapCone (limit.cone F)) :=
     isLimitOfPreserves (CategoryTheory.forget AddCommGrpCat.{w}) (limit.isLimit F)
-  have hmemsec : (fun k : ℕᵒᵖ ↦ (x k.unop).1) ∈
+  have hmemsec : (fun k : ℕᵒᵖ ↦ (x k.unop).val) ∈
       (F ⋙ CategoryTheory.forget AddCommGrpCat.{w}).sections := by
     intro k k' f
     exact hxall k'.unop k.unop (leOfHom f.unop)
-  refine ⟨(Types.isLimitEquivSections hLF).symm ⟨fun k ↦ (x k.unop).1, hmemsec⟩, ?_⟩
+  refine ⟨(Types.isLimitEquivSections hLF).symm ⟨fun k ↦ (x k.unop).val, hmemsec⟩, ?_⟩
   have hπ : ∀ k : ℕᵒᵖ, ConcreteCategory.hom (limit.π F k)
-      ((Types.isLimitEquivSections hLF).symm ⟨fun k ↦ (x k.unop).1, hmemsec⟩) =
-      (x k.unop).1 :=
+      ((Types.isLimitEquivSections hLF).symm ⟨fun k ↦ (x k.unop).val, hmemsec⟩) =
+      (x k.unop).val :=
     fun k ↦ Types.isLimitEquivSections_symm_apply hLF _ k
   refine Concrete.limit_ext _ _ _ fun k ↦ ?_
   calc ConcreteCategory.hom (limit.π G k) (ConcreteCategory.hom (limMap τ)
-        ((Types.isLimitEquivSections hLF).symm ⟨fun k ↦ (x k.unop).1, hmemsec⟩))
+        ((Types.isLimitEquivSections hLF).symm ⟨fun k ↦ (x k.unop).val, hmemsec⟩))
       = ConcreteCategory.hom (limMap τ ≫ limit.π G k)
-          ((Types.isLimitEquivSections hLF).symm ⟨fun k ↦ (x k.unop).1, hmemsec⟩) :=
+          ((Types.isLimitEquivSections hLF).symm ⟨fun k ↦ (x k.unop).val, hmemsec⟩) :=
         (ConcreteCategory.comp_apply _ _ _).symm
     _ = ConcreteCategory.hom (limit.π F k ≫ τ.app k)
-          ((Types.isLimitEquivSections hLF).symm ⟨fun k ↦ (x k.unop).1, hmemsec⟩) :=
+          ((Types.isLimitEquivSections hLF).symm ⟨fun k ↦ (x k.unop).val, hmemsec⟩) :=
         ConcreteCategory.congr_hom (limMap_π τ k) _
     _ = ConcreteCategory.hom (τ.app k) (ConcreteCategory.hom (limit.π F k)
-          ((Types.isLimitEquivSections hLF).symm ⟨fun k ↦ (x k.unop).1, hmemsec⟩)) :=
+          ((Types.isLimitEquivSections hLF).symm ⟨fun k ↦ (x k.unop).val, hmemsec⟩)) :=
         ConcreteCategory.comp_apply _ _ _
-    _ = ConcreteCategory.hom (τ.app k) (x k.unop).1 := by rw [hπ k]
-    _ = y k.unop := (x k.unop).2
+    _ = ConcreteCategory.hom (τ.app k) (x k.unop).val := by rw [hπ k]
+    _ = y k.unop := (x k.unop).property
 
 /-- For a `ℕ`-indexed family of abelian groups with surjective maps
 `f n : G (n + 1) → G n`, the "telescope" map `(xₙ)ₙ ↦ (xₙ - f n (xₙ₊₁))ₙ` on the product
@@ -334,15 +334,15 @@ theorem shortExact_limMap
       ((CategoryTheory.evaluation ℕᵒᵖ (Sheaf (ProEt.topology S) Ab.{u + 1})).obj k)
       T.zero).symm ((hT k).exact.fIsKernel)
   -- `lim` preserves this kernel fork.
-  haveI hpl : PreservesLimitsOfSize.{0, 0}
+  have hpl : PreservesLimitsOfSize.{0, 0}
       (lim : (ℕᵒᵖ ⥤ Sheaf (ProEt.topology S) Ab.{u + 1}) ⥤ _) :=
     Adjunction.rightAdjoint_preservesLimits constLimAdj
-  haveI : PreservesLimit (parallelPair T.g 0)
+  have : PreservesLimit (parallelPair T.g 0)
       (lim : (ℕᵒᵖ ⥤ Sheaf (ProEt.topology S) Ab.{u + 1}) ⥤ _) :=
     PreservesLimitsOfShape.preservesLimit
   have hK' : IsLimit (KernelFork.ofι ((T.map lim).f) ((T.map lim).zero)) :=
     isLimitForkMapOfIsLimit' lim T.zero hK
-  haveI hmono : Mono ((T.map lim).f) := mono_of_isLimit_fork hK'
+  have hmono : Mono ((T.map lim).f) := mono_of_isLimit_fork hK'
   have hexact : (T.map lim).Exact := ShortComplex.exact_of_f_is_kernel _ hK'
   -- The epimorphism part, via sections over weakly contractible objects.
   have hepi : Epi ((T.map lim).g) := by
@@ -352,19 +352,19 @@ theorem shortExact_limMap
         (ConcreteCategory.hom (limMap (Functor.whiskerRight T.g (secW W)))) := by
       refine AddCommGrpCat.surjective_limMap (Functor.whiskerRight T.g (secW W)) ?_ ?_
       · intro k
-        haveI : Epi (T.g.app k) := (hT k).epi_g
+        have : Epi (T.g.app k) := (hT k).epi_g
         exact AffineProEt.surjective_app_of_epi (T.g.app k) hW
       · intro n x hx
         -- Sections over `W` of the levelwise short exact sequence are exact.
         have hex : ((T.map ((CategoryTheory.evaluation ℕᵒᵖ
             (Sheaf (ProEt.topology S) Ab.{u + 1})).obj (op n))).map (secW W)).Exact := by
-          haveI := (hT (op n)).mono_f
+          have := (hT (op n)).mono_f
           exact ShortComplex.Exact.map_of_mono_of_preservesKernel (hT (op n)).exact
             (secW W) (hT (op n)).mono_f inferInstance
         rw [ShortComplex.ab_exact_iff] at hex
         obtain ⟨a, ha⟩ := hex x hx
         -- Lift `a` along the transition of `T.X₁`, which is surjective on sections.
-        haveI : Epi (SequentialSystem.transition T.X₁ n) := h1 n
+        have : Epi (SequentialSystem.transition T.X₁ n) := h1 n
         obtain ⟨a', ha'⟩ := AffineProEt.surjective_app_of_epi
           (SequentialSystem.transition T.X₁ n) hW a
         refine ⟨ConcreteCategory.hom ((secW W).map (T.f.app (op (n + 1)))) a', ?_, ?_⟩
@@ -464,12 +464,12 @@ private lemma telescope_comp_π (n : ℕ) :
     telescope G ≫ Pi.π (fun n : ℕ ↦ G.obj (op n)) n =
       Pi.π (fun n : ℕ ↦ G.obj (op n)) n -
         Pi.π (fun n : ℕ ↦ G.obj (op n)) (n + 1) ≫ SequentialSystem.transition G n := by
-  simp only [telescope, Preadditive.sub_comp, Category.id_comp, Pi.lift_π]
+  simp [telescope, Preadditive.sub_comp]
 
 /-- The `n`-th component of the comparison morphism. -/
 private lemma limToPi_π (n : ℕ) :
     limToPi G ≫ Pi.π (fun n : ℕ ↦ G.obj (op n)) n = limit.π G (op n) := by
-  simp only [limToPi, Pi.lift_π]
+  simp [limToPi]
 
 lemma limToPi_comp_telescope : limToPi G ≫ telescope G = 0 := by
   -- Check componentwise with `Limits.Pi.hom_ext`: the `n`-th component of the composite
@@ -514,7 +514,7 @@ theorem shortExact_telescope (hG : ∀ n, Epi (SequentialSystem.transition G n))
       rw [limit.lift_π]
       change m ≫ limit.π G (op n) = h ≫ Pi.π (fun n : ℕ ↦ G.obj (op n)) n
       rw [← limToPi_π, ← Category.assoc, hm]
-  haveI hmono : Mono (limToPi G) := mono_of_isLimit_fork hfork
+  have hmono : Mono (limToPi G) := mono_of_isLimit_fork hfork
   have hexact : (ShortComplex.mk (limToPi G) (telescope G)
       (limToPi_comp_telescope G)).Exact :=
     ShortComplex.exact_of_f_is_kernel _ hfork
@@ -529,7 +529,7 @@ theorem shortExact_telescope (hG : ∀ n, Epi (SequentialSystem.transition G n))
     have hstep : ∀ n, Function.Surjective
         (ConcreteCategory.hom ((secW W).map (SequentialSystem.transition G n))) := by
       intro n
-      haveI : Epi (SequentialSystem.transition G n) := hG n
+      have : Epi (SequentialSystem.transition G n) := hG n
       exact AffineProEt.surjective_app_of_epi (SequentialSystem.transition G n) hW
     -- Solve the telescope equation on sections.
     obtain ⟨x, hx⟩ := AddCommGroup.surjective_sub_shift

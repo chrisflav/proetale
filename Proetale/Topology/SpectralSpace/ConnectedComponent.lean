@@ -35,7 +35,8 @@ lemma exists_subset_isOpen_isCompact_inter_eq_inter_of_prespectralSpace
   obtain ⟨Us, hUs, hUsC⟩ := Opens.isBasis_iff_cover.mp (PrespectralSpace.isBasis_opens X) ⟨B, hB⟩
   have heq := congr($(hUsC).carrier)
   simp only [Opens.carrier_eq_coe, Opens.coe_sSup] at heq
-  obtain ⟨t, ht⟩ := h2.elim_finite_subcover (U := fun i : Us ↦ i.1) (fun i ↦ i.1.2) (by simp [heq])
+  obtain ⟨t, ht⟩ := h2.elim_finite_subcover (U := fun i : Us ↦ i.val)
+    (fun i ↦ i.val.is_open') (by simp [heq])
   use ⋃ i ∈ t, i
   refine ⟨?_, ?_, ?_, ?_⟩
   · rw [heq]
@@ -44,8 +45,8 @@ lemma exists_subset_isOpen_isCompact_inter_eq_inter_of_prespectralSpace
       exists_and_right] at hi
     simp only [Set.mem_iUnion, SetLike.mem_coe, exists_prop]
     grind
-  · exact isOpen_biUnion (fun i hi ↦ i.1.2)
-  · exact t.finite_toSet.isCompact_biUnion fun i hi ↦ hUs i.2
+  · exact isOpen_biUnion (fun i hi ↦ i.val.is_open')
+  · exact t.finite_toSet.isCompact_biUnion fun i hi ↦ hUs i.property
   · refine subset_antisymm ?_ (by simpa using ht)
     rw [heq]
     gcongr
@@ -72,7 +73,7 @@ theorem sInter_isClopen_and_mem_eq_connectedComponent {x : X} :
       IsCompact V ∧ (U ∩ V) ∩ S = ∅ ∧ S ⊆ U ∪ V ∧ (U ∩ S).Nonempty ∧ (V ∩ S).Nonempty := by
     obtain ⟨B, C, hB, hC, hBC, hBn, hCn, h⟩ := this
     push Not at h
-    have hS : IsClosed S := isClosed_iInter fun U ↦ U.2.1.1
+    have hS : IsClosed S := isClosed_iInter fun U ↦ U.property.1.1
     obtain ⟨U, hUB, hU, hUc, hUSB⟩ :=
         exists_subset_isOpen_isCompact_inter_eq_inter_of_prespectralSpace S B hB <| by
       apply IsClosed.isCompact
@@ -97,17 +98,24 @@ theorem sInter_isClopen_and_mem_eq_connectedComponent {x : X} :
   have : Nonempty {U // IsClopen U ∧ x ∈ U} := ⟨⟨⊤, by simp [isClopen_univ]⟩⟩
   obtain ⟨W, hxW, hW, hUVW⟩ : ∃ W : Set X, x ∈ W ∧ IsClopen W ∧ U ∩ V ∩ W = ∅ := by
     obtain ⟨W, hW⟩ := IsCompact.elim_directed_family_closed
-      (IsCompact.inter_of_isOpen hUc hVc hU hV) _ (·.2.1.1) hUVS
-      fun i j ↦ ⟨⟨i.1 ∩ j.1, i.2.1.inter j.2.1, i.2.2, j.2.2⟩, by simp⟩
-    use W, W.2.2, W.2.1
+      (IsCompact.inter_of_isOpen hUc hVc hU hV)
+      (fun i : { U : Set X // IsClopen U ∧ x ∈ U } ↦ (i : Set X))
+      (fun i ↦ i.property.1.1) (Set.disjoint_iff_inter_eq_empty.mpr hUVS)
+      fun i j ↦ ⟨⟨i.val ∩ j.val,
+        i.property.1.inter j.property.1, i.property.2, j.property.2⟩, by simp⟩
+    exact ⟨W, W.property.2, W.property.1, Set.disjoint_iff_inter_eq_empty.mp hW⟩
   obtain ⟨W', hxW', hW', hW'UV⟩ : ∃ W' : Set X, x ∈ W' ∧ IsClopen W' ∧ W' ⊆ U ∪ V := by
     have : (U ∪ V)ᶜ ∩ S = ∅ := by
-      rwa [← Set.diff_eq_compl_inter, Set.diff_eq_empty]
+      rwa [← Set.sdiff_eq_compl_inter, Set.sdiff_eq_empty]
     obtain ⟨W', hW'⟩ := IsCompact.elim_directed_family_closed
-      ((hU.union hV).isClosed_compl.isCompact) _ (·.2.1.1) this
-      fun i j ↦ ⟨⟨i.1 ∩ j.1, i.2.1.inter j.2.1, i.2.2, j.2.2⟩, by simp⟩
-    use W', W'.2.2, W'.2.1
-    rwa [← Set.diff_eq_empty, Set.diff_eq_compl_inter]
+      ((hU.union hV).isClosed_compl.isCompact)
+      (fun i : { U : Set X // IsClopen U ∧ x ∈ U } ↦ (i : Set X))
+      (fun i ↦ i.property.1.1) (Set.disjoint_iff_inter_eq_empty.mpr this)
+      fun i j ↦ ⟨⟨i.val ∩ j.val,
+        i.property.1.inter j.property.1, i.property.2, j.property.2⟩, by simp⟩
+    refine ⟨W', W'.property.2, W'.property.1, ?_⟩
+    rw [← Set.sdiff_eq_empty, Set.sdiff_eq_compl_inter]
+    exact Set.disjoint_iff_inter_eq_empty.mp hW'
   set WW := W ∩ W'
   have hUWW : IsClopen (U ∩ WW) := by
     refine ⟨?_, hU.inter (hW.2.inter hW'.2)⟩
@@ -173,28 +181,28 @@ theorem isClosed_and_iUnion_connectedComponent_eq_iff {T : Set X} :
         simp only [Set.mem_iInter, not_forall] at this
         exact Set.mem_iUnion.mpr this
       obtain ⟨s, hs⟩ :=
-        hT.isCompact.elim_finite_subcover _ (fun U => U.2.1.1.isOpen_compl) hcover
+        hT.isCompact.elim_finite_subcover _ (fun U => U.property.1.1.isOpen_compl) hcover
       have hVcl : IsClopen (⋃ U ∈ s, (U : Set X)ᶜ) :=
-        Set.Finite.isClopen_biUnion s.finite_toSet fun U _ => U.2.1.compl
+        Set.Finite.isClopen_biUnion s.finite_toSet fun U _ => U.property.1.compl
       have hxV : x ∈ (⋃ U ∈ s, (U : Set X)ᶜ) := by
         simpa using Set.mem_iInter.1 hx ⟨⟨_, hVcl⟩, hs⟩
       exact absurd hxV (by
         simp only [Set.mem_iUnion]
         rintro ⟨U, hUs, hxU⟩
-        exact hxU U.2.2)
+        exact hxU U.property.2)
     · intro x hx
-      simp only [Set.coe_setOf, Set.mem_setOf_eq, Set.mem_iInter, Subtype.forall]
+      simp only [Set.mem_ofPred_eq, Set.mem_iInter, Subtype.forall]
       intro U hU hTU
       exact hTU hx
   · rintro ⟨J, hJ⟩
     refine ⟨?_, T, Set.Subset.antisymm (fun z hz => ?_) (fun z hz => ?_)⟩
-    · have : IsClosed (⋂ U : J, (U : Set X)) := isClosed_iInter fun U => (U.1.2).1
+    · have : IsClosed (⋂ U : J, (U : Set X)) := isClosed_iInter fun U => (U.val.property).1
       simpa [hJ] using this
     · rcases Set.mem_iUnion₂.mp hz with ⟨x, hxT, hzx⟩
       have hxInter : x ∈ ⋂ U : J, (U : Set X) := by simpa [hJ] using hxT
       have hzInter : z ∈ ⋂ U : J, (U : Set X) :=
         Set.mem_iInter.2 fun U =>
-          (IsClopen.connectedComponent_subset U.1.2 (Set.mem_iInter.1 hxInter U)) hzx
+          (IsClopen.connectedComponent_subset U.val.property (Set.mem_iInter.1 hxInter U)) hzx
       simpa [hJ] using hzInter
     · exact Set.mem_iUnion₂.mpr ⟨z, hz, mem_connectedComponent⟩
 
@@ -299,7 +307,7 @@ theorem ConnectedComponents.isPreconnected_fiber_of_isPullback {Y T : Type u}
     · rintro ⟨q, hq, rfl⟩
       have hgq : g (eY.symm q) = pullback.fst (ofHom i) (ofHom mkX) q :=
         ConcreteCategory.congr_hom pb.isoPullback_inv_fst q
-      simpa [hgq] using hq
+      simpa [fiberP, hgq] using hq
   -- Work in the explicit subtype pullback `S ⊆ T × X`.
   let eS :
       (pullback (ofHom i) (ofHom mkX) : TopCat) ≃ₜ
@@ -313,13 +321,13 @@ theorem ConnectedComponents.isPreconnected_fiber_of_isPullback {Y T : Type u}
     let A : Set X := ((↑) : X → ConnectedComponents X) ⁻¹' ({i t} : Set (ConnectedComponents X))
     have hA : IsPreconnected A := by
       have hA' : A = connectedComponent x0 := by
-        simpa [A, hx0] using (connectedComponents_preimage_singleton (α := X) (x := x0))
+        simpa [A, hx0] using (connectedComponents_preimage_singleton (X := X) (x := x0))
       simpa [hA'] using (isPreconnected_connectedComponent (x := x0))
-    letI : PreconnectedSpace A := (isPreconnected_iff_preconnectedSpace (s := A)).1 hA
+    let : PreconnectedSpace A := (isPreconnected_iff_preconnectedSpace (s := A)).1 hA
     let φ : A → { p : T × X // i p.1 = (mkX : X → ConnectedComponents X) p.2 } :=
       fun ⟨x, hxA⟩ => ⟨⟨t, x⟩, by simpa [mkX, Set.mem_singleton_iff, A] using hxA.symm⟩
     have hφcont : Continuous φ :=
-      (continuous_const.prodMk continuous_subtype_val).subtype_mk fun ⟨x, hxA⟩ => by
+      (continuous_const.prodMk continuous_subtypeVal).subtype_mk fun ⟨x, hxA⟩ => by
         simpa [mkX, Set.mem_singleton_iff, A] using hxA.symm
     have hRange : Set.range φ = FSt := by
       ext p
@@ -327,11 +335,11 @@ theorem ConnectedComponents.isPreconnected_fiber_of_isPullback {Y T : Type u}
       · rintro ⟨x, rfl⟩
         simp [FSt, φ]
       · intro hp
-        have hxmem : p.1.2 ∈ A := by
-          have h : i p.1.1 = (p.1.2 : ConnectedComponents X) := by simpa [mkX] using p.2
-          have hip : i t = i p.1.1 := by simpa using (congrArg i hp).symm
+        have hxmem : p.val.2 ∈ A := by
+          have h : i p.val.1 = (p.val.2 : ConnectedComponents X) := by simpa [mkX] using p.property
+          have hip : i t = i p.val.1 := by simpa using (congrArg i hp).symm
           simp [A, (hip.trans h).symm]
-        exact ⟨⟨p.1.2, hxmem⟩, Subtype.ext (Prod.ext hp.symm rfl)⟩
+        exact ⟨⟨p.val.2, hxmem⟩, Subtype.ext (Prod.ext hp.symm rfl)⟩
     simpa [hRange, Set.image_univ] using
       isPreconnected_univ.image (f := φ) (hf := hφcont.continuousOn)
   have hfiberP : IsPreconnected fiberP := by
@@ -340,14 +348,17 @@ theorem ConnectedComponents.isPreconnected_fiber_of_isPullback {Y T : Type u}
       constructor
       · intro hq
         refine ⟨eS q, ?_, by simp⟩
-        have hqt : pullback.fst (ofHom i) (ofHom mkX) q = t := by simpa using hq
+        have hqt : pullback.fst (ofHom i) (ofHom mkX) q = t := by simpa [fiberP] using hq
         have : (eS q : T × X).fst = pullback.fst (ofHom i) (ofHom mkX) q := by
-          simpa using congrArg Prod.fst <| congrArg Subtype.val <|
+          change ((TopCat.pullbackIsoProdSubtype (ofHom i) (ofHom mkX)).hom q : T × X).fst = _
+          exact congrArg Prod.fst <| congrArg Subtype.val <|
             TopCat.pullbackIsoProdSubtype_hom_apply (f := ofHom i) (g := ofHom mkX) (x := q)
         simp [FSt, this, hqt]
       · rintro ⟨p, hp, rfl⟩
         have : pullback.fst (ofHom i) (ofHom mkX) (eS.symm p) = (p : T × X).fst := by
-          simpa [eS] using TopCat.pullbackIsoProdSubtype_inv_fst_apply (ofHom i) (ofHom mkX) p
+          change pullback.fst (ofHom i) (ofHom mkX)
+            ((TopCat.pullbackIsoProdSubtype (ofHom i) (ofHom mkX)).inv p) = (p : T × X).fst
+          exact TopCat.pullbackIsoProdSubtype_inv_fst_apply (ofHom i) (ofHom mkX) p
         simp [fiberP, this, show (p : T × X).fst = t by simpa [FSt] using hp]
     simpa [hEq] using hFSt.image (f := eS.symm) (hf := eS.symm.continuous.continuousOn)
   simpa [hsetY] using hfiberP.image (f := eY.symm) (hf := eY.symm.continuous.continuousOn)
@@ -357,9 +368,9 @@ theorem ConnectedComponents.lift_bijective_of_isPullback {Y T : Type u} [Topolog
     [TopologicalSpace T] [CompactSpace T] [T2Space T] [TotallyDisconnectedSpace T]
     {f : C(Y, X)} {g : C(Y, T)} {i : C(T, ConnectedComponents X)}
     (pb : IsPullback (ofHom g) (ofHom f) (ofHom i) (ofHom ⟨mk, continuous_coe⟩)) :
-    Function.Bijective (connectedComponentsLift g.2) := by
+    Function.Bijective (connectedComponentsLift g.continuous_toFun) := by
   refine ⟨?_, ?_⟩
-  · exact Continuous.connectedComponentsLift_injective g.2
+  · exact Continuous.connectedComponentsLift_injective g.continuous_toFun
       (ConnectedComponents.isPreconnected_fiber_of_isPullback pb)
   · intro t
     rcases ConnectedComponents.surjective_fst_of_isPullback pb t with ⟨y, rfl⟩
@@ -370,9 +381,9 @@ theorem ConnectedComponents.isHomeomorph_lift_of_isPullback {Y T : Type u} [Topo
     [TopologicalSpace T] [CompactSpace T] [T2Space T] [TotallyDisconnectedSpace T]
     {f : C(Y, X)} {g : C(Y, T)} {i : C(T, ConnectedComponents X)}
     (pb : IsPullback (ofHom g) (ofHom f) (ofHom i) (ofHom ⟨mk, continuous_coe⟩)) :
-    IsHomeomorph (connectedComponentsLift g.2) :=
+    IsHomeomorph (connectedComponentsLift g.continuous_toFun) :=
   let _ := IsPullback.compactSpace pb
   (isHomeomorph_iff_continuous_bijective (X := ConnectedComponents Y) (Y := T)).mpr
-    ⟨connectedComponentsLift_continuous g.2, lift_bijective_of_isPullback pb⟩
+    ⟨connectedComponentsLift_continuous g.continuous_toFun, lift_bijective_of_isPullback pb⟩
 
 end Spectral

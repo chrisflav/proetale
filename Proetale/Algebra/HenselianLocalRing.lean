@@ -37,32 +37,34 @@ lemma eq_of_isIdempotentElem (p : Ideal R) [p.IsPrime] (L : Type u) [Field L]
     e = 0 ∨ e = 1 := by
   -- Let `R'` be the integral closure of `R` (equivalently, of `R ⧸ p`) in `L`.
   let R' : Subalgebra R L := integralClosure R L
-  haveI : Algebra.IsIntegral R R' := inferInstanceAs (Algebra.IsIntegral R (integralClosure R L))
-  haveI : IsDomain R' := inferInstanceAs (IsDomain (integralClosure R L))
-  haveI : IsIntegrallyClosedIn R' L :=
+  have : Algebra.IsIntegral R R' := inferInstanceAs (Algebra.IsIntegral R (integralClosure R L))
+  have : IsDomain R' := inferInstanceAs (IsDomain (integralClosure R L))
+  have : IsIntegrallyClosedIn R' L :=
     inferInstanceAs (IsIntegrallyClosedIn (integralClosure R L) L)
   -- `R'` is local with residue field algebraic, hence purely inseparable, over that of `R`.
-  haveI hRloc : IsLocalRing R' :=
+  have hRloc : IsLocalRing R' :=
     IsLocalRing.of_henselianLocalRing_of_isIntegral_of_isDomain (R := R)
-  haveI hlochom : IsLocalHom (algebraMap R R') :=
-    ((IsLocalRing.local_hom_TFAE (algebraMap R R')).out 0 4).mpr
-      (IsLocalRing.eq_maximalIdeal (Ideal.isMaximal_comap_of_isIntegral_of_isMaximal _))
-  haveI : Algebra.IsAlgebraic (IsLocalRing.ResidueField R) (IsLocalRing.ResidueField R') :=
+  have hlochom : IsLocalHom (algebraMap R R') :=
+    ((IsLocalRing.local_hom_tfae (algebraMap R R')).out 1 5).mpr
+      (IsLocalRing.eq_maximalIdeal
+        (Ideal.isMaximal_comap_of_isIntegral_of_isMaximal (algebraMap R R')
+          Algebra.IsIntegral.isIntegral _))
+  have : Algebra.IsAlgebraic (IsLocalRing.ResidueField R) (IsLocalRing.ResidueField R') :=
     Algebra.IsAlgebraic.residueField_of_isIntegral
   -- Hence `R' ⊗[R] S` is a local ring.
-  haveI hloc : IsLocalRing (R' ⊗[R] S) :=
+  have hloc : IsLocalRing (R' ⊗[R] S) :=
     Algebra.isLocalRing_tensorProduct_of_isPurelyInseparable_residueField R R' S
       (Or.inl inferInstance)
   -- `L` is algebraic over `R'`, by clearing denominators via `κ(p) = Frac(R ⧸ p)`.
-  letI : Algebra (R ⧸ p) L :=
+  let : Algebra (R ⧸ p) L :=
     ((algebraMap p.ResidueField L).comp (algebraMap (R ⧸ p) p.ResidueField)).toAlgebra
-  haveI : IsScalarTower (R ⧸ p) p.ResidueField L := .of_algebraMap_eq' rfl
+  have : IsScalarTower (R ⧸ p) p.ResidueField L := .of_algebraMap_eq' rfl
   have hker : ∀ a ∈ p, algebraMap R R' a = 0 := fun a ha ↦ Subtype.ext <| by
     change algebraMap R L a = 0
     rw [IsScalarTower.algebraMap_apply R p.ResidueField L,
       Ideal.algebraMap_residueField_eq_zero.mpr ha, map_zero]
-  letI : Algebra (R ⧸ p) R' := (Ideal.Quotient.lift p (algebraMap R R') hker).toAlgebra
-  haveI : IsScalarTower (R ⧸ p) R' L := .of_algebraMap_eq fun a ↦ by
+  let : Algebra (R ⧸ p) R' := (Ideal.Quotient.lift p (algebraMap R R') hker).toAlgebra
+  have : IsScalarTower (R ⧸ p) R' L := .of_algebraMap_eq fun a ↦ by
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
     change algebraMap p.ResidueField L (algebraMap (R ⧸ p) p.ResidueField
       (Ideal.Quotient.mk p a)) =
@@ -78,13 +80,13 @@ lemma eq_of_isIdempotentElem (p : Ideal R) [p.IsPrime] (L : Type u) [Field L]
       exact (RingHom.injective _).comp p.injective_algebraMap_quotient_residueField
     rw [IsScalarTower.algebraMap_eq (R ⧸ p) R' L, RingHom.coe_comp] at h2
     exact h2.of_comp
-  haveI : Algebra.IsAlgebraic R' L :=
+  have : Algebra.IsAlgebraic R' L :=
     ⟨fun x ↦ ((IsFractionRing.isAlgebraic_iff (R ⧸ p) p.ResidueField L).mpr
       (Algebra.IsAlgebraic.isAlgebraic x)).extendScalars hinj⟩
-  haveI : FaithfulSMul R' L :=
+  have : FaithfulSMul R' L :=
     (faithfulSMul_iff_algebraMap_injective R' L).mpr Subtype.val_injective
   -- By Stacks 092W, `R' ⊗[R] S` is integrally closed in `(R' ⊗[R] S) ⊗[R'] L ≅ L ⊗[R] S`.
-  haveI hic : IsIntegrallyClosedIn (R' ⊗[R] S) ((R' ⊗[R] S) ⊗[R'] L) :=
+  have hic : IsIntegrallyClosedIn (R' ⊗[R] S) ((R' ⊗[R] S) ⊗[R'] L) :=
     Algebra.WeaklyEtale.isIntegrallyClosedIn_tensorProduct R' (R' ⊗[R] S) L
   let ψ : ((R' ⊗[R] S) ⊗[R'] L) ≃ₐ[R'] (L ⊗[R] S) :=
     (Algebra.TensorProduct.comm R' (R' ⊗[R] S) L).trans
@@ -149,7 +151,7 @@ lemma bijective_algebraMap_residueField_fiber (p : Ideal R) [p.IsPrime]
     .of_flat_lmul' p.ResidueField (p.Fiber S) (flat_lmul' p.ResidueField (p.Fiber S))
   have htfae : Ring.AbsolutelyFlat (p.Fiber S) ↔
       IsReduced (p.Fiber S) ∧ ∀ P : Ideal (p.Fiber S), P.IsPrime → P.IsMaximal :=
-    (Ring.AbsolutelyFlat.tfae (p.Fiber S)).out 0 1
+    (Ring.AbsolutelyFlat.tfae (p.Fiber S)).out 1 2
   have hmax : q.IsMaximal := (htfae.mp habs).2 q inferInstance
   have hsurj : Function.Surjective (algebraMap (p.Fiber S) q.ResidueField) := by
     rw [IsScalarTower.algebraMap_eq (p.Fiber S) (p.Fiber S ⧸ q) q.ResidueField]
@@ -215,7 +217,7 @@ lemma bijective_of_henselianLocalRing [HenselianLocalRing R]
       ext x
       simp only [RingHom.coe_comp, Function.comp_apply,
         Ideal.algebraMap_quotient_residueField_mk, Ideal.ResidueField.map_algebraMap,
-        AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.commutes]
+        AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass, AlgHom.commutes]
       rw [← IsScalarTower.algebraMap_apply R (p.Fiber S) q'.asIdeal.ResidueField,
         ← IsScalarTower.algebraMap_apply R p.ResidueField q'.asIdeal.ResidueField]
     refine ⟨RingHom.injective _, fun y ↦ ?_⟩

@@ -486,14 +486,15 @@ lemma surjective_limMap_and_exact
     let c : ∀ n, {v : ToType (C.obj (op n)) //
         ConcreteCategory.hom (h.app (op n)) v = y n} :=
       fun n ↦ Nat.rec ⟨c0, hc0⟩
-        (fun m ih ↦ ⟨(step m ih.1 ih.2).choose, (step m ih.1 ih.2).choose_spec.1⟩) n
+        (fun m ih ↦ ⟨(step m ih.val ih.property).choose,
+          (step m ih.val ih.property).choose_spec.1⟩) n
     have hcc : ∀ n, ConcreteCategory.hom (SequentialSystem.transition C n)
-        (c (n + 1)).1 = (c n).1 := fun n ↦ (step n (c n).1 (c n).2).choose_spec.2
-    obtain ⟨s, hs⟩ := exists_limit_elem (fun n ↦ (c n).1) hcc
+        (c (n + 1)).val = (c n).val := fun n ↦ (step n (c n).val (c n).property).choose_spec.2
+    obtain ⟨s, hs⟩ := exists_limit_elem (fun n ↦ (c n).val) hcc
     refine ⟨s, limMap_apply_eq h s t fun k ↦ ?_⟩
     calc ConcreteCategory.hom (h.app k) (ConcreteCategory.hom (limit.π C k) s)
-        = ConcreteCategory.hom (h.app k) (c k.unop).1 := by rw [hs k]
-      _ = ConcreteCategory.hom (limit.π D k) t := (c k.unop).2
+        = ConcreteCategory.hom (h.app k) (c k.unop).val := by rw [hs k]
+      _ = ConcreteCategory.hom (limit.π D k) t := (c k.unop).property
   · -- Exactness: elements of `limit C` killed by `limMap h` come from `limit B`, by
     -- a Mittag-Leffler eventual-image argument.
     intro t ht
@@ -610,14 +611,15 @@ lemma surjective_limMap_and_exact
       ⟨binit, hbinit, rfl⟩
     let b : ∀ n, {v : ToType (B.obj (op n)) // P n v} :=
       fun n ↦ Nat.rec ⟨_, hP0⟩
-        (fun m ih ↦ ⟨(stepB m ih.1 ih.2).choose, (stepB m ih.1 ih.2).choose_spec.1⟩) n
+        (fun m ih ↦ ⟨(stepB m ih.val ih.property).choose,
+          (stepB m ih.val ih.property).choose_spec.1⟩) n
     have hbc : ∀ n, ConcreteCategory.hom (SequentialSystem.transition B n)
-        (b (n + 1)).1 = (b n).1 := fun n ↦ (stepB n (b n).1 (b n).2).choose_spec.2
-    obtain ⟨s, hs⟩ := exists_limit_elem (fun n ↦ (b n).1) hbc
+        (b (n + 1)).val = (b n).val := fun n ↦ (stepB n (b n).val (b n).property).choose_spec.2
+    obtain ⟨s, hs⟩ := exists_limit_elem (fun n ↦ (b n).val) hbc
     refine ⟨s, limMap_apply_eq g s t fun k ↦ ?_⟩
     calc ConcreteCategory.hom (g.app k) (ConcreteCategory.hom (limit.π B k) s)
-        = ConcreteCategory.hom (g.app k) (b k.unop).1 := by rw [hs k]
-      _ = ConcreteCategory.hom (limit.π C k) t := hPfib k.unop _ (b k.unop).2
+        = ConcreteCategory.hom (g.app k) (b k.unop).val := by rw [hs k]
+      _ = ConcreteCategory.hom (limit.π C k) t := hPfib k.unop _ (b k.unop).property
 
 end AbChase
 
@@ -913,16 +915,16 @@ theorem nonempty_addEquiv_limit_levelSystem (F : ℕᵒᵖ ⥤ A) (i : ℕ)
     let SC : ShortComplex (ℕᵒᵖ ⥤ A) :=
       ShortComplex.mk (Injective.ι F) (cokernel.π (Injective.ι F)) (cokernel.condition _)
     have hSC : SC.ShortExact := { exact := ShortComplex.exact_cokernel _ }
-    haveI hinj : Injective SC.X₂ := inferInstanceAs (Injective (Injective.under F))
+    have hinj : Injective SC.X₂ := inferInstanceAs (Injective (Injective.under F))
     have hSCk : ∀ k : ℕᵒᵖ, (SC.map ((evaluation ℕᵒᵖ A).obj k)).ShortExact := by
       intro k
-      haveI : PreservesFiniteLimits ((evaluation ℕᵒᵖ A).obj k) := ⟨fun _ _ _ ↦ inferInstance⟩
-      haveI : PreservesFiniteColimits ((evaluation ℕᵒᵖ A).obj k) :=
+      have : PreservesFiniteLimits ((evaluation ℕᵒᵖ A).obj k) := ⟨fun _ _ _ ↦ inferInstance⟩
+      have : PreservesFiniteColimits ((evaluation ℕᵒᵖ A).obj k) :=
         ⟨fun _ _ _ ↦ inferInstance⟩
       exact hSC.map_of_exact ((evaluation ℕᵒᵖ A).obj k)
     have hsubk : ∀ (k : ℕᵒᵖ) (q : ℕ), Subsingleton (Ext Z (SC.X₂.obj k) (q + 1)) := by
       intro k q
-      haveI : Injective (SC.X₂.obj k) :=
+      have : Injective (SC.X₂.obj k) :=
         SequentialSystem.injective_obj_of_injective SC.X₂ k.unop
       exact subsingleton_of_injective Z _ q
     obtain ⟨hsurjL, hexactL⟩ := surjective_limMap_and_exact
@@ -946,7 +948,7 @@ theorem nonempty_addEquiv_limit_levelSystem (F : ℕᵒᵖ ⥤ A) (i : ℕ)
         AddMonoidHom.ker (ConcreteCategory.hom (limMap (levelDelta Z hSCk 0)) :
           ↥(limit (levelSystem Z SC.X₃ 0)) →+ ↥(limit (levelSystem Z SC.X₁ 1))) := by
       ext y
-      simp only [AddSubgroup.mem_map, AddMonoidHom.mem_ker, AddMonoidHom.coe_coe]
+      simp only [AddSubgroup.mem_map, AddMonoidHom.mem_ker, AddMonoidHom.coe_ofClass]
       constructor
       · rintro ⟨x, hx, rfl⟩
         obtain ⟨t, rfl⟩ := (deltaZero_apply_eq_zero_iff hSC _ x).1 hx
@@ -1000,16 +1002,16 @@ theorem nonempty_addEquiv_limit_levelSystem (F : ℕᵒᵖ ⥤ A) (i : ℕ)
     let SC : ShortComplex (ℕᵒᵖ ⥤ A) :=
       ShortComplex.mk (Injective.ι F) (cokernel.π (Injective.ι F)) (cokernel.condition _)
     have hSC : SC.ShortExact := { exact := ShortComplex.exact_cokernel _ }
-    haveI hinj : Injective SC.X₂ := inferInstanceAs (Injective (Injective.under F))
+    have hinj : Injective SC.X₂ := inferInstanceAs (Injective (Injective.under F))
     have hSCk : ∀ k : ℕᵒᵖ, (SC.map ((evaluation ℕᵒᵖ A).obj k)).ShortExact := by
       intro k
-      haveI : PreservesFiniteLimits ((evaluation ℕᵒᵖ A).obj k) := ⟨fun _ _ _ ↦ inferInstance⟩
-      haveI : PreservesFiniteColimits ((evaluation ℕᵒᵖ A).obj k) :=
+      have : PreservesFiniteLimits ((evaluation ℕᵒᵖ A).obj k) := ⟨fun _ _ _ ↦ inferInstance⟩
+      have : PreservesFiniteColimits ((evaluation ℕᵒᵖ A).obj k) :=
         ⟨fun _ _ _ ↦ inferInstance⟩
       exact hSC.map_of_exact ((evaluation ℕᵒᵖ A).obj k)
     have hsubk : ∀ (k : ℕᵒᵖ) (q : ℕ), Subsingleton (Ext Z (SC.X₂.obj k) (q + 1)) := by
       intro k q
-      haveI : Injective (SC.X₂.obj k) :=
+      have : Injective (SC.X₂.obj k) :=
         SequentialSystem.injective_obj_of_injective SC.X₂ k.unop
       exact subsingleton_of_injective Z _ q
     -- Transport the Mittag-Leffler hypothesis to the cokernel system at degree `i`.
@@ -1031,12 +1033,12 @@ theorem nonempty_addEquiv_limit_levelSystem (F : ℕᵒᵖ ⥤ A) (i : ℕ)
       subsingleton_of_injective _ _ i
     have h₂' : Subsingleton (Ext ((Functor.const ℕᵒᵖ).obj Z) SC.X₂ (i + 2)) :=
       subsingleton_of_injective _ _ (i + 1)
-    haveI : ∀ k, IsIso ((levelDelta Z hSCk (i + 1)).app k) := by
+    have : ∀ k, IsIso ((levelDelta Z hSCk (i + 1)).app k) := by
       intro k
       rw [ConcreteCategory.isIso_iff_bijective]
       exact ⟨injective_levelDelta_app Z hSCk i k (hsubk k i),
         surjective_levelDelta_app Z hSCk (i + 1) k (hsubk k (i + 1))⟩
-    haveI : IsIso (levelDelta Z hSCk (i + 1)) := NatIso.isIso_of_isIso_app _
+    have : IsIso (levelDelta Z hSCk (i + 1)) := NatIso.isIso_of_isIso_app _
     exact ⟨((connectingEquiv hSC ((Functor.const ℕᵒᵖ).obj Z) i h₂ h₂').symm.trans
         eQ).trans
       (asIso (limMap (levelDelta Z hSCk (i + 1)))).addCommGroupIsoToAddEquiv⟩

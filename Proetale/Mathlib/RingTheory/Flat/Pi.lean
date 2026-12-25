@@ -40,7 +40,7 @@ lemma Pi.flat_evalRingHom {ι : Type*} (B : ι → Type*) [∀ i, CommRing (B i)
   algebraize [Pi.evalRingHom B i]
   have he : IsIdempotentElem (Pi.single i 1 : ∀ j, B j) := by
     rw [IsIdempotentElem, ← Pi.single_mul, mul_one]
-  haveI : IsLocalization.Away (Pi.single i 1 : ∀ j, B j) (B i) :=
+  have : IsLocalization.Away (Pi.single i 1 : ∀ j, B j) (B i) :=
     IsLocalization.away_of_isIdempotentElem he (RingHom.ker_evalRingHom B i)
       (Function.surjective_eval i)
   exact IsLocalization.flat (B i) (Submonoid.powers (Pi.single i 1 : ∀ j, B j))

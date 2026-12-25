@@ -184,13 +184,13 @@ lemma of_span_unit_ideal {f : R →+* S} (s : Set S)
   set p_g := Ideal.map (algebraMap S Sg) p
   have hpM : Disjoint (Submonoid.powers g : Set S) (↑p : Set S) :=
     (Ideal.disjoint_powers_iff_notMem g hp.isRadical).mpr hgp
-  haveI : p_g.IsPrime :=
+  have : p_g.IsPrime :=
     IsLocalization.isPrime_of_isPrime_disjoint (Submonoid.powers g) Sg p hp hpM
   have hcomap_pg : p_g.comap (algebraMap S Sg) = p :=
     IsLocalization.under_map_of_isPrime_disjoint (Submonoid.powers g) Sg hp hpM
   have h_alg_bij : Function.Bijective
       (Localization.localRingHom p p_g (algebraMap S Sg) hcomap_pg.symm) := by
-    letI : IsLocalization.AtPrime (Localization.AtPrime p_g) p := by
+    let : IsLocalization.AtPrime (Localization.AtPrime p_g) p := by
       have := IsLocalization.isLocalization_isLocalization_atPrime_isLocalization
         (Submonoid.powers g) (Localization.AtPrime p_g) p_g
       simp_rw [hcomap_pg] at this
@@ -212,7 +212,7 @@ lemma of_span_unit_ideal {f : R →+* S} (s : Set S)
           ((algebraMap S Sg).comp f) hcomap_eq.symm) := by
       rintro J _ rfl hb
       exact hb
-    haveI : (p_g.comap ((algebraMap S Sg).comp f)).IsPrime :=
+    have : (p_g.comap ((algebraMap S Sg).comp f)).IsPrime :=
       hcomap_eq ▸ inferInstanceAs (p.comap f).IsPrime
     exact aux hcomap_eq ((h g hgs Sg).localRingHom p_g)
   refine (h_alg_bij.of_comp_iff' _).mp ?_
@@ -224,7 +224,7 @@ lemma of_isStandardOpenImmersion (R T : Type*) [CommRing R] [CommRing T] [Algebr
     [Algebra.IsStandardOpenImmersion R T] : (algebraMap R T).BijectiveOnStalks := by
   obtain ⟨r, _⟩ := Algebra.IsStandardOpenImmersion.exists_away R T
   intro q hq
-  letI : IsLocalization.AtPrime (Localization.AtPrime q) (q.comap (algebraMap R T)) :=
+  let : IsLocalization.AtPrime (Localization.AtPrime q) (q.comap (algebraMap R T)) :=
     IsLocalization.isLocalization_isLocalization_atPrime_isLocalization
       (Submonoid.powers r) (Localization.AtPrime q) q
   exact IsLocalization.bijective (q.comap (algebraMap R T)).primeCompl _ (by
@@ -242,18 +242,18 @@ lemma RingHom.IsLocalIso.bijectiveOnStalks {f : R →+* S} (hf : f.IsLocalIso) :
     {g : S | Algebra.IsStandardOpenImmersion R (Localization.Away g)}
     (Algebra.IsLocalIso.span_isStandardOpenImmersion_eq_top R S)
     (fun g hg Sg _ _ _ ↦ by
-      letI : Algebra.IsStandardOpenImmersion R (Localization.Away g) := hg
+      let : Algebra.IsStandardOpenImmersion R (Localization.Away g) := hg
       algebraize [(algebraMap S Sg).comp f]
-      haveI : IsScalarTower R S Sg := .of_algebraMap_eq fun _ ↦ rfl
-      haveI := IsLocalization.algEquiv (Submonoid.powers g) (Localization.Away g) Sg
-      haveI : Algebra.IsStandardOpenImmersion R Sg :=
+      have : IsScalarTower R S Sg := .of_algebraMap_eq fun _ ↦ rfl
+      have := IsLocalization.algEquiv (Submonoid.powers g) (Localization.Away g) Sg
+      have : Algebra.IsStandardOpenImmersion R Sg :=
         .of_algEquiv (this.restrictScalars R)
       exact RingHom.BijectiveOnStalks.of_isStandardOpenImmersion R Sg)
 
 /-- A ring isomorphism is bijective on stalks. -/
 lemma RingEquiv.bijectiveOnStalks (e : R ≃+* S) :
-    (e : R →+* S).BijectiveOnStalks := fun p _ ↦
-  (Localization.localRingEquiv (p.comap e) p e rfl).bijective
+    e.toRingHom.BijectiveOnStalks := fun p _ ↦
+  (Localization.localRingEquiv (p.comap e.toRingHom) p e rfl).bijective
 
 namespace RingHom.BijectiveOnStalks
 
@@ -340,7 +340,7 @@ lemma snd (T : Type*) [CommRing T] : (RingHom.snd S T).BijectiveOnStalks := by
 provided each factor is bijective on stalks. -/
 lemma pi {ι : Type*} [_root_.Finite ι] {B : ι → Type v} [∀ i, CommRing (B i)]
     {f : ∀ i, R →+* B i} (hf : ∀ i, (f i).BijectiveOnStalks) :
-    (Pi.ringHom f).BijectiveOnStalks := by
+    (RingHom.pi f).BijectiveOnStalks := by
   classical
   refine of_span_unit_ideal (Set.range fun i ↦ (Pi.single i 1 : ∀ j, B j))
     (Ideal.span_single_eq_top B) ?_
@@ -352,10 +352,10 @@ lemma pi {ι : Type*} [_root_.Finite ι] {B : ι → Type v} [∀ i, CommRing (B
     IsLocalization.away_of_isIdempotentElem he (RingHom.ker_evalRingHom B i)
       (Function.surjective_eval i)
   let e := IsLocalization.algEquiv (Submonoid.powers (Pi.single i 1 : ∀ j, B j)) (B i) Sg
-  have heq : (algebraMap (∀ j, B j) Sg).comp (Pi.ringHom f) =
+  have heq : (algebraMap (∀ j, B j) Sg).comp (RingHom.pi f) =
       e.toRingEquiv.toRingHom.comp (f i) := by
     ext r
-    exact (e.commutes (Pi.ringHom f r)).symm
+    exact (e.commutes (RingHom.pi f r)).symm
   rw [heq]
   exact (hf i).comp e.toRingEquiv.bijectiveOnStalks
 
@@ -371,7 +371,7 @@ lemma prod {T : Type v} [CommRing T] {f : R →+* S} {g : R →+* T}
   let F : ∀ i, R →+* B i := Fin.cases (motive := fun i ↦ R →+* B i) f fun _ ↦ g
   have hF : ∀ i, (F i).BijectiveOnStalks :=
     Fin.cases (motive := fun i ↦ (F i).BijectiveOnStalks) hf fun _ ↦ hg
-  have key : f.prod g = (RingEquiv.piFinTwo B).toRingHom.comp (Pi.ringHom F) := by
+  have key : f.prod g = (RingEquiv.piFinTwo B).toRingHom.comp (RingHom.pi F) := by
     ext r <;> rfl
   rw [key]
   exact (pi hF).comp (RingEquiv.piFinTwo B).bijectiveOnStalks

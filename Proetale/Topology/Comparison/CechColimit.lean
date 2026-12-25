@@ -110,8 +110,7 @@ lemma cechFreeD_eq {U V : C} (f : V ⟶ U) (n : ℕ) :
       ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) •
         freeAbelianPresheafFunctor.map ((Arrow.mk f).cechNerve.δ i) := by
     refine (AlternatingFaceMapComplex.obj_d_eq _ n).trans ?_
-    exact Finset.sum_congr rfl fun i _ ↦ by
-      rw [SimplicialObject.whiskering_obj_obj_δ]
+    exact Finset.sum_congr rfl fun i _ ↦ rfl
   rw [h1, h2, Functor.map_sum]
   exact Finset.sum_congr rfl fun i _ ↦ by rw [Functor.map_zsmul]; rfl
 
@@ -185,7 +184,7 @@ lemma exists_cechPresheafD_eq {U V : C} (f : V ⟶ U)
     (x : I.obj.obj (op ((Arrow.mk f).cechNerve.obj (op ⦋m + 1⦌))))
     (hx : cechPresheafD f I.obj (m + 1) x = 0) :
     ∃ y, cechPresheafD f I.obj m y = x := by
-  haveI := hI
+  have := hI
   have hφ : cechFreeD J f (m + 1) ≫ freeAbelianSheafHomEquiv.symm x = 0 := by
     apply freeAbelianSheafHomEquiv.injective
     rw [freeAbelianSheafHomEquiv_cechFreeD_comp, Equiv.apply_symm_apply, hx,
@@ -847,7 +846,7 @@ lemma exists_coboundary {W U₀ : S.AffineProEt} (q : W ⟶ U₀) (hq : Surjecti
       ((ProEt.sheafPullback S Ab.{u + 1}).obj I).obj (m + 1) x = 0 := by
     rw [hx, ← freeAbelianSheafHomEquiv_cechFreeD_comp, hφ, freeAbelianSheafHomEquiv_zero]
   -- Step 3: descend the cocycle to an étale stage.
-  haveI : PreservesFilteredColimitsOfSize.{u, u} (CategoryTheory.forget Ab.{u + 1}) :=
+  have : PreservesFilteredColimitsOfSize.{u, u} (CategoryTheory.forget Ab.{u + 1}) :=
     preservesFilteredColimitsOfSize_shrink.{u, u + 1, u, u + 1} _
   set x' := ((ProEt.sheafPullback S Ab.{u + 1}).obj I).obj.map
     ((T (m + 1)).pro.iso.hom.op) x with hx'

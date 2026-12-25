@@ -10,7 +10,6 @@ import Mathlib.RingTheory.RingHomProperties
 import Mathlib.RingTheory.Spectrum.Prime.Topology
 import Mathlib.Tactic.Algebraize
 import Mathlib.Tactic.DepRewrite
-import Proetale.Mathlib.RingTheory.RingHom.OpenImmersion
 
 /-!
 # Local isomorphisms
@@ -45,9 +44,9 @@ lemma Algebra.IsLocalIso.flat
   refine Module.flat_of_isLocalized_span S S
     {g | Algebra.IsStandardOpenImmersion R (Localization.Away g)}
     (Algebra.IsLocalIso.span_isStandardOpenImmersion_eq_top _ _)
-    (fun g ↦ Localization.Away g.1)
-    (fun g ↦ Algebra.linearMap S (Localization.Away g.1)) fun ⟨g, hg⟩ ↦ by
-      letI : Algebra.IsStandardOpenImmersion R (Localization.Away g) := hg
+    (fun g ↦ Localization.Away g.val)
+    (fun g ↦ Algebra.linearMap S (Localization.Away g.val)) fun ⟨g, hg⟩ ↦ by
+      let : Algebra.IsStandardOpenImmersion R (Localization.Away g) := hg
       exact Module.Flat.of_isStandardOpenImmersion R (Localization.Away g)
 
 end Flat
@@ -70,7 +69,7 @@ namespace RingHom.IsLocalIso
 /-- A bijective ring homomorphism is a local isomorphism. -/
 lemma of_bijective (hf : Function.Bijective f) : f.IsLocalIso := by
   algebraize [f]
-  haveI := Algebra.IsStandardOpenImmersion.of_bijective hf
+  have := Algebra.IsStandardOpenImmersion.of_bijective hf
   change Algebra.IsLocalIso R S
   infer_instance
 

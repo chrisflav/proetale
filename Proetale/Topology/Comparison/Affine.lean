@@ -21,7 +21,7 @@ import Proetale.Morphisms.ProAffineEtale
 import Proetale.Topology.LocalProperties
 import Proetale.Algebra.WeaklyEtaleIndEtale
 import Proetale.Mathlib.CategoryTheory.Sites.Grothendieck
-import Proetale.Mathlib.CategoryTheory.Sites.Hypercover.Zero
+import Mathlib.CategoryTheory.Sites.Hypercover.Zero
 import Proetale.Mathlib.AlgebraicGeometry.AffineTransitionLimit
 import Proetale.Mathlib.AlgebraicGeometry.Sites.AffineEtale
 import Proetale.Mathlib.AlgebraicGeometry.Sites.AffineRefinement
@@ -148,6 +148,7 @@ instance : HasPullbacks (AffineProEt S) := by
   · exact inferInstanceAs (HasLimitsOfShape WalkingCospan (Over S))
   · exact inferInstanceAs ((proAffineEtale.overObj (X := S)).IsClosedUnderLimitsOfShape _)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The affine pro-étale site embeds densely in the pro-étale site. The key ingredient
 of the proof is the commutative algebra lemma `RingHom.WeaklyEtale.exists_indEtale_comp`. -/
 instance isCoverDense_toProEt : (toProEt S).IsCoverDense (ProEt.topology S) := by
@@ -156,8 +157,7 @@ instance isCoverDense_toProEt : (toProEt S).IsCoverDense (ProEt.topology S) := b
     let f (i : S.affineCover.I₀) : (toProEt S).obj (X i) ⟶ .mk (𝟙 S) :=
       Over.homMk (S.affineCover.f i)
     refine .of_coversTop _ _ (fun i : S.affineCover.I₀ ↦ X i) ?_ ?_
-    · dsimp
-      rw [GrothendieckTopology.coversTop_iff_of_isTerminal _ (.mk (𝟙 S))]
+    · rw [GrothendieckTopology.coversTop_iff_of_isTerminal _ (.mk (𝟙 S))]
       · refine GrothendieckTopology.superset_covering
           (S := Sieve.ofArrows _ f) _ ?_ ?_
         · rw [Sieve.generate_le_iff, Presieve.ofArrows_le_iff]
@@ -169,8 +169,8 @@ instance isCoverDense_toProEt : (toProEt S).IsCoverDense (ProEt.topology S) := b
           exact 𝟙 _
         · apply Precoverage.generate_mem_toGrothendieck
           simp only [ProEt.precoverage, Precoverage.mem_comap_iff, Functor.comp_obj,
-            ProEt.forget_obj, Over.forget_obj, ProEt.mk_left, Presieve.map_ofArrows,
-            toProEt_obj_left, Functor.comp_map, ProEt.forget_map, Over.forget_map]
+            Over.forget_obj, Presieve.map_ofArrows,
+            Functor.comp_map, ProEt.forget_map, Over.forget_map]
           apply zariskiPrecoverage_le_propQCPrecoverage
           exact S.affineCover.mem₀
       · apply MorphismProperty.Over.mkIdTerminal
@@ -198,7 +198,8 @@ instance isCoverDense_toProEt : (toProEt S).IsCoverDense (ProEt.topology S) := b
         refine NatIso.ofComponents ?_ ?_
         · intro A
           refine Over.isoMk ?_ ?_
-          · exact MorphismProperty.Over.isoMk (Iso.refl _) (by simp [eL, eR])
+          · exact MorphismProperty.Over.isoMk (Iso.refl _)
+              (by dsimp [eL, eR]; simp only [Category.id_comp]; exact MorphismProperty.Over.w A.hom)
           · cat_disch
         · cat_disch
       rw [CategoryTheory.Functor.IsCoverDense.iff_of_natIso e]
@@ -207,11 +208,23 @@ instance isCoverDense_toProEt : (toProEt S).IsCoverDense (ProEt.topology S) := b
       have heq : eR.functor.inducedTopology
           ((ProEt.topology S).over ((toProEt S).obj ((fun i ↦ X i) i))) =
             ProEt.topology _ := by
-        rw [ProEt.topology_eq_inducedTopology, ProEt.topology_eq_inducedTopology]
+        have htop (T : Scheme.{u}) :
+            ProEt.topology T = (ProEt.forget T).restrictedTopology (proetaleTopology.over T) :=
+          MorphismProperty.toGrothendieck_comap_forget_eq_restrictedTopology
+            _ proetalePrecoverage_le_precoverage_weaklyEtale
+        rw [htop S, htop (X i).left]
         dsimp
         ext U R
-        simp only [Functor.mem_inducedTopology_sieves_iff, GrothendieckTopology.mem_over_iff,
-          Sieve.overEquiv, Equiv.coe_fn_mk, ProEt.forget_obj, ← Sieve.functorPushforward_comp]
+        simp only [Functor.mem_inducedTopology_iff_of_isCoverDense,
+          GrothendieckTopology.mem_over_iff,
+          Functor.mem_restrictedTopology_iff, Sieve.overEquiv]
+        change Sieve.functorPushforward (Over.forget S)
+            (Sieve.functorPushforward (ProEt.forget S)
+              (Sieve.functorPushforward (Over.forget ((toProEt S).obj (X i)))
+                (Sieve.functorPushforward eR.functor R))) ∈ _ ↔
+          Sieve.functorPushforward (Over.forget (X i).left)
+            (Sieve.functorPushforward (ProEt.forget (X i).left) R) ∈ _
+        simp only [← Sieve.functorPushforward_comp]
         rfl
       rw [heq]
       exact this ⟨_, rfl⟩
@@ -226,7 +239,7 @@ instance isCoverDense_toProEt : (toProEt S).IsCoverDense (ProEt.topology S) := b
     refine GrothendieckTopology.transitive_of_presieve (.ofArrows _ f) ?_ _ ?_
     · apply Precoverage.generate_mem_toGrothendieck
       apply zariskiPrecoverage_le_propQCPrecoverage
-      simp only [Functor.comp_obj, ProEt.forget_obj, Over.forget_obj, Presieve.map_ofArrows,
+      simp only [Functor.comp_obj, Over.forget_obj, Presieve.map_ofArrows,
         Functor.comp_map, ProEt.forget_map, Over.forget_map]
       exact U.left.affineCover.mem₀
     · intro Y g ⟨i⟩
@@ -246,14 +259,17 @@ instance isCoverDense_toProEt : (toProEt S).IsCoverDense (ProEt.topology S) := b
     dsimp [g']
     constructor
     exact h₂.right
+  have : QuasiCompact (Over.Hom.left (Comma.Hom.hom g')) := by
+    change QuasiCompact (Spec.map (CommRingCat.ofHom g))
+    infer_instance
   refine GrothendieckTopology.superset_covering (S := .generate <| .singleton g') _ ?_ ?_
   · rw [Sieve.generate_le_iff]
     intro _ _ ⟨⟩
     apply Presieve.in_coverByImage
   · apply Precoverage.generate_mem_toGrothendieck
     rw [ProEt.precoverage]
-    simp only [Precoverage.mem_comap_iff, Functor.comp_obj, ProEt.forget_obj, Over.forget_obj,
-      ProEt.mk_left, Presieve.map_singleton, toProEt_obj_left, Functor.comp_map, ProEt.forget_map,
+    simp only [Precoverage.mem_comap_iff, Functor.comp_obj, Over.forget_obj,
+      Presieve.map_singleton, Functor.comp_map, ProEt.forget_map,
       Over.forget_map]
     apply Hom.singleton_mem_propQCPrecoverage
     change WeaklyEtale (Spec.map (CommRingCat.ofHom g))
@@ -288,6 +304,7 @@ noncomputable def zariskiPrecoverage : Precoverage (AffineProEt S) :=
   deriving Precoverage.HasIsos, Precoverage.IsStableUnderComposition,
     Precoverage.IsStableUnderBaseChange
 
+set_option backward.isDefEq.respectTransparency false in
 /-- If a sieve on `(toProEt S).obj X` is a covering sieve for the Zariski topology on the
 pro-étale site, it contains, for every point `x` of `X`, a basic open immersion of `X`
 whose image contains `x` and which lies in the affine pro-étale site. -/
@@ -297,9 +314,13 @@ lemma exists_basicOpen_mem_of_mem_zariskiTopology {X : S.AffineProEt}
     ∃ (Z : X.left → S.AffineProEt) (ι : ∀ x, Z x ⟶ X),
       (∀ x, IsOpenImmersion (ι x).left) ∧ (∀ x, x ∈ Set.range (ι x).left.base) ∧
       (∀ x, T ((toProEt S).map (ι x))) := by
+  have := Scheme.locallyCoverDense_of_le (P := @IsOpenImmersion) (Q := @WeaklyEtale) S
+    (fun _ _ _ _ ↦ inferInstance)
   have hTP : T.functorPushforward (MorphismProperty.Over.forget @WeaklyEtale ⊤ S) ∈
       S.overGrothendieckTopology @IsOpenImmersion X.toComma :=
-    hT
+    (@Functor.mem_restrictedTopology_iff (weaklyEtale.Over ⊤ S) _ _ _
+      (MorphismProperty.Over.forget @WeaklyEtale ⊤ S)
+      (S.overGrothendieckTopology @IsOpenImmersion) _ _ _ ((toProEt S).obj X) T).mp hT
   obtain ⟨𝒰, _, hle⟩ :=
     (Scheme.mem_overGrothendieckTopology (S := S) (P := @IsOpenImmersion)
       X.toComma _).mp hTP
@@ -339,12 +360,14 @@ lemma exists_basicOpen_mem_of_mem_zariskiTopology {X : S.AffineProEt}
     fun x ↦ ⟨⟨x, hmem x⟩, rfl⟩, hT_map⟩
 
 instance : (toProEt S).LocallyCoverDense (ProEt.zariskiTopology S) := by
-  refine ⟨fun {X} T ↦ ?_⟩
+  refine ⟨fun {X} ⟨T, hT⟩ ↦ ?_⟩
   obtain ⟨Z, ι', hoi, hrange, hT_map⟩ :=
-    exists_basicOpen_mem_of_mem_zariskiTopology T.property
+    exists_basicOpen_mem_of_mem_zariskiTopology hT
   -- Reduce to producing, pointwise, an element of the generating Zariski precoverage.
-  simp only [ProEt.zariskiTopology,
-    Scheme.smallGrothendieckTopologyOfLE_eq_toGrothendieck_smallPretopology]
+  change Sieve.functorPushforward (toProEt S) (Sieve.functorPullback (toProEt S) T) ∈
+    S.smallGrothendieckTopology (P := @IsOpenImmersion) (Q := @WeaklyEtale) ((toProEt S).obj X)
+  rw [Scheme.smallGrothendieckTopology_eq_toGrothendieck_smallPretopology
+      (P := @IsOpenImmersion) (Q := @WeaklyEtale) S (fun _ _ _ _ ↦ inferInstance)]
   apply (Scheme.mem_toGrothendieck_smallPretopology _ _).mpr
   intro x
   obtain ⟨y, hy⟩ := hrange x
@@ -357,10 +380,12 @@ noncomputable def topology : GrothendieckTopology S.AffineProEt :=
   (toProEt S).inducedTopology (ProEt.topology S)
 
 noncomputable def zariskiTopology : GrothendieckTopology S.AffineProEt :=
-  (toProEt S).inducedTopology (ProEt.zariskiTopology S)
+  (toProEt S).restrictedTopology (ProEt.zariskiTopology S)
 
 lemma zariskiTopology_le_topology : zariskiTopology S ≤ topology S := by
   intro X R hR
+  rw [topology, Functor.mem_inducedTopology_iff_of_isCoverDense]
+  rw [zariskiTopology, Functor.mem_restrictedTopology_iff] at hR
   exact ProEt.zariskiTopology_le_topology _ _ hR
 
 lemma zariskiTopology_eq_toGrothendieck_zariskiPrecoverage :
@@ -368,6 +393,7 @@ lemma zariskiTopology_eq_toGrothendieck_zariskiPrecoverage :
   refine le_antisymm (fun X T hT ↦ ?_) ?_
   · -- A Zariski covering sieve contains a pointwise family of basic open immersions,
     -- which is a covering in the Zariski precoverage.
+    rw [zariskiTopology, Functor.mem_restrictedTopology_iff] at hT
     obtain ⟨Z, ι, hoi, hrange, hTmem⟩ := exists_basicOpen_mem_of_mem_zariskiTopology hT
     have hT' : ∀ x, T (ι x) := fun x ↦ by
       have h := hTmem x
@@ -380,7 +406,7 @@ lemma zariskiTopology_eq_toGrothendieck_zariskiPrecoverage :
       exact hT' x
     · refine Precoverage.generate_mem_toGrothendieck ?_
       simp only [zariskiPrecoverage, Precoverage.mem_comap_iff, Presieve.map_ofArrows,
-        Functor.comp_obj, ProEt.forget_obj, Over.forget_obj, toProEt_obj_left, Functor.comp_map,
+        Functor.comp_obj, Over.forget_obj, Functor.comp_map,
         ProEt.forget_map, Over.forget_map, toProEt_map,
         Scheme.ofArrows_mem_precoverage_iff]
       exact ⟨fun x ↦ ⟨x, hrange x⟩, hoi⟩
@@ -389,13 +415,14 @@ lemma zariskiTopology_eq_toGrothendieck_zariskiPrecoverage :
     obtain ⟨ι, Y, f, rfl⟩ := R.exists_eq_ofArrows
     rw [GrothendieckTopology.mem_toPrecoverage_iff]
     simp only [zariskiPrecoverage, Precoverage.mem_comap_iff, Presieve.map_ofArrows,
-      Functor.comp_obj, ProEt.forget_obj, Over.forget_obj, toProEt_obj_left, Functor.comp_map,
+      Functor.comp_obj, Over.forget_obj, Functor.comp_map,
       ProEt.forget_map, Over.forget_map, toProEt_map,
       Scheme.ofArrows_mem_precoverage_iff] at hR
     obtain ⟨hsurj, hoi⟩ := hR
-    change (Sieve.generate _).functorPushforward (toProEt S) ∈ ProEt.zariskiTopology S _
-    simp only [ProEt.zariskiTopology,
-      Scheme.smallGrothendieckTopologyOfLE_eq_toGrothendieck_smallPretopology]
+    rw [zariskiTopology, Functor.mem_restrictedTopology_iff]
+    dsimp only [ProEt.zariskiTopology]
+    rw [Scheme.smallGrothendieckTopology_eq_toGrothendieck_smallPretopology
+        (P := @IsOpenImmersion) (Q := @WeaklyEtale) S (fun _ _ _ _ ↦ inferInstance)]
     apply (Scheme.mem_toGrothendieck_smallPretopology _ _).mpr
     intro x
     obtain ⟨i, y, hy⟩ := hsurj x
@@ -408,7 +435,9 @@ instance : (toProEt S).IsContinuous (topology S) (ProEt.topology S) := by
   infer_instance
 
 instance : (toProEt S).IsDenseSubsite (topology S) (ProEt.topology S) where
-  functorPushforward_mem_iff := by rfl
+  functorPushforward_mem_iff := by
+    intro X R
+    exact (Functor.mem_inducedTopology_iff_of_isCoverDense (toProEt S) (ProEt.topology S) R).symm
 
 /-- Restriction along inclusion of the affine pro-étale site into the pro-étale site induces an
 equivalence of categories of sheaves of `Ab.{u + 1}`, or more generally any category
@@ -473,14 +502,14 @@ lemma _root_.CategoryTheory.Presieve.IsSeparatedFor.of_le {C : Type*} [Category*
 lemma _root_.RingHom.IndEtale.pi {R : Type u} [CommRing R] {I : Type u} [Finite I]
     {A : I → Type u} [∀ i, CommRing (A i)] (f : ∀ i, R →+* A i)
     (hf : ∀ i, (f i).IndEtale) :
-    (Pi.ringHom f).IndEtale := by
-  letI : ∀ i, Algebra R (A i) := fun i ↦ (f i).toAlgebra
-  haveI : ∀ i, Algebra.IndEtale R (A i) := hf
-  have h : (Pi.ringHom f).toAlgebra = Pi.algebra I A := by
+    (RingHom.pi f).IndEtale := by
+  let : ∀ i, Algebra R (A i) := fun i ↦ (f i).toAlgebra
+  have : ∀ i, Algebra.IndEtale R (A i) := hf
+  have h : (RingHom.pi f).toAlgebra = Pi.algebra I A := by
     apply Algebra.algebra_ext
     intro r
     rfl
-  change @Algebra.IndEtale R (∀ i, A i) _ _ (Pi.ringHom f).toAlgebra
+  change @Algebra.IndEtale R (∀ i, A i) _ _ (RingHom.pi f).toAlgebra
   rw [h]
   infer_instance
 
@@ -494,7 +523,7 @@ lemma generate_mem_zariskiTopology {X : S.AffineProEt} {ι : Type*} {V : ι → 
   rw [zariskiTopology_eq_toGrothendieck_zariskiPrecoverage]
   refine Precoverage.generate_mem_toGrothendieck ?_
   simp only [zariskiPrecoverage, Precoverage.mem_comap_iff, Presieve.map_ofArrows,
-    Functor.comp_obj, ProEt.forget_obj, Over.forget_obj, toProEt_obj_left, Functor.comp_map,
+    Functor.comp_obj, Over.forget_obj, Functor.comp_map,
     ProEt.forget_map, Over.forget_map, toProEt_map,
     Scheme.ofArrows_mem_precoverage_iff]
   exact ⟨hsurj, hoi⟩
@@ -540,7 +569,7 @@ lemma exists_surjective_factorization {X : S.AffineProEt} {ι : Type u} [Finite 
       ∀ w : W.left, ∃ i, w ∈ Set.range ((j i).left.base) := by
   -- The product of the rings of global sections; `Spec` of it is the disjoint union.
   let R : CommRingCat.{u} := .of (Π i, Γ((V i).left, ⊤))
-  let φ : Γ(X.left, ⊤) ⟶ R := CommRingCat.ofHom (Pi.ringHom fun i ↦ ((f i).left.appTop).hom)
+  let φ : Γ(X.left, ⊤) ⟶ R := CommRingCat.ofHom (RingHom.pi fun i ↦ ((f i).left.appTop).hom)
   have hφ : φ.hom.IndEtale :=
     RingHom.IndEtale.pi _ fun i ↦ indEtale_appTop_of_proAffineEtale (proAffineEtale_hom (f i))
   let q₀ : Spec R ⟶ X.left := Spec.map φ ≫ X.left.isoSpec.inv
@@ -554,7 +583,8 @@ lemma exists_surjective_factorization {X : S.AffineProEt} {ι : Type u} [Finite 
     intro i
     have h1 : φ ≫ CommRingCat.ofHom (Pi.evalRingHom _ i) = (f i).left.appTop := by
       ext x
-      rfl
+      change (RingHom.pi fun k ↦ ((f k).left.appTop).hom) x i = _
+      rw [RingHom.pi_apply]
     change ((V i).left.isoSpec.hom ≫ Spec.map (CommRingCat.ofHom (Pi.evalRingHom _ i))) ≫
       Spec.map φ ≫ X.left.isoSpec.inv = (f i).left
     rw [Category.assoc, ← Spec.map_comp_assoc, h1, Scheme.isoSpec_hom_naturality_assoc,
@@ -577,7 +607,7 @@ lemma exists_surjective_factorization {X : S.AffineProEt} {ι : Type u} [Finite 
     have hj : (j i).left = (V i).left.isoSpec.hom ≫ Spec.map (CommRingCat.ofHom
         (Pi.evalRingHom (fun k ↦ (Γ((V k).left, ⊤) : Type u)) i)) := rfl
     rw [hj]
-    haveI := hoiSpec i
+    have := hoiSpec i
     infer_instance
   have hcov : ∀ w : W.left, ∃ i, w ∈ Set.range ((j i).left.base) := by
     intro w
@@ -653,8 +683,8 @@ lemma isSheafFor_ofArrows_of_finite {F : (AffineProEt S)ᵒᵖ ⥤ Type*}
     let r : ∀ p : ι × ι, pullback (pullback.fst g₁ (j p.1) ≫ g₂) (j p.2) ⟶ Q := fun p ↦
       pullback.fst (pullback.fst g₁ (j p.1) ≫ g₂) (j p.2) ≫ pullback.fst g₁ (j p.1)
     have hroi : ∀ p : ι × ι, IsOpenImmersion (r p).left := fun p ↦ by
-      haveI := hAoi p.1
-      haveI := hBoi p.1 p.2
+      have := hAoi p.1
+      have := hBoi p.1 p.2
       change IsOpenImmersion
         (pullback.fst (pullback.fst g₁ (j p.1) ≫ g₂) (j p.2) ≫ pullback.fst g₁ (j p.1)).left
       rw [MorphismProperty.Comma.comp_left]
@@ -700,9 +730,9 @@ lemma isSheafFor_ofArrows_of_finite {F : (AffineProEt S)ᵒᵖ ⥤ Type*}
     simp only [op_comp, Functor.map_comp_apply, hz]
     simpa using hx a b _ _ _ key
   -- Step 3: amalgamate `z` along the single surjection `q` using `h₂`.
-  haveI : Surjective q.left := hq
+  have : Surjective q.left := hq
   have hqsheaf := h₂ q
-  rw [← Presieve.ofArrows_pUnit.{_, _, 0}, Presieve.isSheafFor_arrows_iff] at hqsheaf
+  rw [← Presieve.ofArrows_pUnit.{0}, Presieve.isSheafFor_arrows_iff] at hqsheaf
   obtain ⟨t, ht, htuniq⟩ := hqsheaf (fun _ ↦ z) fun _ _ Q g₁ g₂ hgq ↦ hsep g₁ g₂ hgq
   refine ⟨t, fun i ↦ ?_, fun t' ht' ↦ ?_⟩
   · rw [← hcomp i, op_comp, Functor.map_comp_apply, ht PUnit.unit, hz i]
@@ -718,7 +748,8 @@ lemma exists_finite_jointly_surjective_of_mem_topology {X : S.AffineProEt} {T : 
     (hT : T ∈ topology S X) :
     ∃ (ι : Type u) (_ : Finite ι) (V : ι → S.AffineProEt) (f : ∀ i, V i ⟶ X),
       (∀ i, T (f i)) ∧ ∀ x : X.left, ∃ i, x ∈ Set.range ((f i).left.base) := by
-  have hT' : T.functorPushforward (toProEt S) ∈ ProEt.topology S ((toProEt S).obj X) := hT
+  have hT' : T.functorPushforward (toProEt S) ∈ ProEt.topology S ((toProEt S).obj X) :=
+    (Functor.mem_inducedTopology_iff_of_isCoverDense (toProEt S) (ProEt.topology S) T).mp hT
   rw [Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition] at hT'
   obtain ⟨R, hR, hle⟩ := hT'
   rw [Precoverage.mem_iff_exists_zeroHypercover] at hR
@@ -792,22 +823,22 @@ lemma generates_minimalPrecoverage :
     · refine le_trans inf_le_right ?_
       intro X R hR
       simp only [topology, GrothendieckTopology.mem_toPrecoverage_iff,
-        Functor.mem_inducedTopology_sieves_iff]
+        Functor.mem_inducedTopology_iff_of_isCoverDense]
       rw [ProEt.topology, ← Sieve.generate_map_eq_functorPushforward]
       refine Precoverage.generate_mem_toGrothendieck ?_
-      simp only [ProEt.precoverage, Precoverage.mem_comap_iff, Functor.comp_obj, ProEt.forget_obj,
-        Over.forget_obj, toProEt_obj_left, Presieve.map_comp]
-      simp only [zariskiPrecoverage, Precoverage.mem_comap_iff, Functor.comp_obj, ProEt.forget_obj,
-        Over.forget_obj, toProEt_obj_left, Presieve.map_comp] at hR
+      simp only [ProEt.precoverage, Precoverage.mem_comap_iff, Functor.comp_obj,
+        Over.forget_obj, Presieve.map_comp]
+      simp only [zariskiPrecoverage, Precoverage.mem_comap_iff, Functor.comp_obj,
+        Over.forget_obj, Presieve.map_comp] at hR
       exact zariskiPrecoverage_le_propQCPrecoverage _ hR
     · rintro X R ⟨⟨Y, f, rfl⟩, hf⟩
       simp only [MorphismProperty.singleton_mem_precoverage_iff] at hf
       simp only [topology, ProEt.topology, GrothendieckTopology.mem_toPrecoverage_iff,
-        Functor.mem_inducedTopology_sieves_iff]
+        Functor.mem_inducedTopology_iff_of_isCoverDense]
       rw [← Sieve.generate_map_eq_functorPushforward]
       refine Precoverage.generate_mem_toGrothendieck ?_
       simp only [ProEt.precoverage, Presieve.map_singleton, toProEt_map, Precoverage.mem_comap_iff,
-        Functor.comp_obj, ProEt.forget_obj, Over.forget_obj, toProEt_obj_left, Functor.comp_map,
+        Functor.comp_obj, Over.forget_obj, Functor.comp_map,
         ProEt.forget_map, Comma.Hom.hom_mk, Over.forget_map]
       exact f.left.singleton_mem_propQCPrecoverage inferInstance
   isSheaf_of_forall_max F hF := by
@@ -824,9 +855,8 @@ lemma generates_minimalPrecoverage :
       let 𝒱 : (zariskiPrecoverage S).ZeroHypercover X :=
         ⟨𝒰.restrictIndex s, by
           simp only [zariskiPrecoverage, Precoverage.mem_comap_iff, Functor.comp_obj,
-            ProEt.forget_obj, Over.forget_obj, toProEt_obj_left, Presieve.map_ofArrows,
-            PreZeroHypercover.restrictIndex_I₀, PreZeroHypercover.restrictIndex_X,
-            Function.comp_apply, PreZeroHypercover.restrictIndex_f, Functor.comp_map, toProEt_map,
+            Over.forget_obj, Presieve.map_ofArrows,
+            PreZeroHypercover.restrictIndex_f, Functor.comp_map, toProEt_map,
             ProEt.forget_map, Comma.Hom.hom_mk, Over.forget_map]
           exact hs⟩
       have : Finite 𝒱.I₀ := hι
@@ -839,7 +869,10 @@ lemma generates_minimalPrecoverage :
         rw [← 𝒱.presieve₀_pullback₁]
         apply (hF _ _).isSeparatedFor
         refine .inl ⟨?_, (𝒱.pullback₂ _).mem₀⟩
-        simp [Set.finite_range]
+        have : Finite (PreZeroHypercover.pullback₂ f 𝒱.toPreZeroHypercover).I₀ := hι
+        simpa [Precoverage.mem_finite_iff] using Set.finite_range
+          (fun i ↦ (⟨(PreZeroHypercover.pullback₂ f 𝒱.toPreZeroHypercover).X i,
+            pullback.snd (𝒱.f i) f⟩ : Σ Y, Y ⟶ _))
     · intro U V f hf
       apply hF
       exact .inr ⟨by simp, by simpa⟩
@@ -932,9 +965,9 @@ lemma exists_relativeLimitPresentation (X : S.AffineProEt) :
         map {i j} u := by
           refine MorphismProperty.CostructuredArrow.homMk (.op (D.map u).appTop) trivial ?_
           have : D.map u ≫ t.app j = t.app i := by simp
-          simp only [Functor.const_obj_obj, AffineEtale.mk_left, Spec_obj, Spec_map,
+          simp only [Functor.const_obj_obj, Spec_obj, Spec_map,
             Quiver.Hom.unop_op, AffineEtale.mk_hom]
-          rw [← this, Scheme.isoSpec_inv_naturality_assoc] }
+          rw [Scheme.isoSpec_inv_naturality_assoc, this] }
   · refine { app := ?_, naturality := ?_ }
     · intro j
       dsimp
@@ -1046,6 +1079,7 @@ instance {X : S.AffineEtale} : Etale ((AffineEtale.toAffineProEt S).obj X).hom :
 instance {X : S.AffineEtale} : Etale X.hom :=
   X.prop
 
+set_option backward.isDefEq.respectTransparency false in
 lemma exists_relativeLimitPresentation_hom {X Y : S.AffineProEt} (f : X ⟶ Y) :
     ∃ (J : Type u) (_ : SmallCategory J) (_ : IsCofiltered J)
       (pX : RelativeLimitPresentation J (AffineEtale.toAffineProEt S) X)
@@ -1056,31 +1090,43 @@ lemma exists_relativeLimitPresentation_hom {X Y : S.AffineProEt} (f : X ⟶ Y) :
   obtain ⟨J₂, _, _, ⟨pres₂⟩⟩ := X.exists_relativeLimitPresentation
   have : ∀ (i : J₂),
       CompactSpace ↥(((pres₂.diag ⋙ AffineEtale.toAffineProEt S) ⋙ toScheme S).obj i) := by
-    dsimp; infer_instance
+    dsimp [toScheme, ProEt.forget, toProEt, AffineEtale.toAffineProEt]; infer_instance
   have : ∀ {i j : J₂} (f : i ⟶ j),
-      IsAffineHom (((pres₂.diag ⋙ AffineEtale.toAffineProEt S) ⋙ toScheme S).map f) := by
-    dsimp; infer_instance
+      IsAffineHom (((pres₂.diag ⋙ AffineEtale.toAffineProEt S) ⋙ toScheme S).map f) := fun f ↦ by
+    change IsAffineHom (Spec.map (pres₂.diag.map f).left.unop)
+    infer_instance
   have (i : J₂) : QuasiSeparatedSpace
       ↥(((pres₂.diag ⋙ AffineEtale.toAffineProEt S) ⋙ toScheme S).obj i) := by
-    dsimp; infer_instance
+    dsimp [toScheme, ProEt.forget, toProEt, AffineEtale.toAffineProEt]; infer_instance
   let t₂ : (pres₂.diag ⋙ AffineEtale.toAffineProEt S) ⋙ toScheme S ⟶ (Functor.const J₂).obj S :=
-    .mk fun _ ↦ Over.hom _
-  have (i : J₂) : LocallyOfFinitePresentation (t₂.app i) := by dsimp [t₂]; infer_instance
+    { app := fun _ ↦ Over.hom _
+      naturality := fun _ _ u ↦ by
+        dsimp [toScheme, ProEt.forget, toProEt, AffineEtale.toAffineProEt]
+        rw [Category.comp_id]
+        exact (pres₂.diag.map u).w }
+  have (i : J₂) : LocallyOfFinitePresentation (t₂.app i) := by
+    change LocallyOfFinitePresentation (pres₂.diag.obj i).hom
+    infer_instance
   let t₁ : (pres₁.diag ⋙ AffineEtale.toAffineProEt S) ⋙ toScheme S ⟶ (Functor.const J₁).obj S :=
-    .mk fun _ ↦ Over.hom _
+    { app := fun _ ↦ Over.hom _
+      naturality := fun _ _ u ↦ by
+        dsimp [toScheme, ProEt.forget, toProEt, AffineEtale.toAffineProEt]
+        rw [Category.comp_id]
+        exact (pres₁.diag.map u).w }
   have w (i : J₂) (i' : J₁) :
       (pres₂.π.app i).left ≫ t₂.app i =
         f.left ≫ (pres₁.π.app i').left ≫ t₁.app i' := by
-    simp only [Functor.const_obj_obj, Functor.comp_obj, AffineEtale.toAffineProEt_obj_left,
-      ProEt.forget_obj, toProEt_obj_hom, AffineEtale.toAffineProEt_obj_hom, t₁, t₂]
-    have := MorphismProperty.Over.w (pres₂.π.app i)
-    dsimp at this
-    rw [this]
-    have := MorphismProperty.Over.w (pres₁.π.app i')
-    dsimp at this
-    rw [this]
-    simp
-  have (i : J₁) : LocallyOfFinitePresentation (t₁.app i) := by dsimp [t₁]; infer_instance
+    dsimp only [Functor.const_obj_obj, Functor.comp_obj, t₁, t₂, toScheme, ProEt.forget,
+      toProEt, AffineEtale.toAffineProEt]
+    have h2 : (pres₂.π.app i).left ≫ ((AffineEtale.toAffineProEt S).obj (pres₂.diag.obj i)).hom =
+        X.hom := MorphismProperty.Over.w (pres₂.π.app i)
+    have h1 : (pres₁.π.app i').left ≫ ((AffineEtale.toAffineProEt S).obj (pres₁.diag.obj i')).hom =
+        Y.hom := MorphismProperty.Over.w (pres₁.π.app i')
+    have hf : f.left ≫ Y.hom = X.hom := MorphismProperty.Over.w f
+    exact h2.trans (hf.symm.trans (congrArg (f.left ≫ ·) h1.symm))
+  have (i : J₁) : LocallyOfFinitePresentation (t₁.app i) := by
+    change LocallyOfFinitePresentation (pres₁.diag.obj i).hom
+    infer_instance
   obtain ⟨J, _, _, G, G', _, _, g, hg, hfac⟩ := exists_eq_isLimitMap_whisker (S := S) _
     t₂ _ (isLimitOfPreserves (toScheme S) pres₂.isLimit) _ t₁ _
     (isLimitOfPreserves (toScheme S) pres₁.isLimit) f.left w
@@ -1088,17 +1134,18 @@ lemma exists_relativeLimitPresentation_hom {X Y : S.AffineProEt} (f : X ⟶ Y) :
   · refine { natTrans.app := ?_, natTrans.naturality := ?_ }
     · intro j
       refine AffineEtale.homMk (Spec.preimage (g.app j)) ?_
-      simpa using hfac j
+      exact (congrArg (· ≫ (pres₁.diag.obj (G'.obj j)).hom) (Spec.map_preimage (g.app j))).trans
+        (hfac j)
     · intro i j u
-      simp only [RelativeLimitPresentation.precomp_diag, Functor.comp_obj, Functor.comp_map]
       ext : 1
       simp only [AffineEtale.Hom.ring_comp, AffineEtale.homMk_left]
       apply Spec.map_injective
-      simpa using g.naturality u
+      simp only [Spec.map_comp, Spec.map_preimage]
+      exact g.naturality u
   · apply (pres₁.precomp G').isLimit.hom_ext
     intro j
     rw [RelativeLimitPresentation.Hom.map_π]
-    simp only [RelativeLimitPresentation.precomp_diag, Functor.comp_obj,
+    simp only [Functor.comp_obj,
       RelativeLimitPresentation.precomp_π, Functor.whiskeringLeft_obj_obj, NatTrans.comp_app,
       Functor.const_obj_obj, Functor.constCompWhiskeringLeftIso_inv_app_app,
       Functor.whiskerLeft_app, Functor.associator_inv_app, Category.comp_id, Category.id_comp]
@@ -1119,6 +1166,7 @@ instance : PreservesLimitsOfShape WalkingCospan (AffineEtale.toAffineProEt S) :=
       (AffineEtale.Spec S ⋙ Etale.forget S ⋙ CategoryTheory.Over.forget S)
   preservesLimitsOfShape_of_reflects_of_preserves _ (toScheme S)
 
+set_option backward.isDefEq.respectTransparency false in
 set_option maxHeartbeats 1600000 in
 -- The arrow-refinement construction elaborates many large pullback presentations.
 lemma singleton_inf_le_relativelyPresentable :
@@ -1164,9 +1212,9 @@ lemma singleton_inf_le_relativelyPresentable :
     rw [heq]
     exact hf
   -- Instances for the spreading lemma.
-  haveI haff (i : J) : IsAffine (GX.obj i) :=
+  have haff (i : J) : IsAffine (GX.obj i) :=
     inferInstanceAs (IsAffine ((AffineEtale.toAffineProEt S).obj (pX.diag.obj i)).left)
-  haveI (i : J) : CompactSpace (GX.obj i) := by
+  have (i : J) : CompactSpace (GX.obj i) := by
     have : IsAffine (GX.obj i) := haff i
     infer_instance
   -- The arrow property: the image of the transition map is contained in the image of the
@@ -1188,10 +1236,10 @@ lemma singleton_inf_le_relativelyPresentable :
       (hopen k).isOpen_range hsurjlim
     exact ⟨m, w, hw⟩
   -- The refinement index category.
-  haveI hAcof : IsCofiltered Φ.FullSubcategory :=
+  have hAcof : IsCofiltered Φ.FullSubcategory :=
     CategoryTheory.ArrowRefinement.isCofiltered Φ hpre hex
-  haveI := CategoryTheory.ArrowRefinement.initial_leftFunc Φ hpre hex
-  haveI := CategoryTheory.ArrowRefinement.initial_rightFunc Φ hpre hex
+  have := CategoryTheory.ArrowRefinement.initial_leftFunc Φ hpre hex
+  have := CategoryTheory.ArrowRefinement.initial_rightFunc Φ hpre hex
   -- Presentations over the refinement category.
   let presBase := pX.precomp (Φ.ι ⋙ Arrow.leftFunc)
   let presXc := pX.precomp (Φ.ι ⋙ Arrow.rightFunc)
@@ -1200,9 +1248,10 @@ lemma singleton_inf_le_relativelyPresentable :
   let pfT : presBase.Hom presXc :=
     { natTrans :=
       { app := fun u ↦ pX.diag.map u.obj.hom
-        naturality := fun u v m ↦ by
-          dsimp [presBase, presXc]
-          rw [← Functor.map_comp, ← Functor.map_comp, CategoryTheory.Arrow.w m.hom] } }
+        naturality := fun u v m ↦
+          (pX.diag.map_comp m.hom.left v.obj.hom).symm.trans
+            ((congrArg pX.diag.map (CategoryTheory.Arrow.w m.hom)).trans
+              (pX.diag.map_comp u.obj.hom m.hom.right)) } }
   have hpfT : pfT.map = 𝟙 X := by
     apply presXc.isLimit.hom_ext
     intro u
@@ -1210,9 +1259,7 @@ lemma singleton_inf_le_relativelyPresentable :
     have h2 := pX.π.naturality u.obj.hom
     simp only [Functor.const_obj_obj, Functor.const_obj_map, Category.id_comp,
       Functor.comp_map] at h2
-    dsimp [presBase, presXc, pfT]
-    simp only [Category.id_comp]
-    exact h2.symm
+    exact (Category.id_comp _).trans h2.symm
   -- The level-wise comparison `Hom` from `presYc` to `presXc`, with `map = hom.map`.
   let homc : presYc.Hom presXc :=
     { natTrans := Functor.whiskerLeft (Φ.ι ⋙ Arrow.rightFunc) hom.natTrans }
@@ -1220,10 +1267,8 @@ lemma singleton_inf_le_relativelyPresentable :
     apply presXc.isLimit.hom_ext
     intro u
     rw [RelativeLimitPresentation.Hom.map_π]
-    have h2 := hom.map_π ((Φ.ι ⋙ Arrow.rightFunc).obj u)
-    dsimp [presYc, presXc, homc]
-    simp only [Category.id_comp, Category.comp_id]
-    exact h2.symm
+    exact (Category.id_comp _).trans
+      (((hom.map_π ((Φ.ι ⋙ Arrow.rightFunc).obj u)).symm).trans (Category.comp_id _).symm)
   -- The pullback cone exhibiting `Y` as `X ×_X Y`.
   have hP : IsPullback hom.map (𝟙 Y) (𝟙 X) hom.map :=
     IsPullback.of_vert_isIso ⟨by simp⟩
@@ -1257,7 +1302,7 @@ lemma singleton_inf_le_relativelyPresentable :
     intro x
     have hx : ((AffineEtale.toScheme S).map (pfT.natTrans.app u)) x ∈
         Set.range ((AffineEtale.toScheme S).map (homc.natTrans.app u)).base := by
-      have hΦ : Φ u.obj := u.2
+      have hΦ : Φ u.obj := u.property
       exact hΦ ⟨x, rfl⟩
     obtain ⟨y, hy⟩ := hx
     obtain ⟨z, hz1, hz2⟩ := Scheme.Pullback.exists_preimage_pullback x y hy.symm
@@ -1296,6 +1341,7 @@ lemma singleton_inf_le_relativelyPresentable :
       (Presieve.singleton t).preZeroHypercover.I₀),
     (Category.id_comp _).symm⟩
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The coverings in the minimal precoverage on the affine pro-étale site can be written
 as cofiltered limits of coverings in the affine étale site. -/
 lemma minimalPrecoverage_le_relativelyPresentable :
@@ -1309,13 +1355,11 @@ lemma minimalPrecoverage_le_relativelyPresentable :
     obtain ⟨J, _, _, ⟨pres⟩⟩ := X.exists_relativeLimitPresentation
     let 𝒰' : X.left.OpenCover :=
       𝒰.map (AffineProEt.toProEt _ ⋙ ProEt.forget _ ⋙ Over.forget _) inf_le_right
-    have : ∀ (i : 𝒰'.I₀), IsAffine (𝒰'.X i) := by
-      dsimp [𝒰']
-      infer_instance
+    have : ∀ (i : 𝒰'.I₀), IsAffine (𝒰'.X i) := fun i ↦ (𝒰.X i).prop.isAffine
     let F' : AffineProEt S ⥤ Scheme.{u} := toProEt _ ⋙ ProEt.forget _ ⋙ Over.forget _
     let F : S.AffineEtale ⥤ Scheme.{u} := AffineEtale.Spec _ ⋙ Etale.forget _ ⋙ Over.forget _
     have : ∀ (i : J), IsAffine ((pres.diag ⋙ F).obj i) := by
-      dsimp [F, Etale.forget]
+      dsimp [F, Etale.forget, AffineEtale.Spec]
       infer_instance
     let x := (toScheme S).mapCone pres.cone
     have : Finite 𝒰'.I₀ := hR.left
@@ -1331,11 +1375,14 @@ lemma minimalPrecoverage_le_relativelyPresentable :
     let g' (a : 𝒰.I₀) : 𝒰.X a ⟶ (AffineEtale.toAffineProEt S).obj (V a) := by
       refine MorphismProperty.Over.homMk (g a) ?_ trivial
       -- TODO: add API for MorphismProperty.CostructuredArrow
-      have h1 := CostructuredArrow.w (𝒰.f a).toCommaMorphism
-      dsimp at h1
-      have h2 := CostructuredArrow.w (pres.π.app i).toCommaMorphism
-      dsimp at h2
-      simp [V, (hg a).w_assoc, x, 𝒰', h2, h1]
+      have h1 : (𝒰.f a).left ≫ X.hom = (𝒰.X a).hom := MorphismProperty.Over.w (𝒰.f a)
+      have h2 : (pres.π.app i).left ≫ (pres.diag.obj i).hom = X.hom :=
+        MorphismProperty.Over.w (pres.π.app i)
+      change g a ≫ v a ≫ (pres.diag.obj i).hom = (𝒰.X a).hom
+      rw [(hg a).w_assoc]
+      exact (congrArg (· ≫ (pres.diag.obj i).hom) (rfl : (𝒰'.f a) ≫ (x.π.app i) =
+        (𝒰.f a).left ≫ (pres.π.app i).left)).trans
+        ((Category.assoc _ _ _).trans ((congrArg ((𝒰.f a).left ≫ ·) h2).trans h1))
     let 𝒱 : Scheme.OpenCover (Spec (pres.diag.obj _).left.unop) := ⟨⟨_, _, v⟩, hv⟩
     let covpres : 𝒰.RelativeLimitPresentation (AffineEtale.toAffineProEt S) (Over i) := by
       refine ⟨?_, ?_, ?_, ?_⟩
@@ -1343,7 +1390,11 @@ lemma minimalPrecoverage_le_relativelyPresentable :
       · intro a
         refine pres.restrict (v' a) _ (g' a) (𝒰.f a) ?_
         refine IsPullback.of_map_of_faithful F' ?_
-        simpa [F', v'] using hg a
+        have hv' : F'.map ((AffineEtale.toAffineProEt S).map (v' a)) = v a := by
+          dsimp [F', toProEt, ProEt.forget, AffineEtale.toAffineProEt, v']
+          exact Spec.map_preimage (v a)
+        rw [hv']
+        exact hg a
       · intro a
         apply RelativeLimitPresentation.restrictHom
       · simp
@@ -1366,18 +1417,15 @@ lemma minimalPrecoverage_le_relativelyPresentable :
           rfl
       · intro k
         -- TODO: Improve this by defining a `AffineEtale.toRing`
-        simp only [Functor.comp_obj, Over.forget_obj, PreZeroHypercover.map_X,
-          PreZeroHypercover.RelativeLimitPresentation.preZeroHypercover_X,
-          Precoverage.ZeroHypercover.pullback₁_toPreZeroHypercover, PreZeroHypercover.map_I₀,
-          PreZeroHypercover.RelativeLimitPresentation.preZeroHypercover_I₀,
-          PreZeroHypercover.pullback₁_I₀, PreZeroHypercover.pullback₁_X, Spec_obj, Spec_map, id_eq,
+        simp only [Functor.comp_obj, Over.forget_obj, Spec_obj, Spec_map, id_eq,
           Iso.trans_hom, Functor.mapIso_hom, PreservesPullback.iso_hom, pullback.congrHom_hom,
-          PreZeroHypercover.pullback₁_f, Category.assoc, limit.lift_π, PullbackCone.mk_pt,
-          PullbackCone.mk_π_app, Category.comp_id, PreZeroHypercover.map_f,
+          Category.assoc, PreZeroHypercover.map_f,
           PreZeroHypercover.RelativeLimitPresentation.preZeroHypercover_f, Functor.comp_map,
           Etale.forget_map, Over.forget_map, AffineEtale.Spec_map_left, 𝒱]
         simp only [← Scheme.Spec_map]
-        rw [pullbackComparison_comp_fst]
+        change Scheme.Spec.map _ ≫ pullbackComparison _ _ _ ≫
+          pullback.map _ _ _ _ (𝟙 _) (𝟙 _) (𝟙 _) _ _ ≫ pullback.fst _ _ = _
+        rw [pullback.lift_fst, Category.comp_id, pullbackComparison_comp_fst]
         simp only [Spec_map, ← Spec.map_comp, ← unop_comp]
         congr 2
         apply pullbackComparison_comp_fst
@@ -1391,9 +1439,6 @@ lemma minimalPrecoverage_le_relativelyPresentable :
 end AffineProEt
 
 section SheafComparison
-
-instance : AB5OfSize.{u, u} Ab.{u + 1} :=
-  AB5OfSize_of_univLE.{_, _, u + 1, u + 1} Ab
 
 noncomputable
 def AffineEtale.toAffineProEtCompToProEtIso :
@@ -1463,7 +1508,7 @@ instance ProEt.preservesRelativeFilteredColimits_lan_toProEtale (F : S.Etaleᵒ�
     have h₄ : LocallyOfFinitePresentation
         ((ProEt.forget S).obj ((toProEtale S).obj X.unop)).hom :=
       inferInstanceAs (LocallyOfFinitePresentation X.unop.hom)
-    haveI := Scheme.preservesColimit_yoneda
+    have := Scheme.preservesColimit_yoneda
       (((K ⋙ AffineEtale.toAffineProEt S) ⋙ AffineProEt.toProEt S) ⋙ ProEt.forget S)
       ((ProEt.forget S).obj ((toProEtale S).obj X.unop))
     have hyon : IsColimit
@@ -1477,15 +1522,15 @@ instance ProEt.preservesRelativeFilteredColimits_lan_toProEtale (F : S.Etaleᵒ�
     have hco : IsColimit ((coyoneda.obj (Opposite.op ((toProEtale S).op.obj X))).mapCocone
         ((AffineProEt.toProEt S).mapCone c).op) :=
       IsColimit.mapCoconeEquiv (Coyoneda.objOpOp _).symm hy
-    letI : PreservesColimit ((K ⋙ AffineEtale.toAffineProEt S) ⋙ AffineProEt.toProEt S).op
+    let : PreservesColimit ((K ⋙ AffineEtale.toAffineProEt S) ⋙ AffineProEt.toProEt S).op
         (coyoneda.obj (Opposite.op ((toProEtale S).op.obj X))) :=
       preservesColimit_of_preserves_colimit_cocone hc₁.op hco
     exact preservesColimit_of_iso_diagram _ (NatIso.op e).symm
-  letI : PreservesColimit ((K ⋙ AffineEtale.Spec S).op ⋙ (toProEtale S).op)
+  let : PreservesColimit ((K ⋙ AffineEtale.Spec S).op ⋙ (toProEtale S).op)
       ((toProEtale S).op.leftKanExtension F) := inferInstance
   have e' : (K ⋙ AffineEtale.Spec S).op ⋙ (toProEtale S).op ≅
       ((K ⋙ AffineEtale.toAffineProEt S) ⋙ AffineProEt.toProEt S).op := NatIso.op e
-  letI : PreservesColimit ((K ⋙ AffineEtale.toAffineProEt S) ⋙ AffineProEt.toProEt S).op
+  let : PreservesColimit ((K ⋙ AffineEtale.toAffineProEt S) ⋙ AffineProEt.toProEt S).op
       ((toProEtale S).op.leftKanExtension F) :=
     preservesColimit_of_iso_diagram _ e'
   exact ⟨isColimitOfPreserves ((toProEtale S).op.leftKanExtension F) hc₁.op⟩

@@ -5,7 +5,7 @@ Authors: Jiedong Jiang, Christian Merten
 -/
 import Proetale.Mathlib.Topology.Inseparable
 import Proetale.Mathlib.Topology.Separation.Basic
-import Proetale.Mathlib.Topology.Spectral.ConstructibleTopology
+import Mathlib.Topology.Spectral.ConstructibleTopology
 import Mathlib.Topology.Spectral.Basic
 import Mathlib.Topology.JacobsonSpace
 import Mathlib.Data.Set.Card
@@ -34,21 +34,26 @@ lemma exists_specializes_of_isClosed_constructibleTopology_of_mem_closure [Spect
   let ι := { U : Set X // IsOpen U ∧ IsCompact U ∧ x ∈ U }
   have hF_closed (i : ι) : IsClosed[constructibleTopology X] ((i : Set X) ∩ s) :=
     have hi : IsClosed[constructibleTopology X] (i : Set X) :=
-      i.2.2.1.isClosed_constructibleTopology_of_isOpen i.2.1
+      i.property.2.1.isClosed_constructibleTopology_of_isOpen i.property.1
     @IsClosed.inter X _ _ (constructibleTopology X) hi hs
-  have h_inter : (⋂ i : ι, ((i : Set X) ∩ s)).Nonempty := by
-    refine CompactSpace.iInter_nonempty (X := WithConstructibleTopology X) hF_closed fun T => ?_
+  let f : ι → Set (WithConstructibleTopology X) :=
+    fun i ↦ WithTopology.ofTopology ⁻¹' ((i : Set X) ∩ s)
+  have hF_closed' (i : ι) : IsClosed (f i) :=
+    WithConstructibleTopology.isClosed_iff.mpr (hF_closed i)
+  have h_inter : (⋂ i : ι, f i).Nonempty := by
+    refine CompactSpace.iInter_nonempty hF_closed' fun T => ?_
     have hopen : IsOpen (⋂ j ∈ T, (j : Set X)) :=
-      Set.Finite.isOpen_biInter T.finite_toSet fun j _ => j.2.1
-    have hmem : x ∈ ⋂ j ∈ T, (j : Set X) := Set.mem_biInter fun j _ => j.2.2.2
+      Set.Finite.isOpen_biInter T.finite_toSet fun j _ => j.property.1
+    have hmem : x ∈ ⋂ j ∈ T, (j : Set X) := Set.mem_biInter fun j _ => j.property.2.2
     obtain ⟨y, hyU, hys⟩ := mem_closure_iff_nhds.mp hx _ (hopen.mem_nhds hmem)
-    exact ⟨y, Set.mem_iInter₂.mpr fun j hj =>
-      ⟨(Set.mem_iInter₂.mp hyU) j hj, hys⟩⟩
+    exact ⟨WithTopology.toTopology (constructibleTopology X) y,
+      Set.mem_iInter₂.mpr fun j hj => ⟨(Set.mem_iInter₂.mp hyU) j hj, hys⟩⟩
   -- Any point in the total intersection lies in `s` (taking `U = univ`) and specializes to `x`
   -- (using that compact opens form a basis of the topology).
   obtain ⟨y, hy⟩ := h_inter
   rw [Set.mem_iInter] at hy
-  refine ⟨y, (hy ⟨Set.univ, isOpen_univ, CompactSpace.isCompact_univ, Set.mem_univ x⟩).2, ?_⟩
+  refine ⟨WithTopology.ofTopology y,
+    (hy ⟨Set.univ, isOpen_univ, CompactSpace.isCompact_univ, Set.mem_univ x⟩).2, ?_⟩
   rw [specializes_iff_forall_open]
   intro U hUo hxU
   obtain ⟨W, ⟨hWo, hWc⟩, hxW, hWU⟩ :=

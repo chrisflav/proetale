@@ -188,7 +188,7 @@ theorem bijective_etaleToProetaleCohomology (ℓ m n : ℕ) :
     ((ProEt.sheafPullback X Ab.{u + 1}).obj
       ((constantSheaf X.smallEtaleTopology Ab.{u + 1}).obj
         (AddCommGrpCat.of (ULift.{u + 1} (ZMod (ℓ ^ n)))))) m).bijective
-  haveI : IsIso
+  have : IsIso
       ((EllAdicEtaleComparison.pullbackConstantToTopologicalSystemHom X ℓ).app (op n)) :=
     inferInstanceAs (IsIso
       (EllAdicEtaleComparison.pullbackConstantToTopological X (ZMod (ℓ ^ n))))
@@ -267,7 +267,7 @@ theorem bijective_ellAdicCohomologyToLimit_of_finite (i : ℕ)
   have hfin' : ∀ n : ℕ, Finite (ToType ((Ext.levelSystem (proetaleConstantUnit X)
       (zmodSystem X ℓ ⋙ ProEt.sheafPullback X Ab.{u + 1}) i).obj (op n))) := by
     intro n
-    haveI : Finite (Ext (etaleConstantUnit X) ((zmodSystem X ℓ).obj (op n)) i) := hfin n
+    have : Finite (Ext (etaleConstantUnit X) ((zmodSystem X ℓ).obj (op n)) i) := hfin n
     exact Finite.of_equiv _
       ((Equiv.ofBijective _ (mapExt_bijective_sheafPullback
           (etaleConstantUnit X) ((zmodSystem X ℓ).obj (op n)) i)).trans
@@ -276,21 +276,21 @@ theorem bijective_ellAdicCohomologyToLimit_of_finite (i : ℕ)
           ((ProEt.sheafPullback X Ab.{u + 1}).obj ((zmodSystem X ℓ).obj (op n)))
           i).toEquiv)
   have hML := Ext.isMittagLeffler_forget_of_finite _ hfin'
-  haveI h1 : IsIso ((extFunctorObj (proetaleConstantUnit X) (i + 1)).map
+  have h1 : IsIso ((extFunctorObj (proetaleConstantUnit X) (i + 1)).map
       (ellAdicSheafLimitIso X ℓ).hom) := inferInstance
-  haveI h2 : IsIso (Ext.extLimitToLimit (proetaleConstantUnit X)
+  have h2 : IsIso (Ext.extLimitToLimit (proetaleConstantUnit X)
       (zmodSystem X ℓ ⋙ ProEt.sheafPullback X Ab.{u + 1}) (i + 1)) :=
     (ConcreteCategory.isIso_iff_bijective _).mpr
       (bijective_extLimitToLimit_of_isMittagLeffler (zmodSystem X ℓ)
         (epi_transition_zmodSystem X ℓ) i hML)
-  haveI h3 : IsIso (Functor.whiskerRight
+  have h3 : IsIso (Functor.whiskerRight
       (EllAdicEtaleComparison.pullbackConstantToTopologicalSystemHom X ℓ)
       (extFunctorObj (proetaleConstantUnit X) (i + 1))) := by
-    haveI : ∀ k : ℕᵒᵖ, IsIso ((Functor.whiskerRight
+    have : ∀ k : ℕᵒᵖ, IsIso ((Functor.whiskerRight
         (EllAdicEtaleComparison.pullbackConstantToTopologicalSystemHom X ℓ)
         (extFunctorObj (proetaleConstantUnit X) (i + 1))).app k) := by
       intro k
-      haveI : IsIso ((EllAdicEtaleComparison.pullbackConstantToTopologicalSystemHom
+      have : IsIso ((EllAdicEtaleComparison.pullbackConstantToTopologicalSystemHom
           X ℓ).app k) :=
         inferInstanceAs (IsIso
           (EllAdicEtaleComparison.pullbackConstantToTopological X (ZMod (ℓ ^ k.unop))))
@@ -320,11 +320,11 @@ theorem existsUnique_ellAdicCohomology_addEquiv_limit_of_finite (i : ℕ)
   have hρ := bijective_ellAdicCohomologyToLimit_of_finite X ℓ i hfin
   have hlim : Function.Bijective (ConcreteCategory.hom (limMap
       (EllAdicEtaleComparison.etaleToProetaleCohomologySystemHom X ℓ (i + 1)))) := by
-    haveI : ∀ k : ℕᵒᵖ, IsIso
+    have : ∀ k : ℕᵒᵖ, IsIso
         ((EllAdicEtaleComparison.etaleToProetaleCohomologySystemHom X ℓ (i + 1)).app k) :=
       fun k ↦ (ConcreteCategory.isIso_iff_bijective _).mpr
         (bijective_etaleToProetaleCohomology X ℓ (i + 1) k.unop)
-    haveI : IsIso (EllAdicEtaleComparison.etaleToProetaleCohomologySystemHom X ℓ (i + 1)) :=
+    have : IsIso (EllAdicEtaleComparison.etaleToProetaleCohomologySystemHom X ℓ (i + 1)) :=
       NatIso.isIso_of_isIso_app _
     exact (ConcreteCategory.isIso_iff_bijective _).mp inferInstance
   set e₁ := AddEquiv.ofBijective (ConcreteCategory.hom

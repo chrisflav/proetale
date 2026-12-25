@@ -85,7 +85,7 @@ instance IsZariskiLocalAtSource.closedUnderColimitsOfShape_discrete (J : Type*) 
   have : (PreservesCoproduct.iso (Over.forget X) _).inv ≫ (∐ f).hom =
       Sigma.desc fun j ↦ (f j).hom := by
     refine Limits.Sigma.hom_ext _ _ fun j ↦ ?_
-    rw [PreservesCoproduct.inv_hom, Limits.ι_comp_sigmaComparison_assoc]
+    rw [PreservesCoproduct.iso_inv, Limits.ι_comp_sigmaComparison_assoc]
     simp
   rw [MorphismProperty.overObj]
   rw [← P.cancel_left_of_respectsIso (PreservesCoproduct.iso (Over.forget X) _).inv, this]
@@ -119,9 +119,9 @@ instance (X : Scheme) [Nonempty X] : Nontrivial Γ(X, ⊤) := by
   have : Nonempty (⊤ : X.Opens) := ⟨⟨Nonempty.some ‹_›, trivial⟩⟩
   apply Scheme.component_nontrivial
 
-lemma Scheme.exists_nontrivial_hom_of_nonempty (X : Scheme) [Nonempty X] :
-    ∃ (Y : Scheme), Nontrivial (X ⟶ Y) := by
-  refine ⟨𝔸(Unit; X), AffineSpace.homOfVector (𝟙 X) 0, AffineSpace.homOfVector (𝟙 X) 1, ?_⟩
+lemma Scheme.exists_nontrivial_hom_of_nonempty (X : Scheme.{u}) [Nonempty X] :
+    ∃ (Y : Scheme.{u}), Nontrivial (X ⟶ Y) := by
+  refine ⟨𝔸(PUnit.{u + 1}; X), AffineSpace.homOfVector (𝟙 X) 0, AffineSpace.homOfVector (𝟙 X) 1, ?_⟩
   rw [ne_eq, AffineSpace.hom_ext_iff]
   simp
 
@@ -146,7 +146,7 @@ instance {X Y : Scheme} (f : X ⟶ Y) [Epi f]
   intro y
   let g := Y.fromSpecResidueField y
   have h : Surjective (pullback.snd f g) := inferInstance
-  obtain ⟨x, hx⟩ := h.1 default
+  obtain ⟨x, hx⟩ := h.surj default
   use (f.fiberι y).base x
   simp
 
@@ -246,7 +246,7 @@ lemma Over.surjective_of_epi_of_isOpenMap {P : MorphismProperty Scheme} [IsZaris
   suffices h : Function.Surjective i.left.base by
     rw [surjective_iff, ← Set.range_eq_univ, ← h.range_eq]
     simp [i, U]
-  by_contra! hc
+  by_contra hc
   obtain ⟨Z, g₁, g₂, _, _, h₁₂, heq⟩ := exists_hom_ne_of_not_surjective i hc
   apply h₁₂
   rw [← cancel_epi f]
@@ -259,8 +259,8 @@ lemma surjective_of_epi_of_isOpenMap {X Y : Scheme} (f : X ⟶ Y) [Epi f] (hf : 
   let U : Y.Opens := ⟨Set.range f.base, hf.isOpen_range⟩
   suffices h : U = ⊤ by
     rw [surjective_iff, ← Set.range_eq_univ]
-    exact congr($(h).1)
-  by_contra! hc
+    exact congr($(h).carrier)
+  by_contra hc
   obtain ⟨Z, g₁, g₂, _, _, h₁₂, heq⟩ := Scheme.Opens.exists_hom_ne_of_ne_top hc
   apply h₁₂
   rw [← cancel_epi f]

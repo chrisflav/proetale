@@ -11,7 +11,7 @@ variable {P : MorphismProperty Scheme.{u}} {S : Scheme.{u}}
 -- `by copilot`
 lemma ofArrows_homCover {X S : Scheme.{u}} (f : X ⟶ S) (hf : P f) [Surjective f] :
     Presieve.ofArrows (f.cover hf).X (f.cover hf).f = Presieve.singleton f := by
-  simpa [Scheme.Hom.cover] using (CategoryTheory.Presieve.ofArrows_pUnit (f := f))
+  simp [Scheme.Hom.cover, Precoverage.ZeroHypercover.singleton]
 
 instance {X S : Scheme.{u}} (f : X ⟶ S) (hf : P f) [Surjective f] : Unique (f.cover hf).I₀ :=
   inferInstanceAs <| Unique PUnit

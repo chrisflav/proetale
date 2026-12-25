@@ -6,10 +6,10 @@ theorem Homeomorph.prespectralSpace {X Y : Type*} [TopologicalSpace X] [Topologi
     [PrespectralSpace X] (f : X ≃ₜ Y) : PrespectralSpace Y := by
   have hbasis : TopologicalSpace.IsTopologicalBasis
       (Set.preimage f.symm '' { U : Set X | IsOpen U ∧ IsCompact U }) :=
-    PrespectralSpace.isTopologicalBasis.isInducing f.symm.isInducing
+    f.symm.isInducing.isTopologicalBasis PrespectralSpace.isTopologicalBasis
   apply PrespectralSpace.of_isTopologicalBasis hbasis
   intro U hU
-  simp only [Set.mem_image, Set.mem_setOf_eq] at hU
+  simp only [Set.mem_image, Set.mem_ofPred_eq] at hU
   obtain ⟨V, ⟨_, hVc⟩, rfl⟩ := hU
   rw [f.preimage_symm]
   exact hVc.image f.continuous

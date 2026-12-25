@@ -65,7 +65,7 @@ lemma Topology.IsEmbedding.isClosed_singleton
   refine Set.Subset.antisymm (fun y hy => ?_) subset_closure
   have hspec : f z ⤳ y := specializes_iff_mem_closure.mpr hy
   obtain ⟨z', rfl⟩ := hrange hspec (Set.mem_range_self z)
-  have hzz' : z ⤳ z' := hf.specializes_iff.mp hspec
+  have hzz' : z ⤳ z' := hf.isInducing.specializes_iff.mp hspec
   have : z' ∈ ({z} : Set X) := hz.closure_eq ▸ hzz'.mem_closure
   rw [Set.mem_singleton_iff.mp this]
   exact Set.mem_singleton _

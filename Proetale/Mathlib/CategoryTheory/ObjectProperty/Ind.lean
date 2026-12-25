@@ -1,2 +1,0 @@
-import Mathlib.CategoryTheory.ObjectProperty.Ind
-import Proetale.Mathlib.CategoryTheory.Limits.FilteredColimitCommutesProduct

@@ -5,7 +5,6 @@ Authors: Christian Merten
 -/
 import Proetale.Algebra.Contraction.Covers
 import Proetale.Algebra.IndEtale
-import Proetale.FromPi1.Etale
 
 /-!
 # Constructing ind-étale algebras
@@ -85,7 +84,7 @@ lemma RingHom.Etale.exists_comp_eq_id_indContraction {S : Type u} [CommRing S]
       rw [CommRingCat.faithfullyFlat_eq] at ⊢ hfg
       refine ⟨?_, ?_⟩
       · exact hg.smooth.flat
-      · apply Function.Surjective.of_comp (g := PrimeSpectrum.comap f.1.hom)
+      · apply Function.Surjective.of_comp (g := PrimeSpectrum.comap f.unop.hom)
         exact hfg.2)
     (CommRingCat.ofHom f).op hf hf'
   use g.unop.hom

@@ -248,7 +248,7 @@ lemma IsMultiplicative.pro_of_le_isFinitelyPresentable {P : MorphismProperty C}
     [P.IsMultiplicative] [P.IsStableUnderBaseChange] [HasPullbacks C]
     [PreProSpreads.{w} P] [LocallySmall.{w} C] (H : P.op ≤ isFinitelyPresentable.{w} Cᵒᵖ) :
     (pro.{w} P).IsMultiplicative := by
-  haveI := IsStableUnderComposition.pro_of_le_isFinitelyPresentable H
+  have := IsStableUnderComposition.pro_of_le_isFinitelyPresentable H
   constructor
 
 end MorphismProperty

@@ -1,4 +1,11 @@
-import Mathlib
+import Mathlib.RingTheory.Henselian
+import Mathlib.RingTheory.Etale.Basic
+import Mathlib.RingTheory.Smooth.StandardSmooth
+import Mathlib.RingTheory.Smooth.StandardSmoothCotangent
+import Mathlib.RingTheory.Ideal.Quotient.Operations
+import Mathlib.RingTheory.LocalRing.RingHom.Basic
+import Mathlib.Algebra.MvPolynomial.Basic
+import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Proetale.Mathlib.FieldTheory.IsSepClosed
 
 -- Rename `HenselianRing` to `IsHenselianRing`, ``HenselianLocalRing` to `IsHenselianLocalRing`.
@@ -113,13 +120,13 @@ theorem pderiv_toMvPolynomial_eq_toMvPolynomial_pderiv (n : ℕ) (i : Fin n) :
 
 lemma preSubmersivePresentationS_jacobiMatrix_00 :
     (preSubmersivePresentationS f).jacobiMatrix 0 0 =
-    (mk (idealJ f) (toMvPolynomial (0 : Fin 2) f.derivative)) := by
+    toMvPolynomial (0 : Fin 2) f.derivative := by
   rw [Algebra.PreSubmersivePresentation.jacobiMatrix_apply]
   simp [preSubmersivePresentationS, presentationS]
 
 lemma preSubmersivePresentationS_jacobiMatrix_11 :
     (preSubmersivePresentationS f).jacobiMatrix 1 1 =
-    (mk (idealJ f) (toMvPolynomial (0 : Fin 2) f.derivative)) := by
+    toMvPolynomial (0 : Fin 2) f.derivative := by
   rw [Algebra.PreSubmersivePresentation.jacobiMatrix_apply]
   simp [preSubmersivePresentationS, presentationS]
 
@@ -140,14 +147,16 @@ private def submersivePresentationS (f : R[X]) : SubmersivePresentation R (S f) 
     have : (preSubmersivePresentationS f).jacobian = f' * f' := by
       rw [Algebra.PreSubmersivePresentation.jacobian_eq_jacobiMatrix_det]
       rw [Matrix.det_fin_two]
-      have (x : (MvPolynomial (Fin 2) R)) :
-          (algebraMap (preSubmersivePresentationS f).Ring (S f)) x = mk (idealJ f) x := by rfl
-      rw [this]
+      have hmap : algebraMap (preSubmersivePresentationS f).Ring (S f) =
+          Ideal.Quotient.mk (idealJ f) :=
+        rfl
+      rw [hmap]
       simp only [Fin.isValue, map_sub, map_mul]
       rw [preSubmersivePresentationS_jacobiMatrix_00]
       rw [preSubmersivePresentationS_jacobiMatrix_11]
       rw [preSubmersivePresentationS_jacobiMatrix_01]
       simp [f']
+      rfl
     rw [this]
     simp [unit_f']
 }
@@ -168,7 +177,7 @@ instance (f : R[X]) : Algebra R (Henselian.EtaleRootAlgebra f) :=
   inferInstanceAs (Algebra R (S f))
 
 instance (f : R[X]) : Algebra.Etale R (Henselian.EtaleRootAlgebra f) := by
-  haveI : IsStandardSmoothOfRelativeDimension 0 R (Henselian.EtaleRootAlgebra f) :=
+  have : IsStandardSmoothOfRelativeDimension 0 R (Henselian.EtaleRootAlgebra f) :=
     inferInstanceAs (IsStandardSmoothOfRelativeDimension 0 R (S f))
   infer_instance
 
@@ -195,17 +204,19 @@ def Henselian.EtaleRootAlgebra.lift {B : Type*} [CommRing B] [Algebra R B] (f : 
     (b : B) (hroot : Polynomial.aeval b f = 0) (hderiv : IsUnit (Polynomial.aeval b f.derivative)) :
     Henselian.EtaleRootAlgebra f →ₐ[R] B :=
   Ideal.Quotient.liftₐ (idealJ f) (MvPolynomial.aeval ![b, hderiv.unit.inv]) fun a ha ↦ by
-    suffices hJ : idealJ f ≤ RingHom.ker (MvPolynomial.aeval ![b, hderiv.unit.inv]) from hJ ha
+    suffices hJ : idealJ f ≤ RingHom.ker (MvPolynomial.aeval ![b, hderiv.unit.inv]).toRingHom from
+      hJ ha
     simp only [idealJ, Nat.succ_eq_add_one, Nat.reduceAdd, span_le]
     intro x hx
     simp only [Fin.isValue, Matrix.range_cons, Matrix.range_empty, Set.union_empty,
       Set.union_singleton, Set.mem_insert_iff, Set.mem_singleton_iff] at hx
     rcases hx with rfl | rfl
-    · simp only [SetLike.mem_coe, RingHom.mem_ker, map_sub, map_mul, aeval_toMvPolynomial,
-        Matrix.cons_val_zero, MvPolynomial.aeval_X, Matrix.cons_val_one,
+    · simp only [SetLike.mem_coe, RingHom.mem_ker, AlgHom.coe_toRingHom, map_sub, map_mul,
+        aeval_toMvPolynomial, Matrix.cons_val_zero, MvPolynomial.aeval_X, Matrix.cons_val_one,
         Matrix.cons_val_fin_one, map_one]
       exact sub_eq_zero.mpr hderiv.unit.val_inv
-    · simp only [SetLike.mem_coe, RingHom.mem_ker, aeval_toMvPolynomial, Matrix.cons_val_zero]
+    · simp only [SetLike.mem_coe, RingHom.mem_ker, AlgHom.coe_toRingHom, aeval_toMvPolynomial,
+        Matrix.cons_val_zero]
       exact hroot
 
 @[simp]
@@ -222,7 +233,7 @@ private theorem aeval_zero_of_mem_span {I : Ideal R} {f : R[X]} {a₀ : R}
     (ha : a ∈ idealJ f) :
     (MvPolynomial.aeval
     ![(mk I) a₀, u.unit.inv]) a = 0 := by
-  suffices hJ : idealJ f ≤ RingHom.ker (MvPolynomial.aeval ![(mk I) a₀, u.unit.inv]) by
+  suffices hJ : idealJ f ≤ RingHom.ker (MvPolynomial.aeval ![(mk I) a₀, u.unit.inv]).toRingHom by
     exact hJ ha
   simp only [idealJ, Nat.succ_eq_add_one, Nat.reduceAdd, span_le]
   intro a ha
@@ -232,14 +243,14 @@ private theorem aeval_zero_of_mem_span {I : Ideal R} {f : R[X]} {a₀ : R}
   cases ha with
   | inl ha =>
     rw [ha]
-    simp only [SetLike.mem_coe, RingHom.mem_ker, aeval_toMvPolynomial,
+    simp only [SetLike.mem_coe, RingHom.mem_ker, AlgHom.coe_toRingHom, aeval_toMvPolynomial,
       Matrix.cons_val_zero]
     rw [← Ideal.Quotient.algebraMap_eq, Polynomial.aeval_algebraMap_apply,
       Ideal.Quotient.algebraMap_eq]
     simp [Ideal.Quotient.eq_zero_iff_mem, e]
   | inr ha =>
     rw [ha]
-    simp only [Fin.isValue, SetLike.mem_coe, RingHom.mem_ker, map_sub,
+    simp only [Fin.isValue, SetLike.mem_coe, RingHom.mem_ker, AlgHom.coe_toRingHom, map_sub,
       map_mul, aeval_toMvPolynomial, Matrix.cons_val_zero, MvPolynomial.aeval_X,
       Matrix.cons_val_one, Matrix.cons_val_fin_one, map_one]
     conv =>
@@ -295,101 +306,3 @@ theorem henselian_if_exists_section (R : Type u)
         _ = 0 := by
           rw [sub_eq_zero, g]
           exact (Ideal.Quotient.lift_mk _ _ _).trans (by simp)
-
--- Success
-
-open CategoryTheory CommAlgCat Limits
-
-universe u₁ v₁ u₂ v₂ w
-
-variable (Q : MorphismProperty CommRingCat) (R : CommRingCat.{u})
-
-noncomputable
-def CommRingCat.Under.inclusion :
-    MorphismProperty.Under Q ⊤ R ⥤ CommAlgCat R :=
-  MorphismProperty.Under.forget _ _ _ ⋙ (commAlgCatEquivUnder R).inverse
-
-abbrev CategoryTheory.CommRingCat.Etale : MorphismProperty CommRingCat :=
-  RingHom.toMorphismProperty RingHom.Etale
-
-instance {C : Type*} [Category C] [HasColimits C] (X : C) : HasColimits (Under X) := by
-  constructor
-  intro J _
-  constructor
-  intro K
-  constructor
-  constructor
-  refine ⟨?_, ?_⟩
-  · exact WithInitial.coconeEquiv.inverse.obj (colimit.cocone _)
-  · apply WithInitial.isColimitEquiv.toFun
-    apply IsColimit.ofIsoColimit _ (WithInitial.coconeEquiv.counitIso.app _).symm
-    exact colimit.isColimit (WithInitial.liftFromUnder.obj K)
-
-variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
-  (S : C ⥤ D) (T : D)
-
-instance foo [EssentiallySmall.{w} C] [∀ (X : C), Small.{w} (S.obj X ⟶ T)] :
-    EssentiallySmall.{w} (CostructuredArrow S T) := by
-  obtain ⟨C', _, ⟨e⟩⟩ := EssentiallySmall.equiv_smallCategory (C := C)
-  let eq : CostructuredArrow (e.inverse ⋙ S) T ⥤ CostructuredArrow S T :=
-    Comma.map (F₂ := 𝟭 _) (Functor.rightUnitor _).inv (𝟙 _)
-  have : eq.IsEquivalence := Comma.isEquivalenceMap _ _
-  let f (x : CostructuredArrow (e.inverse ⋙ S) T) : Σ (X : C'), (S.obj (e.inverse.obj X) ⟶ T) :=
-    ⟨x.1, x.3⟩
-  have : Function.Injective f := by
-    intro ⟨x, ⟨⟨⟩⟩, x3⟩ ⟨y, ⟨⟨⟩⟩, y3⟩ h
-    obtain rfl : x = y := congr($(h).1)
-    congr
-    exact congr($(h).2)
-  have : Small.{w} (CostructuredArrow (e.inverse ⋙ S) T) := small_of_injective this
-  have : LocallySmall.{w} (CostructuredArrow (e.inverse ⋙ S) T) := by
-    constructor
-    intro X Y
-    exact small_of_injective ((CostructuredArrow.proj _ _).map_injective)
-  have := essentiallySmall_of_small_of_locallySmall (CostructuredArrow (e.inverse ⋙ S) T)
-  apply essentiallySmall_of_fully_faithful.{w} (eq.asEquivalence.inverse)
-
-instance : EssentiallySmall.{u, u, u + 1} (CommRingCat.Etale.Under ⊤ R) := by
-  apply essentiallySmall_of_le
-  intro X Y f hf
-  exact .of_finitePresentation hf.2
-
-instance (R : Type u) [CommRing R] :
-    (CommRingCat.Under.inclusion CommRingCat.Etale (CommRingCat.of R)).HasPointwiseLeftKanExtension
-    (CommRingCat.Under.inclusion CommRingCat.Etale (CommRingCat.of R)) := by
-  dsimp [Functor.HasPointwiseLeftKanExtension]
-  rintro _
-  dsimp [Functor.HasPointwiseLeftKanExtensionAt]
-  apply (config := {allowSynthFailures := true}) Limits.HasColimitsOfShape.has_colimit
-  apply hasColimitsOfShape_of_essentiallySmall
-
-def henselizationFunctor (R : Type u) [CommRing R] :
-    (CommAlgCat R) ⥤ CommAlgCat R :=
-  (CommRingCat.Under.inclusion CommRingCat.Etale (CommRingCat.of R)).leftKanExtension
-    (CommRingCat.Under.inclusion CommRingCat.Etale (CommRingCat.of R))
-
-variable (R S : Type u) [CommRing R] [CommRing S] [Algebra R S]
-
-def Henselization : Type u := (henselizationFunctor R).obj (of R S)
-
-instance : CommRing (Henselization R S) := by
-  unfold Henselization
-  infer_instance
-
-instance : Algebra R (Henselization R S) := by
-  unfold Henselization
-  infer_instance
-
-def henselization_isom_colim : CommAlgCat.of R (Henselization R S) ≅
-    Limits.colimit ((CostructuredArrow.proj (CommRingCat.Under.inclusion
-    CommRingCat.Etale (CommRingCat.of R)) (CommAlgCat.of R S)).comp (CommRingCat.Under.inclusion
-    CommRingCat.Etale (CommRingCat.of R))) :=
-  CategoryTheory.Functor.leftKanExtensionObjIsoColimit _ _ _
-
-theorem henselization_of_quotient_is_henselian {R : Type*} [CommRing R] (I : Ideal R)
-    (hI : I ≤ Ring.jacobson R) :
-    HenselianRing (Henselization R (R ⧸ I)) (I.map (algebraMap R _)) := by
-  apply henselian_if_exists_section
-  · sorry -- I * Hens_R ()
-  · intro S _ _ _ g
-    sorry -- any such (S, g) should already appear in the colimit.

@@ -6,4 +6,4 @@ variable {X : Type*} [TopologicalSpace X]
 theorem closedPoints.isClosed_singleton (x : closedPoints X) :
     IsClosed ({x} : Set (closedPoints X)) := by
   simpa [Set.preimage, Subtype.val_inj] using
-      x.2.preimage (f := fun (x : closedPoints X) ↦ (x : X)) continuous_subtype_val
+      x.property.preimage (f := fun (x : closedPoints X) ↦ (x : X)) continuous_subtypeVal

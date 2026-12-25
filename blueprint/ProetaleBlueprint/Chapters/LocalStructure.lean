@@ -118,7 +118,7 @@ $`\varphi_{f} : X_i \to X_j`, we have
 $`\varphi_{f}(\overline{s_i}) \subseteq \overline{s_j}`.
 :::
 
-:::lemma_ "lemma:embedding-specializations" (parent := "local-structure") (lean := "Topology.IsEmbedding.specializes_iff")
+:::lemma_ "lemma:embedding-specializations" (parent := "local-structure") (lean := "Topology.IsInducing.specializes_iff")
 Let $`f \colon X \to Y` be an embedding of topological spaces. Then $`f`
 preserves and reflects specializations, i.e. for $`a, b \in X`, $`a` specializes
 to $`b` if and only if $`f(a)` specializes to $`f(b)`.

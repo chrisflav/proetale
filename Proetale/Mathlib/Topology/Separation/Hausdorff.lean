@@ -5,4 +5,7 @@ import Mathlib.Topology.Separation.Hausdorff
 @[stacks 08ZE]
 theorem t2Space_iff_diagonal_closed {X : Type*} [TopologicalSpace X] :
     T2Space X ↔ IsClosed (Set.range (fun x : X ↦ (x, x))) := by
-  simpa [Set.range_diag] using (t2_iff_isClosed_diagonal (X := X))
+  rw [t2_iff_isClosed_diagonal]
+  convert Iff.rfl
+  ext ⟨a, b⟩
+  simp [Set.diagonal]

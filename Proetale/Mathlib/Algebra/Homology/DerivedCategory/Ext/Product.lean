@@ -3,6 +3,7 @@ Copyright (c) 2026 Christian Merten. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Christian Merten
 -/
+import Mathlib.CategoryTheory.Abelian.Exact
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughInjectives
 import Mathlib.CategoryTheory.Preadditive.Injective.Basic
@@ -172,7 +173,7 @@ private lemma pi_shortExact
     (hepi : ∀ (A B : ι → C) (φ : ∀ i, A i ⟶ B i), (∀ i, Epi (φ i)) → Epi (Limits.Pi.map φ))
     (B : ι → C) :
     (ShortComplex.mk _ _ (pi_comp_zero B)).ShortExact := by
-  haveI : Epi (Limits.Pi.map fun i ↦ cokernel.π (Injective.ι (B i))) :=
+  have : Epi (Limits.Pi.map fun i ↦ cokernel.π (Injective.ι (B i))) :=
     hepi _ _ _ fun i ↦ inferInstance
   refine { exact := ?_ }
   apply ShortComplex.exact_of_f_is_kernel
@@ -185,7 +186,7 @@ private lemma pi_shortExact
     (ShortComplex.exact_cokernel (Injective.ι (B i))).lift' _ (hki i)
   refine ⟨Pi.lift l, ?_⟩
   ext i
-  simp only [Category.assoc, Limits.Pi.map_π, Limits.Pi.lift_π_assoc]
+  simp only [Category.assoc, Limits.Pi.map_π, Limits.Pi.lift_comp_π_assoc]
   exact hl i
 
 /-- Every morphism into the product of the cokernels lifts to the product of the chosen
@@ -212,7 +213,7 @@ private lemma exists_pi_lift (Z : C) (B : ι → C)
   choose t ht using hlift
   refine ⟨Pi.lift t, ?_⟩
   ext i
-  rw [Category.assoc, Limits.Pi.map_π, Limits.Pi.lift_π_assoc]
+  rw [Category.assoc, Limits.Pi.map_π, Limits.Pi.lift_comp_π_assoc]
   exact ht i
 
 /-- Degree-one case of `CategoryTheory.Abelian.Ext.subsingleton_pi`. -/
@@ -221,7 +222,7 @@ private lemma subsingleton_ext_pi_one
     (Z : C) (B : ι → C) (hB : ∀ i, Subsingleton (Ext Z (B i) 1)) :
     Subsingleton (Ext Z (∏ᶜ B) 1) := by
   have hT := pi_shortExact hepi B
-  haveI : Injective (∏ᶜ fun i ↦ Injective.under (B i)) := inferInstance
+  have : Injective (∏ᶜ fun i ↦ Injective.under (B i)) := inferInstance
   exact subsingleton_x₁_one hT Z (fun s ↦ exists_pi_lift Z B hB s)
     (subsingleton_of_injective Z (∏ᶜ fun i ↦ Injective.under (B i)) 0)
 
@@ -324,7 +325,7 @@ noncomputable def oneEquivOfHomEquiv
   have hker : AddSubgroup.map (e₃ : (Z ⟶ S.X₃) →+ (Z' ⟶ S'.X₃))
       (AddMonoidHom.ker (deltaZero hS Z)) = AddMonoidHom.ker (deltaZero hS' Z') := by
     ext y
-    simp only [AddSubgroup.mem_map, AddMonoidHom.mem_ker, AddMonoidHom.coe_coe]
+    simp only [AddSubgroup.mem_map, AddMonoidHom.mem_ker, AddMonoidHom.coe_ofClass]
     constructor
     · rintro ⟨x, hx, rfl⟩
       obtain ⟨t, rfl⟩ := (deltaZero_apply_eq_zero_iff hS Z x).1 hx
