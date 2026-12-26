@@ -3,8 +3,20 @@ Copyright (c) 2026 Christian Merten, Jingting Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Christian Merten, Jingting Wang
 -/
+import Mathlib.Algebra.Algebra.Epi
+import Mathlib.Algebra.Category.Ring.Epi
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import Mathlib.RingTheory.Flat.Equalizer
+import Mathlib.RingTheory.Flat.Localization
+import Mathlib.RingTheory.Flat.TorsionFree
+import Mathlib.RingTheory.Ideal.Height
+import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
+import Mathlib.RingTheory.LocalProperties.Reduced
+import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+import Mathlib.RingTheory.Localization.AtPrime.Basic
+import Mathlib.RingTheory.TensorProduct.Maps
+import Mathlib.RingTheory.Valuation.LocalSubring
 import Proetale.Algebra.WeaklyEtale
-import Mathlib
 
 /-!
 # Weak dimension of a commutative ring

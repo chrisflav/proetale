@@ -4,7 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jingting Wang, Christian Merten
 -/
 
-import Mathlib
+import Mathlib.Algebra.Category.Ring.FilteredColimits
+import Mathlib.Algebra.Field.Subfield.Basic
+import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
+import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 
 /-!
 # Filtered colimit of local rings

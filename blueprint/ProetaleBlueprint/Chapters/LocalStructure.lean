@@ -1119,453 +1119,46 @@ $`A \to B` identifies local rings, $`Y \to X` is a bijection.
 
 The goal of the remaining part of this section is to show that for every ring
 $`A`, there exists a faithfully flat, ind-Zariski $`A`-algebra $`A_{w}` with
-$`A_w` w-local. Let $`A` be a ring.
+$`A_w` w-local. We construct this via the generalized Henselization along a ring
+homomorphism into a product of residue fields.
 
-:::definition "def:tilde-locclosed" (parent := "local-structure") (lean := "WLocalization.Generalization.submonoid, WLocalization.Generalization, WLocalization.Generalization.ideal")
-Let $`f \in A` be an element and $`I \subseteq A` an ideal. Let
-$`S_{f, I} \subseteq A` be the multiplicative subset of elements which map to
-invertible elements of $`(A/I)_{f}`. We define $`\tildering{A}{I}{f}` to be the
-$`A`-algebra $`S_{f, I}^{-1}A` and
-$`\tildeideal{I}{f} \subseteq \tildering{A}{I}{f}` to be the kernel of the
-induced map $`\tildering{A}{I}{f} \to (A / I)_{f}`.
+:::definition "def:henselian-along" (parent := "local-structure") (lean := "RingHom.IsHenselianAlong, RingHom.IsZariskian, RingHom.IsHenselian")
+Let $`P` be a morphism property of commutative rings (in particular local
+isomorphisms or étale ring maps). A ring homomorphism $`f \colon R \to A` is
+*$`P`-Henselian* if it has the right lifting property against $`P`. We call $`f`
+*Zariskian* when $`P` is local isomorphisms and *Henselian* when $`P` is étale
+ring maps.
 :::
 
-If $`Z \subseteq \spec{A}` is a locally closed subscheme of the form
-$`D(f) \cap V(I)`, we also write $`A_{\widetilde{Z}}` instead of
-$`\tildering{A}{I}{f}`. In the following, when we use the notation
-$`A_{\widetilde{Z}}` there is always a canonical choice of $`I` and $`f` for
-$`Z`. In general this notation is justified by the fact that, up to isomorphism,
-the ring $`A_{\widetilde{Z}}` does not depend on the choice of $`f` and $`I`
-(Stacks Project, [Tag 096V](https://stacks.math.columbia.edu/tag/096V)).
-
-:::lemma_ "lemma:locally-closed-specializations" (parent := "local-structure") (uses := "def:generalization, def:tilde-locclosed") (lean := "WLocalization.Generalization.range_algebraMap_generalization, WLocalization.Generalization.bijOn_algebraMap_generalization_specComap_zeroLocus_ideal, WLocalization.Generalization.submonoid_le, WLocalization.Generalization.map, WLocalization.Generalization.exists_specializes_zeroLocus_ideal")
-Let $`f \in A` be an element and $`I \subseteq A` an ideal.
-
-1. The map $`\spec{\tildering{A}{I}{f}} \to \spec{A}` induces a homeomorphism
-   onto the generalization of $`D(f) \cap V(I)`.
-2. The closed subscheme $`V(\tildeideal{I}{f})` induces an isomorphism onto
-   $`D(f) \cap V(I)`.
-3. If $`A'` is a ring with an element $`f' \in A'` and ideal $`I' \subseteq A'`
-   and $`A \to A'` is a ring map that maps $`D(f') \cap V(I')` into
-   $`D(f) \cap V(I)`, then there is a unique $`A`-algebra map
-   $`\tildering{A}{I}{f} \to \tildering{A'}{I'}{f'}` making the obvious diagram
-   with $`A \to A'` commute.
-
-In particular, every point in $`\spec{\tildering{A}{I}{f}}` specializes to a
-point in $`V(\tildeideal{I}{f})`.
-(Stacks Project, [Tag 096V](https://stacks.math.columbia.edu/tag/096V))
+:::definition "def:henselization-along" (parent := "local-structure") (uses := "def:henselian-along") (lean := "HenselizationAlong, HenselizationAlong.toBase, HenselizationAlong.ind_mem, HenselizationAlong.isHenselianAlong_toBase")
+For a ring homomorphism $`R \to A`, the *generalized $`P`-Henselization*
+$`H_P(R \to A)` is the filtered colimit of all $`P`-algebras over $`R` equipped
+with an $`R`-algebra map to $`A`. It is ind-$`P` over $`R` and its canonical
+map to $`A` is $`P`-Henselian.
 :::
 
-:::proof "lemma:locally-closed-specializations"
-Let $`S = S_{f, I}`, $`Z = D(f) \cap V(I)` and $`J = \tildeideal{I}{f}`.
-
-Note that $`Z` is homeomorphic to $`\spec{(A/I)_f}`. Since the map
-$`\spec{S^{-1}A} \to \spec{A}` is a homeomorphism onto its image, to show (1) it
-suffices to show that the image is the set of points of $`\spec{A}` specializing
-to $`D(f) \cap V(I)`. Let $`\mathfrak{p}` be a prime of $`A` specializing to a
-$`\mathfrak{q}` in $`Z`, so $`I \subseteq \mathfrak{q}` and
-$`f \not\in \mathfrak{q}`. In particular, the image of every element of
-$`\mathfrak{p}` in $`(A / I)_f` is contained in $`\mathfrak{q}` and is therefore
-not invertible. Conversely, let $`\mathfrak{p}` be a prime of $`A` which does
-not specialize to a point in $`Z`, hence the image of $`\mathfrak{p}` in
-$`(A/I)_f` contains the unit element. So there exists $`g \in \mathfrak{p}` that
-becomes invertible in $`(A / I)_f`, so $`g \in S` and $`\mathfrak{p}` is not in
-the image of $`\spec{S^{-1} A}`.
-
-By construction, the induced map $`S^{-1}A \to (A / I)_f` is surjective and
-hence induces an isomorphism $`S^{-1}A / J \to (A / I)_f`. This shows (2).
-
-Let $`g \in A`. Suppose the image of $`g` in $`(A' / I')_{f'}` is not
-invertible. Then there exists a prime ideal $`\mathfrak{p}` of
-$`(A' / I')_{f'}` that contains the image of $`g`. Hence $`g` is in the preimage
-of $`\mathfrak{p}` under $`A \to A'`, which lies in $`Z` by assumption. Thus
-$`g` is not invertible in $`(A / I)_f`, which shows $`g \not\in S`.
+:::definition "def:w-localization" (parent := "local-structure") (uses := "def:henselization-along") (lean := "HenselizationAlong.ZariskizationCover")
+For a ring $`A`, we define $`A_w` to be the generalized Zariskization
+$`H_{\mathrm{locIso}}(A \to \prod_{\mathfrak{p} \in \spec{A}} \kappa(\mathfrak{p}))`.
 :::
 
-In view of {bpref "lemma:locally-closed-specializations"}[], given
-$`Z = D(f) \cap V(I)` we may view $`Z` as a closed subscheme of
-$`\spec{A_{\widetilde{Z}}}` defined by the ideal $`V(\tildeideal{I}{f})`.
-
-:::lemma_ "lemma:tilde-locclosed-ind-zariski" (parent := "local-structure") (uses := "def:tilde-locclosed") (lean := "WLocalization.Generalization.indZariski")
-Let $`f \in A` be an element and $`I \subseteq A` an ideal. Then
-$`\tildering{A}{I}{f}` is ind-Zariski over $`A`.
+:::lemma_ "lemma:w-localization-ind-Zariski" (parent := "local-structure") (uses := "def:w-localization") (lean := "HenselizationAlong.indZariski")
+The $`A`-algebra $`A_w` is ind-Zariski.
 :::
 
-:::proof "lemma:tilde-locclosed-ind-zariski" (uses := "lemma:ind-Zariski-localization")
-$`\tildering{A}{I}{f} = S^{-1} A` for some multiplicative subset $`S` of $`A`.
+:::corollary "cor:w-localization-w-local" (parent := "local-structure") (uses := "def:w-localization, def:w-local-ring") (lean := "RingHom.IsZariskian.isWLocalRing, HenselizationAlong.isWLocalRing")
+Let $`A` be a ring. The $`A`-algebra $`A_w` is w-local, and
+$`\pi_0(\spec{A_w})` is extremally disconnected.
 :::
 
-:::definition "def:subset-stratum" (parent := "local-structure") (lean := "WLocalization.stratum")
-Let $`E, F \subseteq A` be subsets. We define
-$$`Z(E, F) = \bigcap_{f \in E} D(f) \cap \bigcap_{f \in F} V(f).`
-:::
-
-:::lemma_ "lemma:subset-stratum-equals-inter" (parent := "local-structure") (uses := "def:subset-stratum") (lean := "WLocalization.stratum_eq_basicOpen_inter_zeroLocus")
-Let $`A` be a ring, $`E, F \subseteq A` finite subsets. Then
-$$`Z(E, F) = D\left( \prod_{f \in E} f \right) \cap V\left( \sum_{f \in F} fA \right).`
-:::
-
-:::proof "lemma:subset-stratum-equals-inter"
-This is immediate from the definitions of $`D` and $`V`.
-:::
-
-:::lemma_ "lemma:subset-stratum-mono" (parent := "local-structure") (lean := "WLocalization.stratum_anti")
-Let $`E_1, F_1, E_2, F_2 \subseteq A` be subsets such that $`E_1 \subseteq E_2`
-and $`F_1 \subseteq F_2`. Then $`Z(E_2, F_2) \subseteq Z(E_1, F_1)`.
-:::
-
-:::proof "lemma:subset-stratum-mono"
-This is immediate from the definition of $`Z(-, -)`.
-:::
-
-:::lemma_ "lemma:subset-stratification" (parent := "local-structure") (uses := "def:subset-stratum") (lean := "WLocalization.Stratification.Index.iUnion_stratum")
-Let $`A` be a ring, $`E \subseteq A` a finite subset. Then
-$$`\spec{A} = \coprod_{E = E' \coprod E''} Z(E', E'')`
-set theoretically.
-:::
-
-:::proof "lemma:subset-stratification"
-Let $`x \in \spec{A}` and $`E = E' \coprod E''` a disjoint union decomposition.
-Then $`x \in Z(E', E'')` if and only if $`f(x) \neq 0` for all $`f \in E'` and
-$`f(x) = 0` for all $`f \in E''`. Hence $`x` is contained in
-$$`Z(\{ f \in E \mid f(x) \neq 0\}, \{f \in E \mid f(x) = 0\}),`
-and this is the only set of this form in which $`x` is contained.
-:::
-
-:::definition "def:finite-stratification-ring" (parent := "local-structure") (uses := "def:subset-stratum, def:tilde-locclosed, lemma:subset-stratum-equals-inter") (lean := "WLocalization.ProdStrata, WLocalization.ProdStrata.ideal")
-Let $`A` be a ring and $`E \subseteq A` a finite subset. Let
-$$`A_{E} = \prod_{E = E' \coprod E''} A_{\widetilde{Z(E', E'')}}.`
-Further, we set $`I_E \subseteq A_E` to be the product of the ideals defining
-$`Z(E', E'')` in $`\spec{A_{\widetilde{Z(E', E'')}}}`.
-:::
-
-Note that {bpref "def:finite-stratification-ring"}[] is well-defined, because
-for finite subsets $`E', E''` of $`A`, the locally closed subset $`Z(E', E'')`
-is always of the right form by {bpref "lemma:subset-stratum-equals-inter"}[].
-
-:::lemma_ "lemma:finite-stratification-ideal-bijection" (parent := "local-structure") (uses := "def:finite-stratification-ring") (lean := "WLocalization.ProdStrata.bijOn_algebraMap_specComap_zeroLocus_ideal")
-Let $`E \subseteq A` be a finite subset. Then
-$`V(I_E) = \coprod_{E = E' \coprod E''} Z(E', E'')`. In particular, the map
-$`\spec{A_E} \to \spec{A}` induces a bijection $`V(I_E) \to \spec{A}`.
-:::
-
-:::proof "lemma:finite-stratification-ideal-bijection" (uses := "lemma:subset-stratification")
-By definition $`I_E` is the product of the ideals defining $`Z(E', E'')` in
-$`\spec{A_{\widetilde{Z(E', E'')}}}`. Hence the first claim. The second follows
-from the first, because
-$`\spec{A} = \coprod_{E = E' \coprod E''} Z(E', E'')` by
-{bpref "lemma:subset-stratification"}[].
-:::
-
-:::lemma_ "lemma:finite-stratification-closed-points" (parent := "local-structure") (uses := "def:finite-stratification-ring") (lean := "WLocalization.ProdStrata.exists_specializes_zeroLocus_ideal, WLocalization.ProdStrata.mem_zeroLocus_ideal_of_isClosed")
-Let $`E \subseteq A` be a finite subset. Then every point of $`\spec{A_E}`
-specializes to a point in $`V(I_E)`. In particular, $`V(I_E)` contains all
-closed points of $`\spec{A_E}`.
-:::
-
-:::proof "lemma:finite-stratification-closed-points" (uses := "lemma:locally-closed-specializations")
-Let $`x \in \spec{A_E}`. Then $`x` is in $`\spec{A_{\widetilde{Z(E', E'')}}}`
-for some $`E = E' \coprod E''`. By
-{bpref "lemma:locally-closed-specializations"}[], $`x` specializes to a point in
-$`Z(E', E'') \subseteq V(I_E)`. If $`x` is closed, then $`x` specializes to
-itself, so $`x \in V(I_E)`.
-:::
-
-Let $`A` be a ring. Given finite subsets $`E_1, E_2 \subseteq A` with
-$`E_1 \subseteq E_2`, there is a canonical transition map $`A_{E_1} \to A_{E_2}`
-of $`A`-algebras: For a disjoint union decomposition
-$`E_2 = E_2' \coprod E_2''`, we set $`E_1' = E_1 \cap E_2'` and
-$`E_1'' = E_1 \cap E_2''`. By {bpref "lemma:subset-stratum-mono"}[], we obtain
-$`Z(E_2', E_2'') \subseteq Z(E_1', E_1'')` and hence by
-{bpref "lemma:locally-closed-specializations"}[] a unique $`A`-algebra map
-$`A_{\widetilde{Z(E_1', E_1'')}} \to A_{\widetilde{Z(E_2', E_2'')}}`.
-
-:::lemma_ "lemma:finite-stratification-map-closed" (parent := "local-structure") (uses := "def:finite-stratification-ring, lemma:subset-stratum-mono") (lean := "WLocalization.ProdStrata.mapsTo_map_specComap")
-Let $`E_1, E_2 \subseteq A` be finite subsets with $`E_1 \subseteq E_2`. The
-induced map $`\spec{A_{E_2}} \to \spec{A_{E_1}}` maps $`V(I_{E_2})` into
-$`V(I_{E_1})`.
-:::
-
-:::proof "lemma:finite-stratification-map-closed"
-This holds because for every decomposition $`E_2 = E_2' \coprod E_2''` and
-$`E_1' = E_1 \cap E_2'` and $`E_1'' = E_1 \cap E_2''`, the induced map
-$`\spec{A_{\widetilde{Z(E_2', E_2'')}}} \to \spec{A_{\widetilde{Z(E_1', E_1'')}}}`
-maps $`Z(E_2', E_2'')` into $`Z(E_1', E_1'')`.
-:::
-
-:::definition "def:w-localization" (parent := "local-structure") (uses := "def:finite-stratification-ring, lemma:subset-stratum-mono, lemma:finite-stratification-map-closed") (lean := "WLocalization.commAlgCat, WLocalization, WLocalization.ideal")
-Let $`I(A)` be the partially ordered set of all finite subsets of $`A`. We
-define the $`A`-algebra $`A_{w}` as
-$$`A_w = \colim_{E \in I(A)} A_E.`
-We denote by $`I_w \subseteq A_w` the colimit of the ideals $`I_E`, i.e., the
-union of the images of the $`I_E` in $`A_w`.
-:::
-
-By the following lemma, we see that $`V(I_w)` is the inverse limit of the closed
-subsets $`V(I_E)`.
-
-:::lemma_ "thm:colim-ideal-lim-zero-locus" (parent := "local-structure") (lean := "zeroLocus_eq_iInter_specComap_preimage, specComap_preimage_zeroLocus_subset")
-Let $`(A_i, I_i)_{i \in I}` be a filtered system of rings with ideals. Set
-$`A = \colim_{i \in I} A_i` and
-$`I = \colim_{i \in I} I_i = \colim_{i \in I} I_i A`. Then
-$$`V(I) = \lim_{i \in I} V(I_i) = \bigcap_{i \in I} \text{preimage of } V(I_i) \text{ in } \spec{A}.`
-:::
-
-:::lemma_ "lemma:w-localization-ind-Zariski" (parent := "local-structure") (uses := "def:w-localization") (lean := "WLocalization.indZariski")
-The $`A`-algebra $`A_{w}` is ind-Zariski.
-:::
-
-:::proof "lemma:w-localization-ind-Zariski" (uses := "lemma:ind-Zariski-products, lemma:ind-ind-Zariski")
-For $`E \subseteq A` a finite subset, the $`A`-algebra $`A_E` is ind-Zariski as
-a finite product of ind-Zariski algebras by
-{bpref "lemma:ind-Zariski-products"}[]. Thus $`A_w` is a filtered colimit of
-ind-Zariski algebras, hence ind-Zariski by {bpref "lemma:ind-ind-Zariski"}[].
-:::
-
-:::lemma_ "lemma:w-localization-closed-points" (parent := "local-structure") (uses := "def:w-localization") (lean := "WLocalization.bijOn_algebraMap_specComap_zeroLocus_ideal, WLocalization.exists_mem_zeroLocus_ideal_specializes, WLocalization.zeroLocus_ideal_eq")
-Let $`A` be a ring.
-
-1. The composition $`V(I_w) \to \spec{A_w} \to \spec{A}` is a bijection.
-2. Every point of $`\spec{A_w}` specializes to a unique point of $`V(I_w)`.
-3. $`V(I_w)` is the set of closed points of $`\spec{A_w}`.
-:::
-
-:::proof "lemma:w-localization-closed-points" (uses := "thm:colim-ideal-lim-zero-locus, lemma:finite-stratification-ideal-bijection, lemma:finite-stratification-closed-points, lemma:closure-limit-intersection, thm:closure-limit-compatible")
-Since $`V(I_w) = \lim_{E} V(I_E)` (by
-{bpref "thm:colim-ideal-lim-zero-locus"}[]) and
-$`V(I_E) \to \spec{A_E} \to \spec{A}` is bijective for all $`E` by
-{bpref "lemma:finite-stratification-ideal-bijection"}[], the first claim holds.
-
-We first show that every point of $`\spec{A_w}` specializes to a point in
-$`V(I_w)`. For this let $`y \in \spec{A_w}`. For all $`E \subseteq A` finite,
-denote by $`T_E` the closure of the image of $`y` in $`\spec{A_E}`. By
-{bpref "lemma:finite-stratification-closed-points"}[], the intersection
-$`T_E \cap V(I_E)` is non-empty. Since both $`T_E` and $`V(I_E)` are closed, the
-intersection is closed and hence quasi-compact. Thus
-$`(\lim_E T_E) \cap V(I_w) = \lim_E (T_E \cap V(I_E))` is non-empty. Applying
-{bpref "lemma:closure-limit-intersection"}[] and
-{bpref "thm:closure-limit-compatible"}[] to the singleton $`\{y\}`, the subset
-$`\lim_E T_E` is the closure of $`y` in $`\spec{A_w}`. (This should be a
-cofiltered version of
-`IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed`.) Hence
-$`y` specializes to a point in $`V(I_w)`.
-
-For uniqueness, suppose $`y \in \spec{A_w}` specializes to $`z, z' \in V(I_w)`
-with $`z \neq z'`. Denote the images of $`z, z'` in $`\spec{A}` by $`x, x'`.
-Because $`V(I_w) \to \spec{A_w} \to \spec{A}` is injective, $`x` and $`x'` are
-distinct. Hence we may assume there exists $`f \in A` such that $`x \in D(f)`
-and $`x' \in V(f)`. Set $`E = \{f\}`. Then
-$$`\spec{A_E} = \spec{\tildering{A}{0}{f}} \coprod \spec{\tildering{A}{(f)}{1}}.`
-Denote the images of $`y, z, z'` in $`\spec{A_E}` by $`y_E, x_E, x'_E`. Since
-$`x_E` maps to $`x \in D(f)` and $`x_E'` maps to $`x' \in V(f)`, they lie in
-different components of the disjoint union decomposition above. But since
-$`\spec{A_w} \to \spec{A_E}` is continuous, $`y_E` specializes to both $`x_E`
-and $`x'_E`, which is not possible.
-
-Finally, every closed point specializes to itself and is hence contained in
-$`V(I_{w})`. Conversely, every point in $`V(I_{w})` specializes only to itself,
-so it is closed.
-:::
-
-:::corollary "cor:w-localization-w-local" (parent := "local-structure") (uses := "def:w-localization, def:w-local-ring") (lean := "WLocalization.isWLocalRing")
-Let $`A` be a ring. The $`A`-algebra $`A_w` is w-local.
-:::
-
-:::proof "cor:w-localization-w-local" (uses := "lemma:w-localization-closed-points")
-Immediate from parts (2) and (3) of
-{bpref "lemma:w-localization-closed-points"}[].
-:::
-
-:::lemma_ "lemma:w-localization-faithfully-flat" (parent := "local-structure") (uses := "def:w-localization") (lean := "WLocalization.faithfullyFlat")
+:::lemma_ "lemma:w-localization-faithfully-flat" (parent := "local-structure") (uses := "def:w-localization") (lean := "HenselizationAlong.faithfullyFlat_of_exists_comap")
 The $`A`-algebra $`A_w` is faithfully flat.
 :::
 
-:::proof "lemma:w-localization-faithfully-flat" (uses := "lemma:w-localization-closed-points, lemma:w-localization-ind-Zariski")
-By {bpref "lemma:w-localization-ind-Zariski"}[], $`A \to A_w` is flat. Because
-$`V(I_w)` surjects onto $`\spec{A}` by
-{bpref "lemma:w-localization-closed-points"}[], in particular
-$`\spec{A_w} \to \spec{A}` is surjective, hence $`A \to A_w` is faithfully flat.
-:::
-
-:::lemma_ "lemma:prime-over-maximal-algebraic" (parent := "local-structure") (lean := "Ideal.IsMaximal.of_isAlgebraic")
-Let $`B` be an $`A`-algebra and $`\mathfrak{m}` a maximal ideal of $`A`. Let
-$`\mathfrak{q}` be a prime ideal of $`B` lying over $`\mathfrak{m}` such that
-$`\kappa(\mathfrak{q})` is algebraic over $`\kappa(\mathfrak{m})`. Then
-$`\mathfrak{q}` is maximal.
-(Stacks Project, [Tag 00GA](https://stacks.math.columbia.edu/tag/00GA))
-:::
-
-:::proof "lemma:prime-over-maximal-algebraic"
-We have a factorization
-$`\kappa(\mathfrak{m}) = A / \mathfrak{m} \to B / \mathfrak{q} \to \kappa(\mathfrak{q})`.
-Hence $`B / \mathfrak{q}` is an intermediate subring of an algebraic field
-extension and therefore a field.
-:::
-
-:::lemma_ "lemma:w-local-tilde-w-local" (parent := "local-structure") (lean := "isWLocalRing_generalization_one, IsWLocalRing.zeroLocus_map_algebraMap_generalization_one_eq")
-Let $`A` be w-local and $`I \subseteq A` an ideal. Then
-$`A_{\widetilde{V(I)}} = A_{\widetilde{(I,1)}}` is w-local. If $`V(I)` only
-contains closed points, then the set of closed points is
-$`V(IA_{\widetilde{V(I)}})`.
-:::
-
-:::proof "lemma:w-local-tilde-w-local" (uses := "lemma:generalization-specialization-closed, lemma:locally-closed-specializations, lemma:w-local-specialization-closed")
-By {bpref "lemma:locally-closed-specializations"}[],
-$`\spec{A_{\widetilde{V(I)}}}` is homeomorphic to the generalization $`V(I)^g`.
-Since $`\spec{A}` is w-local and $`V(I)` is closed under specialization, also
-$`V(I)^g` is closed under specialization by
-{bpref "lemma:generalization-specialization-closed"}[]. Hence
-$`\spec{A_{\widetilde{V(I)}}} \cong V(I)^g` is w-local by
-{bpref "lemma:w-local-specialization-closed"}[].
-
-By part (2) of {bpref "lemma:locally-closed-specializations"}[], we may identify
-$`V(IA_{\widetilde{V(I)}})` with $`V(I)`. Since every point in
-$`\spec{A_{\widetilde{V(I)}}} \cong V(I)^g` specializes to a unique point in
-$`V(I)`, the closed subset $`V(I)` contains all closed points of
-$`\spec{A_{\widetilde{V(I)}}}`. Hence, if $`V(I)` only contains closed points,
-the closed points are exactly $`V(I)`.
-:::
-
-:::proposition "lemma:univ-prop-w-localization" (parent := "local-structure") (uses := "def:w-localization, def:w-local-ring-map")
-Let $`A \to B` be a ring map with $`B` w-local. There exists a unique
-factorization $`A \to A_w \to B` such that $`A_w \to B` is w-local.
-(Stacks Project, [Tag 0977](https://stacks.math.columbia.edu/tag/0977))
-:::
-
-:::definition "def:w-localization-map" (parent := "local-structure") (uses := "lemma:univ-prop-w-localization")
-Let $`f \colon A \to B` be a ring map. We denote by
-$`f_w \colon A_w \to B_w` the unique w-local ring map compatible with $`f` and
-the maps $`A \to A_w` and $`B \to B_w`.
-:::
-
-:::lemma_ "lemma:preimage-closed-points-algebraic" (parent := "local-structure") (lean := "zeroLocus_map_algebraMap_subset_closedPoints")
-Let $`A \to B` be a ring map that induces algebraic extensions on residue
-fields and let $`I \subseteq A` be an ideal, such that $`V(I)` only contains
-closed points. Then $`V(IB)` only contains closed points.
-:::
-
-:::proof "lemma:preimage-closed-points-algebraic" (uses := "lemma:prime-over-maximal-algebraic")
-By {bpref "lemma:prime-over-maximal-algebraic"}[], every prime of $`B` lying
-above a maximal ideal of $`A` is maximal. In particular, the closed subset
-$`V(I B) = (\spec{B} \to \spec{A})^{-1}(V(I))` only contains closed points.
-:::
-
-:::lemma_ "lemma:going-down-surjective-of-closed" (parent := "local-structure") (lean := "Algebra.HasGoingDown.specComap_surjective_of_closedPoints_subset_preimage")
-Let $`B` be an $`A`-algebra satisfying going down. If every closed point of
-$`\spec{A}` has a preimage in $`\spec{B}`, the map $`\spec{B} \to \spec{A}` is
-surjective.
-:::
-
-:::proof "lemma:going-down-surjective-of-closed"
-Let $`\mathfrak{p}` be a prime of $`A`. Then it is contained in a maximal ideal
-$`\mathfrak{m}` that is the preimage of a prime $`\mathfrak{q}` of $`B`. By
-going-down, there exists therefore a prime $`\mathfrak{q}' \subseteq \mathfrak{q}`
-lying above $`\mathfrak{p}`.
-:::
-
-:::definition "def:w-localization-ideal" (parent := "local-structure") (uses := "def:w-localization, def:tilde-locclosed") (lean := "Ideal.WLocalization")
-Let $`A` be a ring and $`I \subseteq A` an ideal. We define the
-*w-localization of $`A` with respect to $`I`* to be the ring
-$`(A_w)_{\widetilde{V(IA_{w})}}`, denoted by $`A_{w,I}`.
-:::
-
-:::lemma_ "lemma:w-localization-ideal-w-local" (parent := "local-structure") (uses := "def:w-localization-ideal, def:w-local-ring") (lean := "isWLocalRing_generalization_one, Ideal.WLocalization.isWLocalRing")
-Let $`A` be a ring and $`I \subseteq A` an ideal. The ring $`A_{w,I}` is
-w-local.
-:::
-
-:::proof "lemma:w-localization-ideal-w-local" (uses := "lemma:w-local-tilde-w-local, cor:w-localization-w-local")
-Follows immediately from {bpref "lemma:w-local-tilde-w-local"}[] and
-{bpref "cor:w-localization-w-local"}[].
-:::
-
-:::lemma_ "thm:w-localization-ideal-ind-Zariski" (parent := "local-structure") (uses := "def:w-localization-ideal, def:ind-Zariski") (lean := "Ideal.WLocalization.indZariski")
-Let $`A` be a ring and $`I \subseteq A` an ideal. The ring map
-$`A \to A_{w, I}` is ind-Zariski.
-:::
-
-:::proof "thm:w-localization-ideal-ind-Zariski" (uses := "lemma:w-localization-ind-Zariski, lemma:tilde-locclosed-ind-zariski, thm:ind-Zariski-composition")
-The map $`A \to A_w` is ind-Zariski by
-{bpref "lemma:w-localization-ind-Zariski"}[] and the map $`A_w \to A_{w, I}` is
-ind-Zariski by {bpref "lemma:tilde-locclosed-ind-zariski"}[]. Hence the
-composition $`A \to A_{w, I}` is ind-Zariski by
-{bpref "thm:ind-Zariski-composition"}[].
-:::
-
-:::lemma_ "lemma:closed-closed-points-tilde-w-local" (parent := "local-structure") (uses := "def:w-localization-ideal") (lean := "Ideal.WLocalization.zeroLocus_map_algebraMap_eq_closedPoints, Ideal.WLocalization.quotientMap_algebraMap_bijective, Ideal.WLocalization.bijOn_zeroLocus_map")
-Let $`I \subseteq A` be an ideal such that $`V(I) \subseteq \spec{A}` only
-contains closed points. Then
-
-1. the set of closed points of $`\spec{A_{w, I}}` is $`V(IA_{w, I})`, and
-2. the map $`A / I \to A_{w, I} / I A_{w, I}` is an isomorphism.
-:::
-
-:::proof "lemma:closed-closed-points-tilde-w-local" (uses := "lemma:w-localization-ind-Zariski, thm:ind-Zariski-identifies-local-rings, lemma:w-local-tilde-w-local, thm:isom-of-identifies-local-rings-bijective, lemma:preimage-closed-points-algebraic, lemma:tilde-locclosed-ind-zariski, lemma:locally-closed-specializations, lemma:w-localization-closed-points")
-$`A \to A_w` is ind-Zariski by {bpref "lemma:w-localization-ind-Zariski"}[] and
-therefore induces algebraic extensions of residue fields by
-{bpref "thm:ind-Zariski-identifies-local-rings"}[]. In particular, the closed
-subset $`V(I A_w)` only contains closed points by
-{bpref "lemma:preimage-closed-points-algebraic"}[] and the first claim follows
-from {bpref "lemma:w-local-tilde-w-local"}[].
-
-The map $`A \to A_{w, I}` is ind-Zariski as a composition of ind-Zariski maps by
-{bpref "lemma:w-localization-ind-Zariski"}[] and
-{bpref "lemma:tilde-locclosed-ind-zariski"}[]. Since ind-Zariski is stable under
-base change, the same holds for $`A/I \to A_{w, I}/IA_{w, I}`. Hence it
-identifies local rings. By part (2) of
-{bpref "lemma:locally-closed-specializations"}[],
-$`V(IA_{w, I}) \to V(I A_w)` is an isomorphism. Moreover
-$`V(I A_{w}) \to V(I)` is a bijection by part (1) of
-{bpref "lemma:w-localization-closed-points"}[] because
-$`V(I A_{w}) \subseteq V(I_w)`. Hence, the composition
-$`\spec{A_{w, I} / I A_{w, I}} = V(I A_{w, I}) \to V(I A_w) \to V(I)` is
-bijective. Thus $`A / I \to A_{w, I} / I A_{w, I}` is an isomorphism by
-{bpref "thm:isom-of-identifies-local-rings-bijective"}[].
-:::
-
-:::lemma_ "thm:closed-points-isom-w-local" (parent := "local-structure") (uses := "def:w-local-ring, def:w-local-ring-map, def:ind-Zariski, def:w-localization-ideal") (lean := "Ideal.WLocalization.algebraMap_specComap_preimage_closedPoints_eq")
-Let $`A` be a w-local ring. Let $`I \subset A` be an ideal cutting out the set
-$`X^c` of closed points in $`X = \Spec (A)`. Let $`A \to B` be a ring map
-inducing algebraic extensions on residue fields at primes. Let $`C` be the ring
-$`B_{w, IB}` constructed in {bpref "def:w-localization-ideal"}[]. Then
-
-1. $`B/IB \to C/IC` is an isomorphism,
-2. $`C` is w-local,
-3. the map $`p \colon Y = \Spec (C) \to X` induced by the ring map
-   $`A \to B \to C` is w-local, and
-4. $`p^{-1}(X^c)` is the set of closed points of $`Y`, i.e. $`V(IC)` is the set
-   of closed points of $`Y`.
-
-(Stacks Project, [Tag 097A](https://stacks.math.columbia.edu/tag/097A), (2))
-:::
-
-:::proof "thm:closed-points-isom-w-local" (uses := "lemma:w-localization-closed-points, lemma:closed-closed-points-tilde-w-local, lemma:tilde-locclosed-ind-zariski, def:w-localization-ideal, lemma:w-localization-ideal-w-local, lemma:preimage-closed-points-algebraic")
-Every point of $`V(IB)` is a closed point of $`\spec{B}` by
-{bpref "lemma:preimage-closed-points-algebraic"}[]. Hence we may choose
-$`C = (B_w)_{\widetilde{V(IB_w)}}` as in
-{bpref "def:w-localization-ideal"}[]. Part (1) holds by
-{bpref "lemma:closed-closed-points-tilde-w-local"}[]. Part (2) holds by
-{bpref "lemma:w-localization-ideal-w-local"}[]. Then the set of closed points of
-$`\spec{C}` is $`V(IC)`, which is the preimage of $`V(I)` under
-$`\spec{C} \to \spec{B} \to \spec{A}`.
-:::
-
-:::lemma_ "cor:closed-points-isom-w-local-faithfully-flat" (parent := "local-structure") (uses := "def:w-localization-ideal") (lean := "Ideal.WLocalization.faithfullyFlat_map_algebraMap")
-Let $`A` be a w-local ring. Let $`I \subset A` be an ideal cutting out the set
-$`X^c` of closed points in $`X = \Spec (A)`. Let $`B` be a faithfully flat
-$`A`-algebra. Let $`C` be the ring $`B_{w, IB}` constructed in
-{bpref "def:w-localization-ideal"}[]. Then the composition $`A \to B \to C` is
-also faithfully flat.
-:::
-
-:::proof "cor:closed-points-isom-w-local-faithfully-flat" (uses := "thm:ind-Zariski-is-flat, thm:w-localization-ideal-ind-Zariski, lemma:going-down-surjective-of-closed, lemma:closed-closed-points-tilde-w-local")
-By {bpref "thm:ind-Zariski-is-flat"}[] and
-{bpref "thm:w-localization-ideal-ind-Zariski"}[], $`A \to B \to C` is flat, so
-by {bpref "lemma:going-down-surjective-of-closed"}[] it suffices to show every
-closed point of $`\spec{A}` is in the image. But since
-$`\spec{B} \to \spec{A}` is surjective, also $`V(IC) \cong V(IB) \to V(I)` is
-surjective (the first map is an isomorphism by part (2) of
-{bpref "lemma:closed-closed-points-tilde-w-local"}[]).
+:::definition "def:w-localization-map" (parent := "local-structure") (uses := "def:henselization-along") (lean := "HenselizationAlong.mapRingHom")
+Given a ring homomorphism $`f \colon R \to S` and an $`S`-algebra $`A`,
+functoriality of generalized Henselization induces a canonical map
+$`H_P(R \to A) \to H_P(S \to A)`.
 :::
 
 # w-strictly-local rings
@@ -1597,68 +1190,6 @@ $`B_i`. Then use {bpref "thm:etale-over-strictly-henselian-localization-isom"}[]
 to conclude each $`(B_i)_{\n_i}` is isomorphic to $`A`.
 :::
 
-:::lemma_ "lemma:retractions-strictly-henselian" (parent := "local-structure") (lean := "IsStrictlyHenselianLocalRing.localization_atPrime_of_forall_retraction, Algebra.Etale.exists_algHom_localization_atPrime_comap_eq")
-Let $`A` be a ring such that every faithfully flat étale ring map $`A \to B`
-has a retraction. Then every local ring of $`A` at a maximal ideal is strictly
-henselian.
-:::
-
-:::proof "lemma:retractions-strictly-henselian"
-Let $`\mathfrak{m}` be a maximal ideal of $`A`, denote by $`\kappa` the residue
-field $`\kappa(\mathfrak{m})` and by $`\kappa^{\mathrm{sep}}` a separable
-closure of $`\kappa`. Let
-$`A_{\mathfrak{m}} \to B \to \kappa^{\mathrm{sep}}` be a factorisation of
-$`A_{\mathfrak{m}} \to \kappa^{\mathrm{sep}}` where $`A_{\mathfrak{m}} \to B` is
-étale. Since $`A_{\mathfrak{m}} = \colim_{f \not\in \mathfrak{m}} A_f`, by
-{bpref "lemma:etale-ind-spreads"}[] there exists $`f \not\in \mathfrak{m}` and
-an étale $`A_f`-algebra $`B'` such that
-$`B = A_{\mathfrak{m}} \otimes_{A_f} B'`. Because $`A \to A_f \to B'` is étale,
-there are finitely many prime ideals $`\mathfrak{q}_1, \ldots, \mathfrak{q}_n`
-of $`B'` lying over $`\mathfrak{m}`. Since the kernel of the composition
-$`B' \to B \to \kappa^{\mathrm{sep}}` lies over $`\mathfrak{m}` (the kernel of
-$`A \to \kappa^{\mathrm{sep}}` is $`\mathfrak{m}`), we have $`n \ge 1`. Set
-$`\mathfrak{q} = \mathfrak{q}_1`. By prime avoidance, there exists $`g \in B'`
-such that $`g \in \mathfrak{q}_i` for all $`i \ge 2` and
-$`g \not\in \mathfrak{q}`. Hence $`\mathfrak{q}` is the unique prime ideal of
-$`B'_g` lying over $`\mathfrak{m}`.
-
-Let $`U` be the image of the induced map $`\spec{B'_g} \to \spec{A}`. Since
-$`A \to B'` is étale, $`U` is open. Since $`\{\mathfrak{m}\}` is closed in
-$`\spec{A}`, there exist $`a_i` such that
-$$`\spec{A} - \{\mathfrak{m}\} = \bigcup_{i} D(a_i).`
-The complement of $`U` is closed and quasicompact, and contained in
-$`\spec{A} - \{\mathfrak{m}\}`, hence there exist $`a_1, \ldots, a_r` such that
-$$`\spec{A} = U \cup \bigcup_{i=1}^r D(a_i).`
-Hence the map $`A \to B'_g \times \prod_{i=1}^{r} A_{a_i}` is étale and
-faithfully flat. By assumption, it therefore has a retraction $`\sigma`. Since
-$`\mathfrak{q}` is the unique prime ideal of
-$`B'_g \times \prod_{i=1}^{r} A_{a_i}` lying over $`\mathfrak{m}`, we have
-$`\sigma^{-1}(\mathfrak{m}) = \mathfrak{q}`. In particular, we obtain a
-retraction
-$$`B'_{\mathfrak{q}} = \left(B'_g \times \prod_{i=1}^{r} A_{a_i}\right)_{\mathfrak{q}} \to A_{\mathfrak{m}}`
-of the map $`A_{\mathfrak{m}} \to B'_{\mathfrak{q}}`. Precomposing with
-$`B' \to B'_{\mathfrak{q}}` we obtain a map $`B' \to A_{\mathfrak{m}}` and
-hence a map $`B = B' \otimes_{A_f} A_{\mathfrak{m}} \to A_{\mathfrak{m}}` that
-is a retraction of $`A_{\mathfrak{m}} \to B`.
-:::
-
-:::definition "def:etale-precontraction" (parent := "local-structure") (lean := "CategoryTheory.MorphismProperty.precontraction")
-Let $`A` be a ring. Denote by $`S(A)` the set of finite subsets of faithfully
-flat étale $`A`-algebras. We call the $`A`-algebra
-$`T(A) = \colim_{E \in S(A)} \bigotimes_{B \in E} B` the *étale precontraction*
-of $`A`.
-:::
-
-:::lemma_ "lemma:etale-precontraction-semi-retraction" (parent := "local-structure") (uses := "def:etale-precontraction") (lean := "CategoryTheory.MorphismProperty.Precontraction.π")
-For every faithfully flat étale ring map $`A \to B`, there exists an
-$`A`-algebra map $`B \to T(A)`.
-:::
-
-:::proof "lemma:etale-precontraction-semi-retraction"
-$`\{B\}` is an element of $`S(A)`, hence $`B` itself is part of the diagram
-defining $`T(A)`.
-:::
-
 :::lemma_ "lemma:commalgcat-colimits" (parent := "local-structure") (lean := "CommAlgCat.preservesColimitsOfShape_tensorLeft, CommAlgCat.preservesFilteredColimitsOfSize_forget_commRingCat, CommAlgCat.preservesFilteredColimitsOfSize_forget_algCat, AlgCat.preservesFilteredColimitsOfSize_forget_moduleCat")
 Let $`R` be a commutative ring.
 
@@ -1678,57 +1209,6 @@ $`A`-algebras. Then $`B` is (faithfully) flat over $`A`.
 :::proof "lemma:ind-faithfully-flat" (uses := "lemma:commalgcat-colimits")
 Because colimits commute with tensor products, ind-flat is flat. One also checks
 that pro-surjective is surjective, hence the claim.
-:::
-
-:::lemma_ "lemma:etale-precontraction-ind-etale" (parent := "local-structure") (uses := "def:etale-precontraction, def:ind-etale") (lean := "CategoryTheory.MorphismProperty.pro_precontraction_hom")
-$`T(A)` is ind-étale and faithfully flat over $`A`.
-:::
-
-:::proof "lemma:etale-precontraction-ind-etale" (uses := "lemma:ind-faithfully-flat")
-For every $`E \in S(A)`, the $`A`-algebra $`\bigotimes_{B \in E} B` is étale
-and faithfully flat. Hence the result follows from the definition of ind-étale
-and {bpref "lemma:ind-faithfully-flat"}[].
-:::
-
-:::definition "def:etale-contraction" (parent := "local-structure") (uses := "def:etale-precontraction") (lean := "IndEtaleContraction")
-Let $`A` be a ring. Set $`T^0(A) = A` and for $`n \in \N` set
-$`T^{n+1}(A) = T(T^n(A))`. We call the $`A`-algebra
-$`T^{\infty}(A) = \colim_{n \in \N} T^n(A)` the *étale contraction of $`A`*.
-:::
-
-:::lemma_ "lemma:etale-contraction-ind-etale" (parent := "local-structure") (uses := "def:etale-contraction, def:ind-etale") (lean := "faithfullyFlat_indEtaleContraction, indEtale_indEtaleContraction")
-$`T^{\infty}(A)` is ind-étale and faithfully flat over $`A`.
-:::
-
-:::proof "lemma:etale-contraction-ind-etale" (uses := "lemma:etale-precontraction-ind-etale, lemma:ind-faithfully-flat, lemma:ind-ind-etale")
-This follows from {bpref "lemma:etale-precontraction-ind-etale"}[],
-{bpref "lemma:ind-faithfully-flat"}[] and {bpref "lemma:ind-ind-etale"}[].
-:::
-
-:::proposition "prop:etale-contraction-retraction" (parent := "local-structure") (uses := "def:etale-contraction") (lean := "RingHom.Etale.exists_comp_eq_id_indContraction")
-Let $`T^{\infty}(A) \to B` be a faithfully flat and étale ring map. Then it has
-a retraction.
-(Stacks Project, [Tag 097R](https://stacks.math.columbia.edu/tag/097R))
-:::
-
-:::proof "prop:etale-contraction-retraction" (uses := "lemma:etale-ind-spreads, lemma:etale-precontraction-semi-retraction")
-By {bpref "lemma:etale-ind-spreads"}[] there exists $`n \in \N` and a faithfully
-flat, étale $`T^n(A)`-algebra $`B'` such that
-$`B = T^{\infty}(A) \otimes_{T^n(A)} B'`. By
-{bpref "lemma:etale-precontraction-semi-retraction"}[], there exists a map
-$`B' \to T^{n+1}(A)`. The identity of $`T^{\infty}(A)` and the composition
-$`B' \to T^{n+1}(A) \to T^{\infty}(A)` now induce a retraction
-$$`B = T^{\infty}(A) \otimes_{T^n(A)} B' \to T^{\infty}(A).`
-:::
-
-:::corollary "cor:strictly-henselian-etale-contraction" (parent := "local-structure") (uses := "def:etale-contraction") (lean := "IsStrictlyHenselianLocalRing.localization_atPrime_indEtaleContraction")
-Let $`\mathfrak{m}` be a maximal ideal of $`T^{\infty}(A)`. Then
-$`T^{\infty}(A)_{\mathfrak{m}}` is strictly Henselian.
-:::
-
-:::proof "cor:strictly-henselian-etale-contraction" (uses := "prop:etale-contraction-retraction, lemma:retractions-strictly-henselian")
-This follows from {bpref "prop:etale-contraction-retraction"}[] and
-{bpref "lemma:retractions-strictly-henselian"}[].
 :::
 
 :::lemma_ "lemma:field-local-ind-etale" (parent := "local-structure") (uses := "def:ind-etale") (lean := "Algebra.IndEtale.isSeparable")
@@ -1767,51 +1247,13 @@ general element of $`\kappa(\mathfrak{q})` is a ratio of two such images, and
 separability passes to ratios via the separable closure.
 :::
 
-:::proposition "thm:ind-etale-w-strictly-local-cover" (parent := "local-structure") (uses := "def:w-strictly-local-ring, def:ind-etale") (lean := "WStrictLocalization, exists_isWStrictlyLocalRing")
+:::proposition "thm:ind-etale-w-strictly-local-cover" (parent := "local-structure") (uses := "def:w-strictly-local-ring, def:ind-etale, def:henselization-along") (lean := "HenselizationAlong.WContractibleCover, RingHom.IsHenselian.isWStrictlyLocalRing")
 For any ring $`A`, there exists an ind-étale faithfully flat $`A`-algebra $`B`
-with $`B` w-strictly local.
+with $`B` w-strictly local (in fact w-contractible), given directly by the
+generalized Henselization
+$`H_{\mathrm{\acute{e}t}}(A \to \prod_{\mathfrak{p} \in \spec{A}} \overline{\kappa(\mathfrak{p})})`.
 (Stacks Project, [Tag 097X](https://stacks.math.columbia.edu/tag/097X))
 :::
-
-:::proof "thm:ind-etale-w-strictly-local-cover" (uses := "cor:strictly-henselian-etale-contraction, prop:ind-etale-residue-fields, def:w-localization-ideal, thm:closed-points-isom-w-local, cor:closed-points-isom-w-local-faithfully-flat, lemma:w-localization-closed-points, lemma:etale-contraction-ind-etale, thm:ind-Zariski-identifies-local-rings")
-By {bpref "lemma:w-localization-closed-points"}[], the ring $`A_w` is w-local,
-so the set of closed points of $`\spec{A_w}` is closed. Let $`I` be the radical
-ideal of $`A_w` such that $`V(I)` is the set of closed points of
-$`\spec{A_w}`. Set $`B' = T^{\infty}(A_w)`. By
-{bpref "cor:strictly-henselian-etale-contraction"}[], the local ring
-$`B'_{\mathfrak{m}}` is strictly henselian for every maximal ideal
-$`\mathfrak{m}` of $`B'`. The map $`A_w \to B'` induces algebraic extensions on
-residue fields at primes by {bpref "lemma:etale-contraction-ind-etale"}[] and
-{bpref "prop:ind-etale-residue-fields"}[], so applying
-{bpref "def:w-localization-ideal"}[] and
-{bpref "thm:closed-points-isom-w-local"}[] to $`A_w \to B'`, we obtain an
-ind-Zariski ring map $`B' \to B` such that $`B'/IB' \to B/IB` is an
-isomorphism, $`V(IB)` is the set of closed points of $`\spec{B}`, $`B` is
-w-local and $`A_w \to B' \to B` is faithfully flat by
-{bpref "cor:closed-points-isom-w-local-faithfully-flat"}[]. Since ind-Zariski
-maps identify local rings by
-{bpref "thm:ind-Zariski-identifies-local-rings"}[] and every closed point of
-$`\spec{B}` maps to a closed point of $`\spec{B'}`, the local rings at maximal
-ideals of $`B` are strictly Henselian. Hence $`B` is w-strictly local.
-
-It remains to verify that the composition $`A \to A_w \to B' \to B` is
-ind-étale and faithfully flat. This follows because both ind-étale and
-faithfully flat are stable under composition.
-:::
-
-By following all constructions, we may choose $`B` as
-$`((T^{\infty}(A_w))_w)_{\widetilde{V(I ((T^{\infty}(A_w))_w))}}` where $`I` is
-the radical ideal of $`A_w` defining the closed points of $`\spec{A_w}`.
-
-One may ask why $`T^\infty(A)_w` does not work. The reason for this is that the
-map $`\spec{T^{\infty}(A)_w} \to \spec{T^{\infty}(A)}` does not necessarily map
-closed points to closed points. If $`A` is already w-local, we can eliminate the
-points mapping to non-closed points by taking $`I` to be the ideal defining the
-closed points of $`\spec{A}`. Then $`V(I T^{\infty}(A))` only contains closed
-points and by passing to the generalization of the preimage of
-$`V(I T^{\infty}(A))` in $`\spec{T^{\infty}(A)_w}`, we obtain the desired affine
-scheme. If $`A` is not w-local, we may replace $`A` by $`A_w` in this process
-and obtain the result.
 
 :::definition "def:colim-open-closed-localizations" (parent := "local-structure") (lean := "WContractification.RestrictClopen.map, WContractification.Restriction.diag, WContractification.Restriction")
 Let $`A` be a ring, $`X = \Spec(A)`, and $`T \subset \pi_0(X)`. Define the ring
@@ -2041,21 +1483,12 @@ a retraction.
 (Stacks Project, [Tag 0982](https://stacks.math.columbia.edu/tag/0982), (3) ⟹ (2))
 :::
 
-:::proof "thm:w-contractible-retraction" (uses := "def:w-localization-ideal, cor:closed-points-isom-w-local-faithfully-flat, thm:w-localization-ideal-ind-Zariski, thm:ind-Zariski-is-ind-etale, thm:ind-etale-comp, thm:closed-points-isom-w-local, thm:ind-etale-plus-c-has-retraction-if-w-contractible")
+:::proof "thm:w-contractible-retraction" (uses := "def:henselization-along, thm:ind-Zariski-is-ind-etale, thm:ind-etale-comp, thm:ind-etale-plus-c-has-retraction-if-w-contractible")
 With {bpref "thm:ind-etale-plus-c-has-retraction-if-w-contractible"}[], it
-suffices to reduce to the case that $`B` is furthermore w-local and the closed
-points of $`\Spec (B)` are exactly $`V(IB)`.
-
-Let $`A \to B` be faithfully flat and ind-étale. We may replace $`B` by the
-ring $`C = B_{w, IB}` (see {bpref "def:w-localization-ideal"}[]). To justify
-this, note that the map $`A \to C` is faithfully flat by
-{bpref "cor:closed-points-isom-w-local-faithfully-flat"}[] and $`B \to C` is
-ind-Zariski by {bpref "thm:w-localization-ideal-ind-Zariski"}[], thus ind-étale
-by {bpref "thm:ind-Zariski-is-ind-etale"}[]. Therefore, by
-{bpref "thm:ind-etale-comp"}[], the composition $`A \to C` is also ind-étale.
-Hence, we may assume $`\Spec (B)` is w-local such that the set of closed points
-of $`\Spec (B)` is $`V(IB)` by parts (2) and (4) of
-{bpref "thm:closed-points-isom-w-local"}[].
+suffices to replace $`B` by an ind-Zariski $`B`-algebra $`C` that is faithfully
+flat over $`A`, w-local, and whose closed points are $`V(IC)`. Take $`C` to be
+the generalized Zariskization
+$`H_{\mathrm{locIso}}(B \to \prod_{\mathfrak{q} \in V(IB)} \kappa(\mathfrak{q}))`.
 :::
 
 :::lemma_ "thm:ind-etale-w-contractible-cover-of-w-strictly-local" (parent := "local-structure") (uses := "def:w-contractible-ring, def:w-strictly-local-ring, def:ind-etale") (lean := "exists_isWContractibleRing_of_isWStrictlyLocal")

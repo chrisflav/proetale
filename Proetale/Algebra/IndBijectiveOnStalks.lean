@@ -8,7 +8,7 @@ import Proetale.Algebra.IndZariski
 import Proetale.Algebra.WLocal
 import Proetale.Algebra.IdentifiesLocalRings
 import Proetale.Algebra.WContractible
-import Proetale.Algebra.HenselizationAlong
+import Proetale.Algebra.ZariskizationCover
 
 /-!
 # Ring maps that identify local rings are ind-Zariski locally ind-Zariski

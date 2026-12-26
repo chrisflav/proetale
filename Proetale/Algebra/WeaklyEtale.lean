@@ -7,6 +7,7 @@ import Mathlib.RingTheory.Etale.Basic
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Kaehler.Basic
 import Mathlib.RingTheory.RingHom.Unramified
+import Mathlib.RingTheory.RingHomProperties
 import Mathlib.RingTheory.Smooth.Fiber
 import Proetale.Mathlib.RingTheory.Ideal.Pure
 
@@ -74,4 +75,45 @@ lemma WeaklyEtale.comp {T : Type*} [CommRing T] {g : S →+* T} (hf : f.WeaklyEt
   algebraize [f, g, g.comp f]
   exact .trans _ S _
 
+lemma WeaklyEtale.of_bijective {f : R →+* S} (hf : Function.Bijective f) :
+    f.WeaklyEtale := by
+  algebraize [f]
+  have : Algebra.Etale R S := Algebra.Etale.of_equiv (AlgEquiv.ofBijective (Algebra.ofId R S) hf)
+  exact (inferInstance : Algebra.WeaklyEtale R S)
+
+lemma WeaklyEtale.stableUnderComposition : StableUnderComposition WeaklyEtale :=
+  fun _ _ _ _ _ _ _ _ hf hg ↦ hf.comp hg
+
+lemma WeaklyEtale.respectsIso : RespectsIso WeaklyEtale :=
+  WeaklyEtale.stableUnderComposition.respectsIso fun e ↦ WeaklyEtale.of_bijective e.bijective
+
+lemma WeaklyEtale.isStableUnderBaseChange : IsStableUnderBaseChange WeaklyEtale := by
+  refine IsStableUnderBaseChange.mk WeaklyEtale.respectsIso ?_
+  intro R S T _ _ _ _ _ hRT
+  rw [weaklyEtale_algebraMap_iff] at hRT ⊢
+  infer_instance
+
 end RingHom
+
+namespace CategoryTheory.MorphismProperty
+
+/-- The `MorphismProperty` on `CommRingCat` associated to `RingHom.WeaklyEtale` respects
+isomorphisms. -/
+instance weaklyEtale_respectsIso :
+    (RingHom.toMorphismProperty RingHom.WeaklyEtale).RespectsIso :=
+  RingHom.toMorphismProperty_respectsIso_iff.mp RingHom.WeaklyEtale.respectsIso
+
+/-- The `MorphismProperty` on `CommRingCat` associated to `RingHom.WeaklyEtale` is stable
+under composition. -/
+instance weaklyEtale_isStableUnderComposition :
+    (RingHom.toMorphismProperty RingHom.WeaklyEtale).IsStableUnderComposition where
+  comp_mem _ _ hf hg := hf.comp hg
+
+/-- The `MorphismProperty` on `CommRingCat` associated to `RingHom.WeaklyEtale` is stable
+under cobase change. -/
+instance weaklyEtale_isStableUnderCobaseChange :
+    (RingHom.toMorphismProperty RingHom.WeaklyEtale).IsStableUnderCobaseChange := by
+  rw [RingHom.isStableUnderCobaseChange_toMorphismProperty_iff]
+  exact RingHom.WeaklyEtale.isStableUnderBaseChange
+
+end CategoryTheory.MorphismProperty

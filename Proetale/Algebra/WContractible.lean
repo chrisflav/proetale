@@ -3,8 +3,7 @@ Copyright (c) 2025 Jiedong Jiang, Christian Merten. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jiedong Jiang, Christian Merten
 -/
-import Proetale.Algebra.HenselizationAlong
-import Proetale.Algebra.WLocalization.Ideal
+import Proetale.Algebra.WContractibleCover
 import Proetale.Topology.SpectralSpace.WLocal.Pullback
 import Proetale.Algebra.IndEtale
 import Proetale.Algebra.IndWeaklyEtale
@@ -38,6 +37,7 @@ class IsWContractibleRing (R : Type*) [CommRing R] extends IsWStrictlyLocalRing 
     ExtremallyDisconnected (ConnectedComponents <| PrimeSpectrum R)
 
 open PrimeSpectrum TopologicalSpace
+open scoped TensorProduct
 
 noncomputable section
 
@@ -734,13 +734,104 @@ theorem IsWContractibleRing.exists_retraction [IsWContractibleRing R]
   have hI : zeroLocus I = closedPoints (PrimeSpectrum R) := by
     rw [zeroLocus_vanishingIdeal_eq_closure,
       IsClosed.closure_eq IsWLocalRing.wLocalSpace_primeSepectrum.isClosed_closedPoints]
-  let S' := (I.map (algebraMap R S)).WLocalization
-  have : Module.FaithfullyFlat R S' :=
-    Ideal.WLocalization.faithfullyFlat_map_algebraMap hI (fun _ _ ↦ inferInstance)
+  let Z := { q : PrimeSpectrum S // q ∈ zeroLocus (I.map (algebraMap R S)) }
+  let A := ∀ q : Z, q.val.asIdeal.ResidueField
+  let S' := HenselizationAlong CommRingCat.isLocalIso.{u} S A
+  let : Algebra R S' := Algebra.compHom S' (algebraMap R S)
+  have : IsScalarTower R S S' := .of_algebraMap_eq' rfl
+  have : Algebra.IndZariski S S' := HenselizationAlong.indZariski S A
   have : Algebra.IndEtale R S' := Algebra.IndEtale.trans R S S'
-  have : zeroLocus (I.map (algebraMap R S')) = closedPoints (PrimeSpectrum S') :=
-    Ideal.WLocalization.algebraMap_specComap_preimage_closedPoints_eq hI (fun _ _ ↦ inferInstance)
-  obtain ⟨g, hg⟩ := IsWContractibleRing.exists_retraction_of_zeroLocus_map_eq_closedPoints hI this
+  have : Algebra.WeaklyEtale R S' := Algebra.IndEtale.weaklyEtale
+  have hZ : (HenselizationAlong.toBase CommRingCat.isLocalIso.{u} S A).toRingHom.IsZariskian :=
+    HenselizationAlong.isZariskian_toBase S A
+  have : Module.FaithfullyFlat R S' := by
+    rw [Module.FaithfullyFlat.iff_flat_and_proper_ideal]
+    refine ⟨inferInstance, fun J hJ ↦ ?_⟩
+    obtain ⟨m, hm, hJm⟩ := Ideal.exists_le_maximal J hJ
+    have hm_cl : (⟨m, hm.isPrime⟩ : PrimeSpectrum R) ∈ zeroLocus I := by
+      rw [hI, mem_closedPoints_iff]
+      exact (PrimeSpectrum.isClosed_singleton_iff_isMaximal _).mpr hm
+    obtain ⟨q, hq⟩ := PrimeSpectrum.comap_surjective_of_faithfullyFlat (A := R) (B := S)
+      ⟨m, hm.isPrime⟩
+    have hqZ : q ∈ zeroLocus (I.map (algebraMap R S)) := by
+      intro x hx
+      refine Ideal.map_le_iff_le_comap.mpr ?_ hx
+      change I ≤ (PrimeSpectrum.comap (algebraMap R S) q).asIdeal
+      rw [hq]
+      exact hm_cl
+    let πq : S' →+* q.asIdeal.ResidueField :=
+      (Pi.evalRingHom (fun z : Z ↦ z.val.asIdeal.ResidueField) ⟨q, hqZ⟩).comp
+        (HenselizationAlong.toBase CommRingCat.isLocalIso.{u} S A).toRingHom
+    have hker_comap : (RingHom.ker πq).comap (algebraMap R S') = m := by
+      ext r
+      change πq (algebraMap R S' r) = 0 ↔ r ∈ m
+      rw [IsScalarTower.algebraMap_apply R S S', RingHom.comp_apply, AlgHom.toRingHom_eq_ofClass,
+        RingHom.coe_ofClass,
+        AlgHom.commutes (HenselizationAlong.toBase CommRingCat.isLocalIso.{u} S A),
+        Pi.evalRingHom_apply, Pi.algebraMap_apply, Ideal.algebraMap_residueField_eq_zero]
+      change algebraMap R S r ∈ q.asIdeal ↔ r ∈ m
+      rw [← Ideal.mem_comap]
+      exact SetLike.ext_iff.mp (congrArg PrimeSpectrum.asIdeal hq) r
+    have hker_prime : (RingHom.ker πq).IsPrime := RingHom.ker_isPrime πq
+    intro htop
+    have h1 : (1 : S') ∈ J • (⊤ : Submodule R S') := htop.symm ▸ Submodule.mem_top
+    have hle : J • (⊤ : Submodule R S') ≤ (RingHom.ker πq).restrictScalars R := by
+      rw [Submodule.smul_le]
+      intro r hr x _
+      change algebraMap R S' r * x ∈ RingHom.ker πq
+      exact Ideal.mul_mem_right x _ (by
+        rw [← Ideal.mem_comap, hker_comap]
+        exact hJm hr)
+    exact hker_prime.ne_top (Ideal.eq_top_of_isUnit_mem _ (hle h1) isUnit_one)
+  have hcl : zeroLocus (I.map (algebraMap R S')) = closedPoints (PrimeSpectrum S') := by
+    ext p
+    constructor
+    · intro hp
+      rw [mem_closedPoints_iff, PrimeSpectrum.isClosed_singleton_iff_isMaximal]
+      let p₀ : Ideal R := p.asIdeal.comap (algebraMap R S')
+      have hp₀_cl : (⟨p₀, inferInstance⟩ : PrimeSpectrum R) ∈ zeroLocus I :=
+        Ideal.map_le_iff_le_comap.mp hp
+      rw [hI, mem_closedPoints_iff] at hp₀_cl
+      have hp₀_max : p₀.IsMaximal :=
+        (PrimeSpectrum.isClosed_singleton_iff_isMaximal _).mp hp₀_cl
+      let : Field (R ⧸ p₀) := Ideal.Quotient.field p₀
+      have : Ring.AbsolutelyFlat ((R ⧸ p₀) ⊗[R] S') :=
+        .of_flat_lmul' (R ⧸ p₀) ((R ⧸ p₀) ⊗[R] S') (Algebra.WeaklyEtale.flat_lmul' _ _)
+      let f₁ : (R ⧸ p₀) →ₐ[R] S' ⧸ p.asIdeal :=
+        Ideal.Quotient.liftₐ p₀ (Algebra.ofId R (S' ⧸ p.asIdeal)) fun r hr ↦
+          Ideal.Quotient.eq_zero_iff_mem.mpr hr
+      let φ : ((R ⧸ p₀) ⊗[R] S') →ₐ[R] S' ⧸ p.asIdeal :=
+        Algebra.TensorProduct.lift f₁ (Ideal.Quotient.mkₐ R p.asIdeal) fun _ _ ↦ mul_comm _ _
+      have hφ_surj : Function.Surjective φ := fun y ↦ by
+        obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective y
+        exact ⟨1 ⊗ₜ s, by simp [φ]⟩
+      rw [Ideal.Quotient.maximal_ideal_iff_isField_quotient]
+      refine ⟨exists_pair_ne _, mul_comm, fun {x} hx ↦ ?_⟩
+      obtain ⟨a, rfl⟩ := hφ_surj x
+      obtain ⟨u, hu⟩ := Ring.AbsolutelyFlat.exists_eq_mul_self_mul a
+      have hmul : φ a = φ a * φ a * φ u := by
+        simpa [map_mul] using congrArg φ hu
+      have h1 : φ a * (φ a * φ u - 1) = 0 := by
+        rw [mul_sub, mul_one, ← mul_assoc, ← hmul, sub_self]
+      have hinv : φ a * φ u = 1 :=
+        sub_eq_zero.mp ((mul_eq_zero.mp h1).resolve_left hx)
+      exact ⟨φ u, hinv⟩
+    · intro hp
+      have hm : p.asIdeal.IsMaximal :=
+        (PrimeSpectrum.isClosed_singleton_iff_isMaximal p).mp (mem_closedPoints_iff.mp hp)
+      have hle : I.map (algebraMap R S') ≤ Ideal.jacobson (⊥ : Ideal S') := by
+        rw [hZ.jacobson_eq_ker, Ideal.map_le_iff_le_comap]
+        intro r hr
+        rw [Ideal.mem_comap, RingHom.mem_ker]
+        funext q
+        change (HenselizationAlong.toBase CommRingCat.isLocalIso.{u} S A)
+          (algebraMap S S' (algebraMap R S r)) q = 0
+        rw [AlgHom.commutes]
+        exact Ideal.algebraMap_residueField_eq_zero.mpr (q.property (Ideal.mem_map_of_mem _ hr))
+      exact fun x hx ↦
+        RingHom.IsZariskian.mem_maximal_of_mem_jacobson_bot (m := p.asIdeal) (hle hx)
+  have : IsWLocalRing S' := hZ.isWLocalRing
+  obtain ⟨g, hg⟩ := IsWContractibleRing.exists_retraction_of_zeroLocus_map_eq_closedPoints hI hcl
   use g.comp (algebraMap S S')
   simp only [RingHom.comp_assoc]
   exact hg

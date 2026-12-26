@@ -3,13 +3,14 @@ Copyright (c) 2025 Christian Merten. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Christian Merten
 -/
-import Mathlib
-import Proetale.Mathlib.AlgebraicGeometry.Extensive
-import Proetale.Mathlib.CategoryTheory.Limits.MorphismProperty
+import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
+import Mathlib.CategoryTheory.Sites.Coherent.Basic
+import Proetale.Mathlib.AlgebraicGeometry.Extensive
 import Proetale.Mathlib.CategoryTheory.Limits.Comma
-import Proetale.Topology.Flat.Sheaf
+import Proetale.Mathlib.CategoryTheory.Limits.MorphismProperty
 import Proetale.Topology.Coherent.Etale
+import Proetale.Topology.Flat.Sheaf
 
 /-!
 # Affine étale site
@@ -130,10 +131,6 @@ instance : FinitaryExtensive (P.CostructuredArrow ⊤ Scheme.Spec S) :=
   CategoryTheory.finitaryExtensive_of_preserves_and_reflects_isomorphism
     (MorphismProperty.CostructuredArrow.toOver P Scheme.Spec S)
 
-instance : Preregular (P.CostructuredArrow ⊤ Scheme.Spec S) := by
-  apply Preregular.of_hasPullbacks_of_effectiveEpi_fst
-  sorry
-
 noncomputable
 def Cover.etaleAffineRefinement (𝒰 : S.Cover (precoverage @Etale)) :
     S.AffineCover @Etale where
@@ -160,14 +157,6 @@ instance effectiveEpi_of_surjective {S : Scheme} {X Y : S.AffineEtale} (f : X �
 
 instance : HasPullbacks S.AffineEtale :=
   inferInstanceAs <| HasPullbacks (MorphismProperty.CostructuredArrow _ _ _ _)
-
--- Question: What are the effective epimorphisms of `AffineEtale S`?
-
-instance preregular : Preregular (AffineEtale S) := by
-  sorry
-
-instance precoherent : Precoherent (AffineEtale S) :=
-  sorry
 
 end AffineEtale
 
