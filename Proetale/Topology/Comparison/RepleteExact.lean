@@ -3,6 +3,8 @@ Copyright (c) 2026 Christian Merten. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Christian Merten
 -/
+import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
+import Proetale.Replete.Basic
 import Proetale.Topology.Comparison.WeaklyContractible
 import Proetale.Mathlib.CategoryTheory.Abelian.SequentialSystem
 
@@ -583,6 +585,104 @@ theorem shortExact_telescope (hG : ∀ n, Epi (SequentialSystem.transition G n))
       _ = ConcreteCategory.hom ((secW W).map (Pi.π (fun n : ℕ ↦ G.obj (op n)) i)) t :=
           hxi i
   exact ShortComplex.ShortExact.mk' hexact hmono hepi
+
+/-- Products of abelian pro-étale sheaves preserve epimorphisms. -/
+instance preservesEpimorphisms_lim_discrete (ι : Type w) [Small.{u + 1} ι] :
+    Functor.PreservesEpimorphisms
+      (lim (J := Discrete ι) (C := Sheaf (ProEt.topology S) Ab.{u + 1})) where
+  preserves {F G} α _ := by
+    let eF : F ≅ Discrete.functor (fun i ↦ F.obj ⟨i⟩) := Discrete.natIso fun _ ↦ Iso.refl _
+    let eG : G ≅ Discrete.functor (fun i ↦ G.obj ⟨i⟩) := Discrete.natIso fun _ ↦ Iso.refl _
+    have heq : lim.map α = (HasLimit.isoOfNatIso eF).hom ≫
+        Limits.Pi.map (fun i ↦ α.app ⟨i⟩) ≫ (HasLimit.isoOfNatIso eG).inv := by
+      refine limit.hom_ext fun ⟨i⟩ ↦ ?_
+      simp [eF, eG]
+    rw [heq]
+    have (i : ι) : Epi (α.app ⟨i⟩) := inferInstance
+    have : Epi (Limits.Pi.map (fun i ↦ α.app ⟨i⟩)) := epi_piMap _ _ _
+    exact epi_comp _ _
+
+/-- Products of abelian pro-étale sheaves are exact (AB4*). -/
+instance hasExactLimitsOfShape_discrete (ι : Type w) [Small.{u + 1} ι] :
+    HasExactLimitsOfShape (Discrete ι) (Sheaf (ProEt.topology S) Ab.{u + 1}) :=
+  hasExactLimitsOfShape_of_preservesEpi _ _
+
+/-- The category of abelian pro-étale sheaves is replete: projections from sequential limits
+of epimorphic transition maps are epimorphisms. -/
+instance isReplete : IsReplete (Sheaf (ProEt.topology S) Ab.{u + 1}) where
+  epi_pi_app_of_forall_epi_map F hF c hc n := by
+    refine AffineProEt.epi_of_forall_surjective_app _ fun W hW ↦ ?_
+    have hL : IsLimit ((secW W ⋙ CategoryTheory.forget Ab.{u + 1}).mapCone c) :=
+      isLimitOfPreserves (CategoryTheory.forget Ab.{u + 1}) (isLimitOfPreserves (secW W) hc)
+    have hstep : ∀ k : ℕ, Function.Surjective
+        (ConcreteCategory.hom ((secW W).map (F.map (homOfLE k.le_succ).op))) := fun k ↦ by
+      have := hF k
+      exact AffineProEt.surjective_app_of_epi _ hW
+    intro x₀
+    let xAbove : ∀ d : ℕ, ToType ((secW W).obj (F.obj (op (n + d)))) :=
+      Nat.rec x₀ fun d x ↦ (hstep (n + d) x).choose
+    have hxAbove : ∀ d : ℕ, ConcreteCategory.hom
+        ((secW W).map (F.map (homOfLE (n + d).le_succ).op)) (xAbove (d + 1)) = xAbove d :=
+      fun d ↦ (hstep (n + d) (xAbove d)).choose_spec
+    let x : ∀ k : ℕ, ToType ((secW W).obj (F.obj (op k))) := fun k ↦
+      if hk : k ≤ n then
+        ConcreteCategory.hom ((secW W).map (F.map (homOfLE hk).op)) x₀
+      else
+        cast (congrArg (fun m ↦ ToType ((secW W).obj (F.obj (op m))))
+          (Nat.add_sub_of_le (Nat.le_of_not_ge hk))) (xAbove (k - n))
+    have hx_step : ∀ k : ℕ, ConcreteCategory.hom
+        ((secW W).map (F.map (homOfLE k.le_succ).op)) (x (k + 1)) = x k := by
+      intro k
+      by_cases hkn : k + 1 ≤ n
+      · have hk : k ≤ n := Nat.le_of_succ_le hkn
+        simp only [x, dite_eq_left hkn, dite_eq_left hk]
+        have hcomp : F.map (homOfLE hkn).op ≫ F.map (homOfLE k.le_succ).op =
+            F.map (homOfLE hk).op := by rw [← F.map_comp]; rfl
+        rw [← ConcreteCategory.comp_apply, ← (secW W).map_comp, hcomp]
+      · by_cases hk : k ≤ n
+        · have hkeq : k = n := by omega
+          subst hkeq
+          simp only [x, dite_eq_right hkn, dite_eq_left le_rfl]
+          have h0 : (secW W).map (F.map (homOfLE (le_refl k)).op) = 𝟙 _ := by
+            change (secW W).map (F.map (𝟙 (op k))) = 𝟙 _
+            rw [F.map_id, (secW W).map_id]
+          rw [h0, ConcreteCategory.id_apply]
+          have hcast : ∀ (b : ℕ) (hb : k + b = k + 1), b = 1 →
+              cast (congrArg (fun m ↦ ToType ((secW W).obj (F.obj (op m)))) hb) (xAbove b) =
+                xAbove 1 := by
+            rintro _ _ rfl; rfl
+          rw [hcast (k + 1 - k) (by omega) (by omega)]
+          exact hxAbove 0
+        · simp only [x, dite_eq_right hkn, dite_eq_right hk]
+          have hsub : k + 1 - n = (k - n) + 1 := by omega
+          have : ∀ (a b : ℕ) (ha : n + a = k) (hb : n + b = k + 1) (hab : b = a + 1),
+              ConcreteCategory.hom ((secW W).map (F.map (homOfLE k.le_succ).op))
+                (cast (congrArg (fun m ↦ ToType ((secW W).obj (F.obj (op m)))) hb) (xAbove b)) =
+              cast (congrArg (fun m ↦ ToType ((secW W).obj (F.obj (op m)))) ha) (xAbove a) := by
+            rintro a _ rfl hb rfl
+            exact hxAbove a
+          exact this (k - n) (k + 1 - n) (by omega) (by omega) hsub
+    have hx_all : ∀ (m k : ℕ) (h : m ≤ k),
+        ConcreteCategory.hom ((secW W).map (F.map (homOfLE h).op)) (x k) = x m := by
+      intro m k h
+      induction k, h using Nat.le_induction with
+      | base =>
+        change ConcreteCategory.hom ((secW W).map (F.map (𝟙 (op m)))) (x m) = x m
+        rw [F.map_id, (secW W).map_id, ConcreteCategory.id_apply]
+      | succ k hmk ih =>
+        have hcomp : F.map (homOfLE (Nat.le_trans hmk k.le_succ)).op =
+            F.map (homOfLE k.le_succ).op ≫ F.map (homOfLE hmk).op := by
+          rw [← F.map_comp]; rfl
+        rw [hcomp, (secW W).map_comp, ConcreteCategory.comp_apply, hx_step k, ih]
+    refine ⟨(Types.isLimitEquivSections hL).symm
+      ⟨fun k ↦ x k.unop, fun {k k'} f ↦ hx_all k'.unop k.unop (leOfHom f.unop)⟩, ?_⟩
+    have hπ := Types.isLimitEquivSections_symm_apply hL
+      ⟨fun k ↦ x k.unop, fun {k k'} f ↦ hx_all k'.unop k.unop (leOfHom f.unop)⟩ (op n)
+    have hx_n : x n = x₀ := by
+      simp only [x, dite_eq_left le_rfl]
+      change ConcreteCategory.hom ((secW W).map (F.map (𝟙 (op n)))) x₀ = x₀
+      rw [F.map_id, (secW W).map_id, ConcreteCategory.id_apply]
+    exact hπ.trans hx_n
 
 end Sheaf
 

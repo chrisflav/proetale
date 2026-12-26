@@ -170,11 +170,8 @@ lemma cechFree_exact_succ' {U V : C} (f : V ⟶ U) (n : ℕ) :
       (cechFreeD_comp_d J f n)).Exact := by
   have hpsh : (ShortComplex.mk ((cechFreePresheafComplex f).d (n + 2) (n + 1))
       ((cechFreePresheafComplex f).d (n + 1) n)
-      ((cechFreePresheafComplex f).d_comp_d _ _ _)).Exact := by
-    apply shortComplex_exact_of_evaluation
-    intro X
-    obtain ⟨W⟩ := X
-    exact cechFreeEval_exact_succ f W n
+      ((cechFreePresheafComplex f).d_comp_d _ _ _)).Exact :=
+    (ShortComplex.exact_iff_evaluation _).mpr fun ⟨W⟩ ↦ cechFreeEval_exact_succ f W n
   exact hpsh.map (presheafToSheaf J AddCommGrpCat.{u + 1})
 
 /-- A positive-degree Čech cocycle of an injective abelian sheaf on any site is a

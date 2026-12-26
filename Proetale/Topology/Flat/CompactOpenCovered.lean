@@ -26,18 +26,3 @@ lemma Set.forall_mem_iUnion_iff {X ι : Type*} {p : X → Prop}
   tauto
 
 end
-
-open TopologicalSpace Opens
-
-namespace IsCompactOpenCovered
-
-variable {S ι : Type*} {X : ι → Type v} {f : ∀ i, X i → S} [∀ i, TopologicalSpace (X i)]
-
-lemma comp {σ : ι → Type*} {Y : ∀ (i : ι) (k : σ i), Type*}
-    (g : ∀ (i : ι) (k : σ i), Y i k → X i)
-    [∀ i k, TopologicalSpace (Y i k)]
-    {U : Set S} (hU : IsCompactOpenCovered f U) :
-    IsCompactOpenCovered (fun (p : Σ (i : ι), σ i) ↦ f p.1 ∘ g p.1 p.2) U :=
-  sorry
-
-end IsCompactOpenCovered

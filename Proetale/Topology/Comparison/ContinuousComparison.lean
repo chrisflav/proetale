@@ -28,7 +28,7 @@ sheaf `lim ν^* Fₙ` on the pro-étale site (BS, Proposition 5.6.2; blueprint
 
 ## Main result
 
-- `AlgebraicGeometry.Scheme.nonempty_continuousH_addEquiv_H_limit`:
+- `AlgebraicGeometry.Scheme.ProEt.nonempty_continuousH_addEquiv_H_limit`:
   `H^i_cont(X, (Fₙ)) ≅ H^i(X_proét, lim ν^* Fₙ)` for systems with epimorphic transition
   maps.
 
@@ -79,11 +79,11 @@ end ProEt
 /-- The constant abelian sheaf `ℤ` on the small étale site (the unit for sheaf
 cohomology, see `CategoryTheory.Sheaf.H`). -/
 noncomputable abbrev etaleConstantUnit : Sheaf S.smallEtaleTopology Ab.{u + 1} :=
-  (constantSheaf S.smallEtaleTopology Ab.{u + 1}).obj (AddCommGrpCat.of (ULift.{u + 1} ℤ))
+  EllAdicEtaleComparison.etaleConstantInt S
 
 /-- The constant abelian sheaf `ℤ` on the pro-étale site. -/
 noncomputable abbrev proetaleConstantUnit : Sheaf (ProEt.topology S) Ab.{u + 1} :=
-  (constantSheaf (ProEt.topology S) Ab.{u + 1}).obj (AddCommGrpCat.of (ULift.{u + 1} ℤ))
+  EllAdicEtaleComparison.proetaleConstantInt S
 
 /-- **Continuous étale cohomology** (Jannsen; blueprint
 `def:continuous-etale-cohomology`): for an inverse system `F` of abelian sheaves on the
@@ -148,7 +148,7 @@ lemma subsingleton_H_limit_of_isSplitEpi
   -- Apply `Ext.subsingleton_x₁_of_shortExact` to the Milnor sequence
   -- `ProEt.shortExact_telescope G (split epi ⇒ epi)` with `Z := proetaleConstantUnit S`:
   -- * vanishing for the middle and right objects `∏ᶜ (G.obj (op n))`: by
-  --   `Ext.subsingleton_pi` with `hepi := fun A B φ h ↦ ProEt.epi_piMap A B φ` and the
+  --   `Ext.subsingleton_pi` (using `ProEt.hasExactLimitsOfShape_discrete`) and the
   --   levelwise acyclicity `hacyc`;
   -- * surjectivity against the telescope: under `Pi.lift`/`Pi.π`, the telescope becomes
   --   the concrete telescope of the maps `Hom(Z, transition G n)`; those are surjective
@@ -160,9 +160,7 @@ lemma subsingleton_H_limit_of_isSplitEpi
   have hML := shortExact_telescope G hepi
   have hprod : ∀ q, 0 < q → Subsingleton (Ext (proetaleConstantUnit S)
       (∏ᶜ fun n : ℕ ↦ G.obj (op n)) q) :=
-    Ext.subsingleton_pi
-      (fun A B φ h ↦ haveI := h; epi_piMap A B φ)
-      (proetaleConstantUnit S) (fun n : ℕ ↦ G.obj (op n))
+    Ext.subsingleton_pi (proetaleConstantUnit S) (fun n : ℕ ↦ G.obj (op n))
       (fun n q hq ↦ hacyc (op n) q hq)
   have hsurj : ∀ s : proetaleConstantUnit S ⟶ ∏ᶜ fun n : ℕ ↦ G.obj (op n),
       ∃ t : proetaleConstantUnit S ⟶ ∏ᶜ fun n : ℕ ↦ G.obj (op n),

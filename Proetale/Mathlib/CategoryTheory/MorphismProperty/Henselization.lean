@@ -349,36 +349,33 @@ instance isFiltered_costructuredArrow_under [P.HasPushouts] [P.IsMultiplicative]
             rw [Category.assoc, pushout.condition]
       _ = β.left.right ≫ pushout.inr codiag pair := by rw [← Category.assoc]; simp [pair]
 
-/-- The comma category `CostructuredArrow (MorphismProperty.Under.forget P ⊤ X) Y` is essentially
-`w`-small whenever `P.Under ⊤ X` is essentially `w`-small and `C` is locally `w`-small. -/
-instance essentiallySmall_costructuredArrow_under [LocallySmall.{w} C]
-    {X : C} [EssentiallySmall.{w} (P.Under ⊤ X)] (Y : CategoryTheory.Under X) :
-    EssentiallySmall.{w}
-      (CategoryTheory.CostructuredArrow (MorphismProperty.Under.forget P ⊤ X) Y) := by
-  obtain ⟨D, _, ⟨e⟩⟩ := EssentiallySmall.equiv_smallCategory (C := P.Under ⊤ X)
-  let eq : CategoryTheory.CostructuredArrow (e.inverse ⋙ MorphismProperty.Under.forget P ⊤ X) Y ⥤
-      CategoryTheory.CostructuredArrow (MorphismProperty.Under.forget P ⊤ X) Y :=
+instance locallySmall_under [LocallySmall.{w} C] (X : C) :
+    LocallySmall.{w} (CategoryTheory.Under X) :=
+  ⟨fun _ _ ↦ small_of_injective (CategoryTheory.Under.forget X).map_injective⟩
+
+/-- The comma category `CostructuredArrow F Y` is essentially `w`-small whenever `D` is
+essentially `w`-small and `C` is locally `w`-small. -/
+instance essentiallySmall_costructuredArrow {D : Type*} [Category* D]
+    [EssentiallySmall.{w} D] [LocallySmall.{w} C] (F : D ⥤ C) (Y : C) :
+    EssentiallySmall.{w} (CategoryTheory.CostructuredArrow F Y) := by
+  obtain ⟨D₀, _, ⟨e⟩⟩ := EssentiallySmall.equiv_smallCategory (C := D)
+  let eq : CategoryTheory.CostructuredArrow (e.inverse ⋙ F) Y ⥤
+      CategoryTheory.CostructuredArrow F Y :=
     CategoryTheory.Comma.map (F₂ := 𝟭 _) (Functor.rightUnitor _).inv (𝟙 _)
   have : eq.IsEquivalence := CategoryTheory.Comma.isEquivalenceMap _ _
-  let f : CategoryTheory.CostructuredArrow (e.inverse ⋙ MorphismProperty.Under.forget P ⊤ X) Y →
-      Σ d : D, ((MorphismProperty.Under.forget P ⊤ X).obj (e.inverse.obj d) ⟶ Y) :=
+  let f : CategoryTheory.CostructuredArrow (e.inverse ⋙ F) Y →
+      Σ d : D₀, (F.obj (e.inverse.obj d) ⟶ Y) :=
     fun x ↦ ⟨x.left, x.hom⟩
   have hf_inj : Function.Injective f := by
     intro ⟨x1, ⟨⟨⟩⟩, x3⟩ ⟨y1, ⟨⟨⟩⟩, y3⟩ h
     obtain rfl : x1 = y1 := congrArg Sigma.fst h
     congr
     exact eq_of_heq (Sigma.ext_iff.mp h).2
-  have : Small.{w}
-      (CategoryTheory.CostructuredArrow (e.inverse ⋙ MorphismProperty.Under.forget P ⊤ X) Y) := by
-    have (d : D) :
-        Small.{w} (((MorphismProperty.Under.forget P ⊤ X).obj (e.inverse.obj d)) ⟶ Y) :=
-      small_of_injective (CategoryTheory.Under.forget X).map_injective
-    exact small_of_injective hf_inj
-  have : LocallySmall.{w}
-      (CategoryTheory.CostructuredArrow (e.inverse ⋙ MorphismProperty.Under.forget P ⊤ X) Y) :=
-    ⟨fun A B ↦ small_of_injective (CategoryTheory.CostructuredArrow.proj _ _).map_injective⟩
-  have : EssentiallySmall.{w}
-      (CategoryTheory.CostructuredArrow (e.inverse ⋙ MorphismProperty.Under.forget P ⊤ X) Y) :=
+  have : Small.{w} (CategoryTheory.CostructuredArrow (e.inverse ⋙ F) Y) :=
+    small_of_injective hf_inj
+  have : LocallySmall.{w} (CategoryTheory.CostructuredArrow (e.inverse ⋙ F) Y) :=
+    ⟨fun _ _ ↦ small_of_injective (CategoryTheory.CostructuredArrow.proj _ _).map_injective⟩
+  have : EssentiallySmall.{w} (CategoryTheory.CostructuredArrow (e.inverse ⋙ F) Y) :=
     essentiallySmall_of_small_of_locallySmall _
   exact essentiallySmall_of_fully_faithful.{w} eq.asEquivalence.inverse
 
@@ -847,6 +844,63 @@ lemma isIso_henselizationMap_of_ind [P.HasPushouts] [P.IsMultiplicative]
     · rw [← Category.assoc, hψ1, hcomp, comp_id]
     · rw [Category.assoc, henselizationMap_comp_right, hψ2, id_comp]
   exact ⟨⟨ψ, hleft, hright⟩⟩
+
+/-- **Preservation of morphism properties by `henselizationMap`**: if `Q : MorphismProperty C`
+contains `ind.{w} P` and is stable under composition, isomorphisms, and cobase change, then for
+any commutative square `φ : Arrow.mk f ⟶ Arrow.mk g` with `Q φ.left` and `[IsIso φ.right]`, the
+induced morphism `henselizationMap.{w} P φ : H_P(f) ⟶ H_P(g)` also belongs to `Q`. -/
+lemma henselizationMap_mem_of_mem (Q : MorphismProperty C)
+    [P.HasPushouts] [P.IsMultiplicative] [P.IsStableUnderCobaseChange]
+    [P.HasOfPrecompProperty P] [PreIndSpreads.{w} P] [LocallySmall.{w} C]
+    [HasPushouts C] [Q.IsStableUnderComposition] [Q.RespectsIso] [Q.IsStableUnderCobaseChange]
+    (hPQ : ind.{w} P ≤ Q)
+    {X Y X' Y' : C} {f : X ⟶ Y} {g : X' ⟶ Y'}
+    [EssentiallySmall.{w} (P.Under ⊤ X)] [EssentiallySmall.{w} (P.Under ⊤ X')]
+    [(MorphismProperty.Under.forget P ⊤ X).HasPointwiseLeftKanExtension
+      (MorphismProperty.Under.forget P ⊤ X)]
+    [(MorphismProperty.Under.forget P ⊤ X').HasPointwiseLeftKanExtension
+      (MorphismProperty.Under.forget P ⊤ X')]
+    (φ : CategoryTheory.Arrow.mk f ⟶ CategoryTheory.Arrow.mk g)
+    [EssentiallySmall.{w} (P.Under ⊤ (pushout (henselizationLeft P f) φ.left))]
+    [(MorphismProperty.Under.forget P ⊤
+        (pushout (henselizationLeft P f) φ.left)).HasPointwiseLeftKanExtension
+      (MorphismProperty.Under.forget P ⊤ (pushout (henselizationLeft P f) φ.left))]
+    (hL : Q φ.left) [IsIso φ.right] :
+    Q (henselizationMap.{w} P φ) := by
+  let D : C := pushout (henselizationLeft P f) φ.left
+  let iL : henselizationObj P f ⟶ D := pushout.inl (henselizationLeft P f) φ.left
+  let iR : X' ⟶ D := pushout.inr (henselizationLeft P f) φ.left
+  have hiL : Q iL := Q.pushout_inl _ _ hL
+  have hiR : ind.{w} P iR := (ind.{w} P).pushout_inr _ _ (ind_henselizationLeft.{w} P f)
+  let fD : D ⟶ Y' := pushout.desc (henselizationRight P f ≫ φ.right) g
+    (by rw [← Category.assoc, henselizationLeft_comp_right]; exact φ.w.symm)
+  let ψ : CategoryTheory.Arrow.mk g ⟶ CategoryTheory.Arrow.mk fD :=
+    CategoryTheory.Arrow.homMk iR (𝟙 Y') (by simp [iR, fD])
+  have : IsIso ψ.right := inferInstanceAs (IsIso (𝟙 Y'))
+  have : IsIso (henselizationMap.{w} P ψ) := isIso_henselizationMap_of_ind.{w} P ψ hiR
+  let β : D ⟶ henselizationObj P g :=
+    henselizationLeft P fD ≫ inv (henselizationMap.{w} P ψ)
+  have hβ : Q β :=
+    (Q.cancel_right_of_respectsIso _ _).mpr (hPQ _ (ind_henselizationLeft.{w} P fD))
+  have hcomp : iL ≫ β = henselizationMap.{w} P φ := by
+    refine eq_of_comp_ind_eq_of_rlp (rlp_henselizationRight.{w} P g)
+      (ind_henselizationLeft.{w} P f) ?_ ?_
+    · rw [← Category.assoc, pushout.condition, Category.assoc, henselizationLeft_comp_map]
+      dsimp only [β]
+      have hψ : henselizationLeft P g ≫ henselizationMap.{w} P ψ =
+          iR ≫ henselizationLeft P fD := henselizationLeft_comp_map.{w} P ψ
+      rw [← Category.assoc iR, ← hψ, Category.assoc, IsIso.hom_inv_id, comp_id]
+    · rw [Category.assoc, henselizationMap_comp_right]
+      have hψr : henselizationMap.{w} P ψ ≫ henselizationRight P fD =
+          henselizationRight P g := by
+        simp [ψ]
+      have hβr : β ≫ henselizationRight P g = fD := by
+        dsimp only [β]
+        rw [Category.assoc, ← hψr, IsIso.inv_hom_id_assoc, henselizationLeft_comp_right]
+      rw [hβr]
+      exact pushout.inl_desc _ _ _
+  rw [← hcomp]
+  exact Q.comp_mem iL β hiL hβ
 
 /-- Functorial factorization data for `(ind.{w} P, P.rlp)` on `Arrow C`. -/
 noncomputable def functorialFactorizationData_ind_rlp [P.HasPushouts] [P.IsMultiplicative]

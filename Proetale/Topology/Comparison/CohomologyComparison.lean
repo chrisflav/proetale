@@ -123,37 +123,6 @@ lemma subsingleton_ext_coproduct {ι : Type t} (A : ι → C) [HasCoproduct A] (
 
 end ExtCoproduct
 
-section LanEvaluation
-
-variable {C : Type u₂} [Category.{v₂} C] {D : Type u₃} [Category.{v₃} D]
-  {E : Type u₁} [Category.{v₁} E]
-
-set_option backward.isDefEq.respectTransparency false in
-/-- Variant of `CategoryTheory.Functor.lanEvaluationIsoColim` without the smallness
-assumptions on the categories involved. -/
-noncomputable def Functor.lanEvaluationIsoColim' (F : C ⥤ D) (X : D)
-    [∀ G : C ⥤ E, F.HasPointwiseLeftKanExtension G]
-    [HasColimitsOfShape (CostructuredArrow F X) E] :
-    F.lan ⋙ (evaluation D E).obj X ≅
-      (Functor.whiskeringLeft _ _ E).obj (CostructuredArrow.proj F X) ⋙ colim :=
-  NatIso.ofComponents (fun G ↦
-    IsColimit.coconePointUniqueUpToIso
-      (Functor.isPointwiseLeftKanExtensionLeftKanExtensionUnit F G X)
-      (colimit.isColimit _)) (fun {G₁ G₂} φ ↦ by
-    apply (Functor.isPointwiseLeftKanExtensionLeftKanExtensionUnit F G₁ X).hom_ext
-    intro T
-    have h₁ := fun (G : C ⥤ E) ↦ IsColimit.comp_coconePointUniqueUpToIso_hom
-      (Functor.isPointwiseLeftKanExtensionLeftKanExtensionUnit F G X) (colimit.isColimit _) T
-    have h₂ := congr_app (F.lanUnit.naturality φ) T.left
-    dsimp at h₁ h₂ ⊢
-    simp only [Category.assoc] at h₁ ⊢
-    simp only [Functor.lan, Functor.lanUnit] at h₂ ⊢
-    rw [reassoc_of% h₁, NatTrans.naturality_assoc, ← reassoc_of% h₂, h₁,
-      ι_colimMap, Functor.whiskerLeft_app]
-    rfl)
-
-end LanEvaluation
-
 end CategoryTheory
 
 namespace AlgebraicGeometry.Scheme
@@ -168,41 +137,7 @@ instance (ι : Type (u + 1)) :
     HasColimitsOfShape (Discrete ι) (Sheaf (ProEt.topology S) Ab.{u + 1}) :=
   Sheaf.instHasColimitsOfShape
 
-/-- The category of abelian sheaves on the small étale site of `S : Scheme.{u}` (with
-coefficients in `Ab.{u + 1}`) is Grothendieck abelian. -/
-instance : IsGrothendieckAbelian.{u + 1} (Sheaf S.smallEtaleTopology Ab.{u + 1}) := by
-  have : EssentiallySmall.{u + 1} S.Etale := inferInstance
-  exact Sheaf.isGrothendieckAbelian_of_essentiallySmall _ _
-
 namespace ProEt
-
-/-- The left Kan extension of abelian presheaves along the inclusion of the étale site
-into the pro-étale site is exact, since the inclusion is representably flat. -/
-noncomputable instance preservesFiniteLimits_lan :
-    PreservesFiniteLimits ((toProEtale S).op.lan :
-      (S.Etaleᵒᵖ ⥤ Ab.{u + 1}) ⥤ S.ProEtᵒᵖ ⥤ Ab.{u + 1}) := by
-  constructor
-  intro J _ _
-  apply preservesLimitsOfShape_of_evaluation
-  intro K
-  have : IsFiltered (CostructuredArrow (toProEtale S).op K) :=
-    IsFiltered.of_equivalence (structuredArrowOpEquivalence (toProEtale S) (unop K))
-  exact preservesLimitsOfShape_of_natIso
-    (Functor.lanEvaluationIsoColim' (toProEtale S).op K).symm
-
-instance : PreservesFiniteLimits (ProEt.sheafPullback S Ab.{u + 1}) :=
-  Functor.sheafPullbackConstruction.preservesFiniteLimits (toProEtale S) Ab.{u + 1}
-    (smallEtaleTopology S) (ProEt.topology S)
-
-instance : PreservesFiniteColimits (ProEt.sheafPullback S Ab.{u + 1}) :=
-  have : PreservesColimitsOfSize.{0, 0} (ProEt.sheafPullback S Ab.{u + 1}) :=
-    (ProEt.sheafAdjunction S Ab.{u + 1}).leftAdjoint_preservesColimits
-  PreservesColimitsOfSize.preservesFiniteColimits _
-
-instance : (ProEt.sheafPullback S Ab.{u + 1}).Additive := by
-  have : (ProEt.sheafPullback S Ab.{u + 1}).IsLeftAdjoint :=
-    (ProEt.sheafAdjunction S Ab.{u + 1}).isLeftAdjoint
-  exact Functor.additive_of_preserves_binary_products _
 
 section Generators
 

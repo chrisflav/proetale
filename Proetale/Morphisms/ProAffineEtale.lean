@@ -444,17 +444,7 @@ instance : proAffineEtale.HasOfPostcompProperty proAffineEtale where
     rw [Scheme.Hom.comp_appTop, CommRingCat.hom_comp] at hfπ
     exact RingHom.IndEtale.of_comp hπ hfπ
 
-/-- The property `Etale ⊓ ofObjectProperty (IsAffine ·) ⊤` pre-pro-spreads.
-This is needed to show that `proAffineEtale` is stable under composition. -/
-instance : MorphismProperty.PreProSpreads.{u}
-    (@Etale ⊓ .ofObjectProperty (IsAffine ·) (⊤ : ObjectProperty Scheme.{u})) :=
-  sorry
-
-/- TODO: this previously followed from a (sorried, mathematically unjustified) global
-instance `IsStableUnderComposition (pro P)`. The corrected statement
-`MorphismProperty.IsStableUnderComposition.pro_of_le_isFinitelyPresentable` additionally
-requires `P.IsStableUnderBaseChange` and `P.op ≤ isFinitelyPresentable Schemeᵒᵖ`,
-which are not available for `Etale ⊓ ofObjectProperty (IsAffine ·) ⊤`. -/
+/- `proAffineEtale` is stable under composition. -/
 instance : proAffineEtale.IsStableUnderComposition where
   comp_mem {X Y Z} f g hf hg := by
     have hX : IsAffine X := hf.isAffine

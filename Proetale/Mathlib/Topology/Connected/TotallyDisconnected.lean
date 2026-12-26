@@ -149,15 +149,21 @@ theorem ConnectedComponents.bijective_connectedComponentsLift_prod :
     obtain ⟨t, rfl⟩ := ConnectedComponents.surjective_coe d
     exact ⟨ConnectedComponents.mk (s, t), rfl⟩
 
-theorem ConnectedComponents.isHomeomorph_connectedComponentsLift_prod :
+theorem ConnectedComponents.isHomeomorph_connectedComponentsLift_prod
+    [CompactSpace S] [CompactSpace T]
+    [T2Space (ConnectedComponents S)] [T2Space (ConnectedComponents T)] :
     IsHomeomorph (Continuous.connectedComponentsLift
-    (f := fun x : S × T ↦ (mk x.1, mk x.2)) (by continuity)) where
-  continuous := Continuous.connectedComponentsLift_continuous (by continuity)
-  isOpenMap := sorry
-  bijective := bijective_connectedComponentsLift_prod S T
+      (f := fun x : S × T ↦ (mk x.1, mk x.2)) (by continuity)) := by
+  have hcont : Continuous (Continuous.connectedComponentsLift
+      (f := fun x : S × T ↦ (mk x.1, mk x.2)) (by continuity)) :=
+    Continuous.connectedComponentsLift_continuous (by continuity)
+  exact isHomeomorph_iff_continuous_isClosedMap_bijective.mpr
+    ⟨hcont, hcont.isClosedMap, bijective_connectedComponentsLift_prod S T⟩
 
 variable {S T} in
-noncomputable def ConnectedComponents.prodMap :
+noncomputable def ConnectedComponents.prodMap
+    [CompactSpace S] [CompactSpace T]
+    [T2Space (ConnectedComponents S)] [T2Space (ConnectedComponents T)] :
     ConnectedComponents (S × T) ≃ₜ ConnectedComponents S × ConnectedComponents T :=
   IsHomeomorph.homeomorph (Continuous.connectedComponentsLift
     (by continuity)) (isHomeomorph_connectedComponentsLift_prod S T)

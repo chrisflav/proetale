@@ -3,47 +3,17 @@ Copyright (c) 2025 Christian Merten. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Christian Merten
 -/
-import Mathlib
+import Mathlib.CategoryTheory.Sites.CoversTop.Basic
+import Mathlib.CategoryTheory.Sites.DenseSubsite.Basic
+import Mathlib.CategoryTheory.Sites.Over
 
 /-!
-# Local properties of sheafs
+# Cover-dense functors and local properties
 -/
 
 namespace CategoryTheory
 
 open Limits Opposite
-
-variable {C : Type*} [Category C] (K : GrothendieckTopology C)
-variable {A : Type*} [Category A] {FA : A → A → Type*} {CA : A → Type*}
-variable [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory A FA]
-variable {J : Type*} [Category J]
-
-namespace Sheaf
-
---structure IsLocal (P : ObjectProperty (Sheaf K A)) : Prop where
---  iff_of_coversTop (F : Sheaf K A) {ι : Type*} (X : ι → C) (h : K.CoversTop X) :
---    P F ↔ ∀ i, P (F.over (X i))
-
-variable {ι : Type*} (X : ι → C) (hX : K.CoversTop X)
-
-lemma foo (F : Sheaf K A) [HasColimitsOfShape J A] [(forget A).ReflectsIsomorphisms]
-    (hF : ∀ i : ι, PreservesColimitsOfShape J (F.over (X i)).obj) :
-    PreservesColimitsOfShape J F.obj := by
-  constructor
-  intro D
-  constructor
-  intro c hc
-  constructor
-  have : IsIso ((colimit.isColimit (D ⋙ F.obj)).desc (F.obj.mapCocone c)) := by
-    rw [ConcreteCategory.isIso_iff_bijective]
-    simp only [colimit.cocone_x, Functor.mapCocone_pt, colimit.isColimit_desc]
-    refine ⟨?_, ?_⟩
-    · sorry
-    · intro y
-      sorry
-  exact .ofPointIso (colimit.isColimit _)
-
-end Sheaf
 
 lemma _root_.CategoryTheory.Sieve.le_pullback_coverByImage {C D : Type*} [Category* C] [Category* D]
     (F : C ⥤ D)

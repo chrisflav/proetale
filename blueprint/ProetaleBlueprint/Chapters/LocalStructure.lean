@@ -315,7 +315,7 @@ $`U \times V`. It follows that the intersection of two such is again
 quasi-compact (since $`X` and $`Y` are spectral). This concludes the proof.
 :::
 
-:::lemma_ "thm:Hausdorff-diagonal-closed" (parent := "local-structure") (lean := "t2Space_iff_diagonal_closed")
+:::lemma_ "thm:Hausdorff-diagonal-closed" (parent := "local-structure") (lean := "t2_iff_isClosed_diagonal")
 Let $`X` be a topological space. Then $`X` is Hausdorff if and only if the
 diagonal map $`\Delta : X \to X \times X` is a closed embedding.
 (Stacks Project, [Tag 08ZE](https://stacks.math.columbia.edu/tag/08ZE))
@@ -549,7 +549,7 @@ An ind-Zariski ring map is a filtered colimit of local isomorphisms. A local
 isomorphism is flat.
 :::
 
-:::lemma_ "lemma:ind-ind-Zariski" (parent := "local-structure") (uses := "def:ind-Zariski") (lean := "Algebra.IndZariski.of_colimitPresentation, RingHom.IndZariski.of_isColimit, Algebra.IndZariski.iff_ind_indZariksi, RingHom.IndZariski.iff_ind_indZariski")
+:::lemma_ "lemma:ind-ind-Zariski" (parent := "local-structure") (uses := "def:ind-Zariski") (lean := "Algebra.IndZariski.of_colimitPresentation, RingHom.IndZariski.of_isColimit, Algebra.IndZariski.iff_ind_indZariski, RingHom.IndZariski.iff_ind_indZariski")
 A filtered colimit of ind-Zariski algebras is ind-Zariski.
 :::
 

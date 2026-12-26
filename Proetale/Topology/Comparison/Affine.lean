@@ -11,8 +11,8 @@ import Proetale.Mathlib.CategoryTheory.Sites.Sheafification
 import Proetale.Mathlib.CategoryTheory.Sites.MorphismProperty
 import Proetale.Mathlib.CategoryTheory.Sites.DenseSubsite.Basic
 import Proetale.Topology.Coherent.Affine
-import Proetale.Mathlib.CategoryTheory.Sites.Continuous
-import Proetale.Mathlib.CategoryTheory.MorphismProperty.Basic
+import Mathlib.CategoryTheory.Sites.Continuous
+import Mathlib.CategoryTheory.MorphismProperty.Basic
 import Proetale.Mathlib.CategoryTheory.Comma.ArrowRefinement
 import Proetale.Mathlib.CategoryTheory.Comma.StructuredArrow.Basic
 import Proetale.Pro.PresheafColimit
@@ -27,7 +27,7 @@ import Proetale.Mathlib.AlgebraicGeometry.Sites.AffineEtale
 import Proetale.Mathlib.AlgebraicGeometry.Sites.AffineRefinement
 import Proetale.Topology.Proetale.Sheafification
 import Proetale.Mathlib.CategoryTheory.MorphismProperty.Comma
-import Proetale.Mathlib.AlgebraicGeometry.Sites.Small
+import Mathlib.AlgebraicGeometry.Sites.Small
 import Mathlib.CategoryTheory.Filtered.Connected
 
 /-!
@@ -41,38 +41,6 @@ affine étale `S`-scheme.
 universe w u
 
 open CategoryTheory MorphismProperty Limits
-
-namespace CategoryTheory
-
-variable {C D : Type*} [Category* C] [Category D]
-  (J : GrothendieckTopology C) (K : GrothendieckTopology D)
-  (L : C ⥤ D) (R : D ⥤ C)
-  {A : Type*} [Category A]
-
-namespace MorphismProperty
-
-variable {J : Type*} [Category* J] {C : Type*} [Category* C]
-variable {P Q : MorphismProperty C} [Q.IsMultiplicative]
-
-@[simps!]
-def Over.lift' (D : J ⥤ C) {S : C} (s : D ⟶ (Functor.const J).obj S)
-    (hs : ∀ j, P (s.app j)) (hD : ∀ {i j} (f : i ⟶ j), Q (D.map f)) :
-    J ⥤ P.Over Q S :=
-  Over.lift (CategoryTheory.Over.lift D s) hs hD
-
-@[simps]
-def Over.iteratedLift {S : C} (D : J ⥤ P.Over Q S)
-    {X : P.Over Q S}
-    (s : D ⟶ (Functor.const J).obj X) (hs : ∀ j, P (s.app j).left)
-    (hD : ∀ {i j} (f : i ⟶ j), Q (D.map f).left := by cat_disch) :
-    J ⥤ P.Over Q X.left where
-  obj j := Over.mk _ (s.app j).left (hs j)
-  map {i j} f := Over.homMk (D.map f).left
-    (by simpa [-NatTrans.naturality] using congr($(s.naturality f).left)) (hD f)
-
-end MorphismProperty
-
-end CategoryTheory
 
 namespace AlgebraicGeometry.Scheme
 
@@ -556,17 +524,20 @@ lemma exists_left_base_preimage {P X Y Z : S.AffineProEt} {fst : P ⟶ X} {snd :
       _ = y := hz₂
 
 set_option maxHeartbeats 1600000 in
--- The arrow-refinement construction elaborates many large pullback presentations.
+-- Disjoint union factorization over Spec (∏ Γ(Vᵢ)) elaborates many Spec/sigmaSpec steps.
 variable {S} in
 /-- Given a finite jointly surjective family `f i : V i ⟶ X` in the affine pro-étale site,
 `W := Spec (∏ᵢ Γ(Vᵢ))` (the disjoint union of the `V i`) factors the family through a single
-surjection `q : W ⟶ X` such that the pieces `j i : V i ⟶ W` form a Zariski cover of `W`. -/
+surjection `q : W ⟶ X` such that the pieces `j i : V i ⟶ W` form a disjoint Zariski cover of
+`W`. -/
 lemma exists_surjective_factorization {X : S.AffineProEt} {ι : Type u} [Finite ι]
     (V : ι → S.AffineProEt) (f : ∀ i, V i ⟶ X)
     (hsurj : ∀ x : X.left, ∃ i, x ∈ Set.range ((f i).left.base)) :
     ∃ (W : S.AffineProEt) (q : W ⟶ X) (j : ∀ i, V i ⟶ W),
       Surjective q.left ∧ (∀ i, j i ≫ q = f i) ∧ (∀ i, IsOpenImmersion (j i).left) ∧
-      ∀ w : W.left, ∃ i, w ∈ Set.range ((j i).left.base) := by
+      (∀ w : W.left, ∃ i, w ∈ Set.range ((j i).left.base)) ∧
+      (Pairwise fun k l ↦ Disjoint (Set.range ((j k).left.base))
+        (Set.range ((j l).left.base))) := by
   -- The product of the rings of global sections; `Spec` of it is the disjoint union.
   let R : CommRingCat.{u} := .of (Π i, Γ((V i).left, ⊤))
   let φ : Γ(X.left, ⊤) ⟶ R := CommRingCat.ofHom (RingHom.pi fun i ↦ ((f i).left.appTop).hom)
@@ -644,7 +615,44 @@ lemma exists_surjective_factorization {X : S.AffineProEt} {ι : Type u} [Finite 
     calc q₀.base ((e i).base y) = (e i ≫ q₀).base y := rfl
       _ = (f i).left.base y := by rw [he i]
       _ = x := hy
-  exact ⟨W, q, j, ⟨hq₀surj⟩, hcomp, hoi, hcov⟩
+  have key : ∀ (i : ι) (c : (V i).left),
+      (j i).left c =
+        (sigmaSpec fun k ↦ Γ((V k).left, ⊤))
+          ((Sigma.ι (fun k ↦ Spec (Γ((V k).left, ⊤))) i) ((V i).left.isoSpec.hom c)) := by
+    intro i c
+    have hj : (j i).left = (V i).left.isoSpec.hom ≫ Spec.map (CommRingCat.ofHom
+        (Pi.evalRingHom (fun k ↦ (Γ((V k).left, ⊤) : Type u)) i)) := rfl
+    calc (j i).left c
+        = (Spec.map (CommRingCat.ofHom
+            (Pi.evalRingHom (fun k ↦ (Γ((V k).left, ⊤) : Type u)) i)))
+            ((V i).left.isoSpec.hom c) := by
+          rw [hj]; exact Scheme.Hom.comp_apply _ _ _
+      _ = (Sigma.ι (fun k ↦ Spec (Γ((V k).left, ⊤))) i ≫ sigmaSpec fun k ↦ Γ((V k).left, ⊤))
+            ((V i).left.isoSpec.hom c) :=
+          congrArg (fun g ↦ g ((V i).left.isoSpec.hom c))
+            (ι_sigmaSpec (fun k ↦ Γ((V k).left, ⊤)) i).symm
+      _ = (sigmaSpec fun k ↦ Γ((V k).left, ⊤))
+            ((Sigma.ι (fun k ↦ Spec (Γ((V k).left, ⊤))) i) ((V i).left.isoSpec.hom c)) :=
+          Scheme.Hom.comp_apply _ _ _
+  have hdisj : Pairwise fun k l ↦ Disjoint (Set.range ((j k).left.base))
+      (Set.range ((j l).left.base)) := by
+    intro k l hkl
+    rw [Set.disjoint_left]
+    rintro x ⟨a, ha⟩ ⟨b, hb⟩
+    have hinj : Function.Injective (sigmaSpec fun m ↦ Γ((V m).left, ⊤)).base :=
+      (sigmaSpec fun m ↦ Γ((V m).left, ⊤)).isOpenEmbedding.injective
+    have heq : (Sigma.ι (fun m ↦ Spec (Γ((V m).left, ⊤))) k) ((V k).left.isoSpec.hom a) =
+        (Sigma.ι (fun m ↦ Spec (Γ((V m).left, ⊤))) l) ((V l).left.isoSpec.hom b) := by
+      apply hinj
+      rw [← key k a, ← key l b]
+      exact ha.trans hb.symm
+    have hd := disjoint_opensRange_sigmaι (fun m ↦ Spec (Γ((V m).left, ⊤))) k l hkl
+    have hmem : (Sigma.ι (fun m ↦ Spec (Γ((V m).left, ⊤))) k) ((V k).left.isoSpec.hom a) ∈
+        (Sigma.ι (fun m ↦ Spec (Γ((V m).left, ⊤))) k).opensRange ⊓
+          (Sigma.ι (fun m ↦ Spec (Γ((V m).left, ⊤))) l).opensRange :=
+      ⟨⟨_, rfl⟩, ⟨_, heq.symm⟩⟩
+    simpa using hd.le_bot hmem
+  exact ⟨W, q, j, ⟨hq₀surj⟩, hcomp, hoi, hcov, hdisj⟩
 
 variable {S} in
 /-- The sheaf condition for a finite, jointly surjective family in the affine pro-étale site
@@ -658,7 +666,7 @@ lemma isSheafFor_ofArrows_of_finite {F : (AffineProEt S)ᵒᵖ ⥤ Type*}
     (hsurj : ∀ x : X.left, ∃ i, x ∈ Set.range ((f i).left.base)) :
     (Presieve.ofArrows V f).IsSheafFor F := by
   replace h₁ := (isSheaf_iff_isSheaf_of_type _ _).mp h₁
-  obtain ⟨W, q, j, hq, hcomp, hoi, hcov⟩ := exists_surjective_factorization V f hsurj
+  obtain ⟨W, q, j, hq, hcomp, hoi, hcov, -⟩ := exists_surjective_factorization V f hsurj
   rw [Presieve.isSheafFor_arrows_iff]
   intro x hx
   -- Step 1: glue the `x i` over the Zariski cover `{j i}` of `W` to obtain `z : F(W)`.
@@ -878,14 +886,6 @@ lemma generates_minimalPrecoverage :
       exact .inr ⟨by simp, by simpa⟩
 
 end AffineProEt
-
-noncomputable def ProEt.baseChange {S T : Scheme.{u}} (f : S ⟶ T) :
-    T.ProEt ⥤ S.ProEt :=
-  MorphismProperty.Over.pullback _ _ f
-
-noncomputable def AffineProEt.baseChange {S T : Scheme.{u}} (f : S ⟶ T) [IsAffineHom f] :
-    T.AffineProEt ⥤ S.AffineProEt :=
-  MorphismProperty.Over.pullback _ _ f
 
 /-- The inclusion of the affine étale site into the affine pro-étale site. -/
 @[simps! obj_left map_left obj_hom]
