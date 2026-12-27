@@ -156,7 +156,7 @@ variable (S) in
 of `X`. -/
 noncomputable abbrev generatorFamily (X : Sheaf S.smallEtaleTopology Ab.{u + 1})
     (i : GeneratorIndex X) : Sheaf S.smallEtaleTopology Ab.{u + 1} :=
-  (freeAbelianSheafFunctor S.smallEtaleTopology).obj ((AffineEtale.Spec S).obj i.1)
+  (freeAbelianSheafFunctor.{u + 1} S.smallEtaleTopology).obj ((AffineEtale.Spec S).obj i.1)
 
 variable (S) in
 /-- The canonical morphism from the coproduct of the free abelian sheaves on all affine
@@ -178,19 +178,19 @@ lemma isLocallySurjective_generatorTo (X : Sheaf S.smallEtaleTopology Ab.{u + 1}
     ((sheafToPresheaf S.smallEtaleTopology Ab.{u + 1}).obj X ⋙
       CategoryTheory.forget Ab.{u + 1}).map hg.map.op s⟩
   refine ⟨freeAbelianSheafHomEquiv
-    ((freeAbelianSheafFunctor S.smallEtaleTopology).map hg.lift ≫
+    ((freeAbelianSheafFunctor.{u + 1} S.smallEtaleTopology).map hg.lift ≫
       Sigma.ι (generatorFamily S X) i), ?_⟩
-  have h1 : ((freeAbelianSheafFunctor S.smallEtaleTopology).map hg.lift ≫
+  have h1 : ((freeAbelianSheafFunctor.{u + 1} S.smallEtaleTopology).map hg.lift ≫
       Sigma.ι (generatorFamily S X) i) ≫ generatorTo S X =
-      (freeAbelianSheafFunctor S.smallEtaleTopology).map hg.lift ≫
+      (freeAbelianSheafFunctor.{u + 1} S.smallEtaleTopology).map hg.lift ≫
         freeAbelianSheafHomEquiv.symm i.2 := by
     rw [Category.assoc, generatorTo, Sigma.ι_comp_desc]
   have h2 := freeAbelianSheafHomEquiv_naturality_right
-    ((freeAbelianSheafFunctor S.smallEtaleTopology).map hg.lift ≫
+    ((freeAbelianSheafFunctor.{u + 1} S.smallEtaleTopology).map hg.lift ≫
       Sigma.ι (generatorFamily S X) i) (generatorTo S X)
   rw [h1] at h2
-  have h3 := freeAbelianSheafHomEquiv_naturality_left hg.lift
-    (freeAbelianSheafHomEquiv.symm i.2)
+  have h3 := freeAbelianSheafHomEquiv_naturality_left.{u + 1} hg.lift
+    (freeAbelianSheafHomEquiv.{u + 1}.symm i.2)
   rw [Equiv.apply_symm_apply] at h3
   rw [h3] at h2
   refine h2.symm.trans ?_
@@ -216,7 +216,7 @@ lemma subsingleton_ext_sheafPullback_generatorFamily
     Subsingleton (Ext ((ProEt.sheafPullback S Ab.{u + 1}).obj (generatorFamily S X i))
       ((ProEt.sheafPullback S Ab.{u + 1}).obj I) (n + 1)) :=
   Abelian.Ext.subsingleton_of_iso
-    ((freeAbelianSheafFunctor (ProEt.topology S)).mapIso
+    ((freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).mapIso
         ((AffineEtale.toAffineProEtCompToProEtIso S).app i.1) ≪≫
       (ProEt.sheafPullbackFreeIso S ((AffineEtale.Spec S).obj i.1)).symm) _
     (ProEt.subsingleton_ext_sheafPullback_injective S I hI

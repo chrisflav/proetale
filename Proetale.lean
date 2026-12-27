@@ -27,6 +27,7 @@ import Proetale.Mathlib.Algebra.Algebra.Pi
 import Proetale.Mathlib.Algebra.Category.CommAlgCat.Limits
 import Proetale.Mathlib.Algebra.Homology.DerivedCategory.Ext.MapBijective
 import Proetale.Mathlib.Algebra.Homology.DerivedCategory.Ext.Product
+import Proetale.Mathlib.Algebra.Homology.DerivedCategory.Ext.RepleteLimit
 import Proetale.Mathlib.Algebra.Homology.DerivedCategory.Ext.Resolution
 import Proetale.Mathlib.Algebra.Homology.DerivedCategory.Ext.SequentialLimit
 import Proetale.Mathlib.Algebra.Homology.ShortComplex.Exact
@@ -98,12 +99,14 @@ import Proetale.Morphisms.WeaklyEtale
 import Proetale.Pro.Basic
 import Proetale.Pro.Generating
 import Proetale.Pro.PresheafColimit
+import Proetale.Replete.Abelian
 import Proetale.Replete.Basic
 import Proetale.Replete.WeaklyContractible
 import Proetale.Topology.Coherent.Affine
 import Proetale.Topology.Coherent.Etale
 import Proetale.Topology.Comparison.Acyclicity
 import Proetale.Topology.Comparison.Affine
+import Proetale.Topology.Comparison.AffineProEt
 import Proetale.Topology.Comparison.CechColimit
 import Proetale.Topology.Comparison.CohomologyComparison
 import Proetale.Topology.Comparison.ContinuousComparison

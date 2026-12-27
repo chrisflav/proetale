@@ -31,55 +31,55 @@ This is the key input for comparing Čech cohomology with derived functor cohomo
 (Cartan's criterion).
 -/
 
-universe u
+universe w v u
 
 open CategoryTheory Limits Opposite AlgebraicTopology
 open scoped Simplicial
 
 namespace CategoryTheory
 
-variable {C : Type (u + 1)} [Category.{u} C] [HasFiniteWidePullbacks C]
-variable (J : GrothendieckTopology C) [HasWeakSheafify J AddCommGrpCat.{u + 1}]
+variable {C : Type u} [Category.{v} C] [HasFiniteWidePullbacks C]
+variable (J : GrothendieckTopology C) [HasWeakSheafify J AddCommGrpCat.{max w v}]
 
 /-- The free abelian presheaf functor, sending `U : C` to the free abelian group
 presheaf on the (universe-lifted) presheaf represented by `U`. -/
-noncomputable def freeAbelianPresheafFunctor : C ⥤ (Cᵒᵖ ⥤ AddCommGrpCat.{u + 1}) :=
-  uliftYoneda.{u + 1} ⋙ (Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free
+noncomputable def freeAbelianPresheafFunctor : C ⥤ (Cᵒᵖ ⥤ AddCommGrpCat.{max w v}) :=
+  uliftYoneda.{w} ⋙ (Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free
 
 variable {U V : C} (f : V ⟶ U) {W : C}
 
 /-- The Čech complex of free abelian presheaves associated to `f : V ⟶ U`:
 in degree `n` it is the free abelian presheaf on the `(n+1)`-fold fibre product
 `V ×_U ⋯ ×_U V`, with the alternating sums of the face maps as differentials. -/
-noncomputable def cechFreePresheafComplex : ChainComplex (Cᵒᵖ ⥤ AddCommGrpCat.{u + 1}) ℕ :=
+noncomputable def cechFreePresheafComplex : ChainComplex (Cᵒᵖ ⥤ AddCommGrpCat.{max w v}) ℕ :=
   AlternatingFaceMapComplex.obj
-    (((SimplicialObject.whiskering _ _).obj (freeAbelianPresheafFunctor)).obj
+    (((SimplicialObject.whiskering _ _).obj (freeAbelianPresheafFunctor.{w})).obj
       (Arrow.mk f).cechNerve)
 
 /-- The Čech complex of free abelian sheaves associated to `f : V ⟶ U`. -/
-noncomputable def cechFreeComplex : ChainComplex (Sheaf J AddCommGrpCat.{u + 1}) ℕ :=
-  ((presheafToSheaf J _).mapHomologicalComplex _).obj (cechFreePresheafComplex f)
+noncomputable def cechFreeComplex : ChainComplex (Sheaf J AddCommGrpCat.{max w v}) ℕ :=
+  ((presheafToSheaf J _).mapHomologicalComplex _).obj (cechFreePresheafComplex.{w} f)
 
 /-- The degree `n` part of the Čech complex of free abelian sheaves: the free
 abelian sheaf on the `(n+1)`-fold fibre product of `V` over `U`. -/
-noncomputable def cechFree (n : ℕ) : Sheaf J AddCommGrpCat.{u + 1} :=
-  (cechFreeComplex J f).X n
+noncomputable def cechFree (n : ℕ) : Sheaf J AddCommGrpCat.{max w v} :=
+  (cechFreeComplex.{w} J f).X n
 
 lemma cechFree_eq (n : ℕ) :
-    cechFree J f n =
-      (freeAbelianSheafFunctor J).obj ((Arrow.mk f).cechNerve.obj (op ⦋n⦌)) :=
+    cechFree.{w} J f n =
+      (freeAbelianSheafFunctor.{w} J).obj ((Arrow.mk f).cechNerve.obj (op ⦋n⦌)) :=
   rfl
 
 /-- The differential of the Čech complex of free abelian sheaves. -/
-noncomputable def cechFreeD (n : ℕ) : cechFree J f (n + 1) ⟶ cechFree J f n :=
-  (cechFreeComplex J f).d (n + 1) n
+noncomputable def cechFreeD (n : ℕ) : cechFree.{w} J f (n + 1) ⟶ cechFree.{w} J f n :=
+  (cechFreeComplex.{w} J f).d (n + 1) n
 
-theorem cechFreeD_comp_d (n : ℕ) : cechFreeD J f (n + 1) ≫ cechFreeD J f n = 0 :=
-  (cechFreeComplex J f).d_comp_d _ _ _
+theorem cechFreeD_comp_d (n : ℕ) : cechFreeD.{w} J f (n + 1) ≫ cechFreeD.{w} J f n = 0 :=
+  (cechFreeComplex.{w} J f).d_comp_d _ _ _
 
 /-- The augmentation of the Čech complex of free abelian sheaves. -/
-noncomputable def cechFreeAug : cechFree J f 0 ⟶ (freeAbelianSheafFunctor J).obj U :=
-  (freeAbelianSheafFunctor J).map ((Arrow.mk f).augmentedCechNerve.hom.app (op ⦋0⦌))
+noncomputable def cechFreeAug : cechFree.{w} J f 0 ⟶ (freeAbelianSheafFunctor.{w} J).obj U :=
+  (freeAbelianSheafFunctor.{w} J).map ((Arrow.mk f).augmentedCechNerve.hom.app (op ⦋0⦌))
 
 /-! ### Auxiliary constructions
 
@@ -155,8 +155,8 @@ lemma cechNerve_map_comp_π {D : Type*} [Category D] {X Y : D} (g : X ⟶ Y)
 by `f`, as a morphism of presheaves of types. -/
 @[simps]
 noncomputable def cechNerveToSieve (m : SimplexCategoryᵒᵖ) :
-    uliftYoneda.{u + 1}.obj ((Arrow.mk f).cechNerve.obj m) ⟶
-      Sieve.uliftFunctor.{u + 1} (Sieve.generate (Presieve.singleton f)) where
+    uliftYoneda.{w}.obj ((Arrow.mk f).cechNerve.obj m) ⟶
+      Sieve.uliftFunctor.{w} (Sieve.generate (Presieve.singleton f)) where
   app W := ↾fun x ↦
     ULift.up ⟨x.down ≫ WidePullback.base _, comp_base_mem_generate_singleton f x.down⟩
   naturality W W' h := by
@@ -165,29 +165,29 @@ noncomputable def cechNerveToSieve (m : SimplexCategoryᵒᵖ) :
     exact congrArg ULift.up (Subtype.ext (Category.assoc _ _ _))
 
 lemma cechNerveToSieve_comp_inclusion (m : SimplexCategoryᵒᵖ) :
-    cechNerveToSieve f m ≫
-      Sieve.uliftFunctorInclusion.{u + 1} (Sieve.generate (Presieve.singleton f)) =
-      uliftYoneda.{u + 1}.map (WidePullback.base _) :=
+    cechNerveToSieve.{w} f m ≫
+      Sieve.uliftFunctorInclusion.{w} (Sieve.generate (Presieve.singleton f)) =
+      uliftYoneda.{w}.map (WidePullback.base _) :=
   rfl
 
 /-- The free abelian presheaf version of the corestricted augmentation in degree zero. -/
 noncomputable def cechFreeToSieve :
-    freeAbelianPresheafFunctor.obj ((Arrow.mk f).cechNerve.obj (op ⦋0⦌)) ⟶
-      Sieve.uliftFunctor.{u + 1} (Sieve.generate (Presieve.singleton f)) ⋙ AddCommGrpCat.free :=
-  Functor.whiskerRight (cechNerveToSieve f (op ⦋0⦌)) AddCommGrpCat.free
+    freeAbelianPresheafFunctor.{w}.obj ((Arrow.mk f).cechNerve.obj (op ⦋0⦌)) ⟶
+      Sieve.uliftFunctor.{w} (Sieve.generate (Presieve.singleton f)) ⋙ AddCommGrpCat.free :=
+  Functor.whiskerRight (cechNerveToSieve.{w} f (op ⦋0⦌)) AddCommGrpCat.free
 
 /-- The factorization of the free presheaf augmentation through the free abelian
 presheaf on the sieve generated by `f`. -/
 lemma freeAbelianPresheafFunctor_map_aug_fac :
-    freeAbelianPresheafFunctor.map ((Arrow.mk f).augmentedCechNerve.hom.app (op ⦋0⦌)) =
-      cechFreeToSieve f ≫
+    freeAbelianPresheafFunctor.{w}.map ((Arrow.mk f).augmentedCechNerve.hom.app (op ⦋0⦌)) =
+      cechFreeToSieve.{w} f ≫
         Functor.whiskerRight
-          (Sieve.uliftFunctorInclusion.{u + 1} (Sieve.generate (Presieve.singleton f)))
+          (Sieve.uliftFunctorInclusion.{w} (Sieve.generate (Presieve.singleton f)))
           AddCommGrpCat.free := by
-  have h : freeAbelianPresheafFunctor.map ((Arrow.mk f).augmentedCechNerve.hom.app (op ⦋0⦌)) =
+  have h : freeAbelianPresheafFunctor.{w}.map ((Arrow.mk f).augmentedCechNerve.hom.app (op ⦋0⦌)) =
       ((Functor.whiskeringRight Cᵒᵖ _ _).obj AddCommGrpCat.free).map
-        (cechNerveToSieve f (op ⦋0⦌) ≫
-          Sieve.uliftFunctorInclusion.{u + 1} (Sieve.generate (Presieve.singleton f))) := by
+        (cechNerveToSieve.{w} f (op ⦋0⦌) ≫
+          Sieve.uliftFunctorInclusion.{w} (Sieve.generate (Presieve.singleton f))) := by
     rw [cechNerveToSieve_comp_inclusion]
     rfl
   rw [h, Functor.map_comp]
@@ -200,12 +200,12 @@ variable (W)
 /-- The augmented Čech nerve of `f` evaluated at `W : C`, augmented over the sections
 over `W` of the sieve generated by `f`. -/
 @[simps]
-noncomputable def cechNerveEvalAug : SimplicialObject.Augmented (Type (u + 1)) where
-  left := (Arrow.mk f).cechNerve ⋙ uliftYoneda.{u + 1} ⋙
-    (evaluation Cᵒᵖ (Type (u + 1))).obj (op W)
-  right := (Sieve.uliftFunctor.{u + 1} (Sieve.generate (Presieve.singleton f))).obj (op W)
+noncomputable def cechNerveEvalAug : SimplicialObject.Augmented (Type (max w v)) where
+  left := (Arrow.mk f).cechNerve ⋙ uliftYoneda.{w} ⋙
+    (evaluation Cᵒᵖ (Type (max w v))).obj (op W)
+  right := (Sieve.uliftFunctor.{w} (Sieve.generate (Presieve.singleton f))).obj (op W)
   hom :=
-    { app := fun m ↦ (cechNerveToSieve f m).app (op W)
+    { app := fun m ↦ (cechNerveToSieve.{w} f m).app (op W)
       naturality := fun m m' θ ↦ by
         apply ConcreteCategory.hom_ext
         intro x
@@ -214,14 +214,14 @@ noncomputable def cechNerveEvalAug : SimplicialObject.Augmented (Type (u + 1)) w
 
 /-- The evaluation at `W` of the degree zero augmentation, as a map of types
 to the sections of the sieve generated by `f`. -/
-noncomputable def cechToSieveSections : ULift.{u + 1} (W ⟶ V) ⟶
-    (Sieve.uliftFunctor.{u + 1} (Sieve.generate (Presieve.singleton f))).obj (op W) :=
+noncomputable def cechToSieveSections : ULift.{w} (W ⟶ V) ⟶
+    (Sieve.uliftFunctor.{w} (Sieve.generate (Presieve.singleton f))).obj (op W) :=
   ↾fun x ↦ ULift.up ⟨x.down ≫ f, generate_singleton_of_comp f x.down _ rfl⟩
 
 /-- Since every morphism in the sieve generated by `f` factors through `f`,
 the corestricted evaluation map is a split epimorphism (of types). -/
 noncomputable def cechToSieveSectionsSplitEpi :
-    SplitEpi (Arrow.mk (cechToSieveSections f W)).hom where
+    SplitEpi (Arrow.mk (cechToSieveSections.{w} f W)).hom where
   section_ := ↾fun g ↦ ULift.up (cechSplitting f g.down.property)
   id := by
     apply ConcreteCategory.hom_ext
@@ -231,23 +231,23 @@ noncomputable def cechToSieveSectionsSplitEpi :
 /-- Comparison map from the Čech nerve (in types) of the corestricted evaluation map
 to the evaluation at `W` of the Čech nerve of `f`. -/
 noncomputable def cechNerveEvalCompare (m : SimplexCategoryᵒᵖ) :
-    (Arrow.mk (cechToSieveSections f W)).cechNerve.obj m ⟶
-      ULift.{u + 1} (W ⟶ (Arrow.mk f).cechNerve.obj m) :=
+    (Arrow.mk (cechToSieveSections.{w} f W)).cechNerve.obj m ⟶
+      ULift.{w} (W ⟶ (Arrow.mk f).cechNerve.obj m) :=
   ↾fun y ↦ ULift.up (WidePullback.lift
     ((WidePullback.base (fun _ : Fin (m.unop.len + 1) ↦
-      (Arrow.mk (cechToSieveSections f W)).hom) y).down.val)
+      (Arrow.mk (cechToSieveSections.{w} f W)).hom) y).down.val)
     (fun i ↦ (WidePullback.π (fun _ : Fin (m.unop.len + 1) ↦
-      (Arrow.mk (cechToSieveSections f W)).hom) i y).down)
+      (Arrow.mk (cechToSieveSections.{w} f W)).hom) i y).down)
     (fun i ↦ by
       have h := ConcreteCategory.congr_hom (WidePullback.π_arrow
-        (fun _ : Fin (m.unop.len + 1) ↦ (Arrow.mk (cechToSieveSections f W)).hom) i) y
+        (fun _ : Fin (m.unop.len + 1) ↦ (Arrow.mk (cechToSieveSections.{w} f W)).hom) i) y
       exact congrArg (fun t ↦ t.down.val) h))
 
 /-- Inverse of `cechNerveEvalCompare`. -/
 noncomputable def cechNerveEvalCompareInv (m : SimplexCategoryᵒᵖ) :
-    ULift.{u + 1} (W ⟶ (Arrow.mk f).cechNerve.obj m) ⟶
-      (Arrow.mk (cechToSieveSections f W)).cechNerve.obj m :=
-  WidePullback.lift ((cechNerveToSieve f m).app (op W))
+    ULift.{w} (W ⟶ (Arrow.mk f).cechNerve.obj m) ⟶
+      (Arrow.mk (cechToSieveSections.{w} f W)).cechNerve.obj m :=
+  WidePullback.lift ((cechNerveToSieve.{w} f m).app (op W))
     (fun i ↦ ↾fun x ↦ ULift.up (x.down ≫ WidePullback.π _ i))
     (fun i ↦ by
       apply ConcreteCategory.hom_ext
@@ -257,28 +257,28 @@ noncomputable def cechNerveEvalCompareInv (m : SimplexCategoryᵒᵖ) :
 
 @[simp]
 lemma cechNerveEvalCompare_down_π (m : SimplexCategoryᵒᵖ)
-    (y : (Arrow.mk (cechToSieveSections f W)).cechNerve.obj m) (i : Fin (m.unop.len + 1)) :
-    (cechNerveEvalCompare f W m y).down ≫ WidePullback.π _ i =
+    (y : (Arrow.mk (cechToSieveSections.{w} f W)).cechNerve.obj m) (i : Fin (m.unop.len + 1)) :
+    (cechNerveEvalCompare.{w} f W m y).down ≫ WidePullback.π _ i =
       (WidePullback.π (fun _ : Fin (m.unop.len + 1) ↦
-        (Arrow.mk (cechToSieveSections f W)).hom) i y).down :=
+        (Arrow.mk (cechToSieveSections.{w} f W)).hom) i y).down :=
   WidePullback.lift_π _ _ _ _ i
 
 @[simp]
 lemma cechNerveEvalCompare_down_base (m : SimplexCategoryᵒᵖ)
-    (y : (Arrow.mk (cechToSieveSections f W)).cechNerve.obj m) :
-    (cechNerveEvalCompare f W m y).down ≫ WidePullback.base _ =
+    (y : (Arrow.mk (cechToSieveSections.{w} f W)).cechNerve.obj m) :
+    (cechNerveEvalCompare.{w} f W m y).down ≫ WidePullback.base _ =
       (WidePullback.base (fun _ : Fin (m.unop.len + 1) ↦
-        (Arrow.mk (cechToSieveSections f W)).hom) y).down.val :=
+        (Arrow.mk (cechToSieveSections.{w} f W)).hom) y).down.val :=
   WidePullback.lift_base _ _ _ _
 
 @[simp]
 lemma π_cechNerveEvalCompareInv (m : SimplexCategoryᵒᵖ)
-    (x : ULift.{u + 1} (W ⟶ (Arrow.mk f).cechNerve.obj m)) (i : Fin (m.unop.len + 1)) :
+    (x : ULift.{w} (W ⟶ (Arrow.mk f).cechNerve.obj m)) (i : Fin (m.unop.len + 1)) :
     WidePullback.π (fun _ : Fin (m.unop.len + 1) ↦
-        (Arrow.mk (cechToSieveSections f W)).hom) i (cechNerveEvalCompareInv f W m x) =
+        (Arrow.mk (cechToSieveSections.{w} f W)).hom) i (cechNerveEvalCompareInv.{w} f W m x) =
       ULift.up (x.down ≫ WidePullback.π _ i) := by
   have h := WidePullback.lift_π (arrows := fun _ : Fin (m.unop.len + 1) ↦
-    (Arrow.mk (cechToSieveSections f W)).hom) ((cechNerveToSieve f m).app (op W))
+    (Arrow.mk (cechToSieveSections.{w} f W)).hom) ((cechNerveToSieve.{w} f m).app (op W))
     (fun i ↦ ↾fun x ↦ ULift.up (x.down ≫ WidePullback.π _ i))
     (fun i ↦ by
       apply ConcreteCategory.hom_ext
@@ -289,12 +289,12 @@ lemma π_cechNerveEvalCompareInv (m : SimplexCategoryᵒᵖ)
 
 @[simp]
 lemma base_cechNerveEvalCompareInv (m : SimplexCategoryᵒᵖ)
-    (x : ULift.{u + 1} (W ⟶ (Arrow.mk f).cechNerve.obj m)) :
+    (x : ULift.{w} (W ⟶ (Arrow.mk f).cechNerve.obj m)) :
     WidePullback.base (fun _ : Fin (m.unop.len + 1) ↦
-        (Arrow.mk (cechToSieveSections f W)).hom) (cechNerveEvalCompareInv f W m x) =
-      (cechNerveToSieve f m).app (op W) x := by
+        (Arrow.mk (cechToSieveSections.{w} f W)).hom) (cechNerveEvalCompareInv.{w} f W m x) =
+      (cechNerveToSieve.{w} f m).app (op W) x := by
   have h := WidePullback.lift_base (arrows := fun _ : Fin (m.unop.len + 1) ↦
-    (Arrow.mk (cechToSieveSections f W)).hom) ((cechNerveToSieve f m).app (op W))
+    (Arrow.mk (cechToSieveSections.{w} f W)).hom) ((cechNerveToSieve.{w} f m).app (op W))
     (fun i ↦ ↾fun x ↦ ULift.up (x.down ≫ WidePullback.π _ i))
     (fun i ↦ by
       apply ConcreteCategory.hom_ext
@@ -307,29 +307,29 @@ lemma base_cechNerveEvalCompareInv (m : SimplexCategoryᵒᵖ)
 isomorphic to the evaluation at `W` of the augmented Čech nerve of `f`,
 augmented over the sieve sections. -/
 noncomputable def cechNerveEvalAugIso :
-    (Arrow.mk (cechToSieveSections f W)).augmentedCechNerve ≅ cechNerveEvalAug f W :=
+    (Arrow.mk (cechToSieveSections.{w} f W)).augmentedCechNerve ≅ cechNerveEvalAug.{w} f W :=
   Comma.isoMk
     (NatIso.ofComponents
-      (fun m ↦ ⟨cechNerveEvalCompare f W m, cechNerveEvalCompareInv f W m, by
+      (fun m ↦ ⟨cechNerveEvalCompare.{w} f W m, cechNerveEvalCompareInv.{w} f W m, by
           apply ConcreteCategory.hom_ext
           intro y
           rw [types_comp_apply, types_id_apply]
           apply Types.limit_ext
           rintro (_ | i)
-          · exact (base_cechNerveEvalCompareInv f W m _).trans
-              (congrArg ULift.up (Subtype.ext (cechNerveEvalCompare_down_base f W m y)))
-          · exact (π_cechNerveEvalCompareInv f W m _ i).trans
-              (congrArg ULift.up (cechNerveEvalCompare_down_π f W m y i)), by
+          · exact (base_cechNerveEvalCompareInv.{w} f W m _).trans
+              (congrArg ULift.up (Subtype.ext (cechNerveEvalCompare_down_base.{w} f W m y)))
+          · exact (π_cechNerveEvalCompareInv.{w} f W m _ i).trans
+              (congrArg ULift.up (cechNerveEvalCompare_down_π.{w} f W m y i)), by
           apply ConcreteCategory.hom_ext
           intro x
           rw [types_comp_apply, types_id_apply]
           refine ULift.ext ?_
           apply WidePullback.hom_ext
           · intro j
-            exact (cechNerveEvalCompare_down_π f W m _ j).trans
-              (congrArg ULift.down (π_cechNerveEvalCompareInv f W m x j))
-          · exact (cechNerveEvalCompare_down_base f W m _).trans
-              (congrArg (fun t ↦ t.down.val) (base_cechNerveEvalCompareInv f W m x))⟩)
+            exact (cechNerveEvalCompare_down_π.{w} f W m _ j).trans
+              (congrArg ULift.down (π_cechNerveEvalCompareInv.{w} f W m x j))
+          · exact (cechNerveEvalCompare_down_base.{w} f W m _).trans
+              (congrArg (fun t ↦ t.down.val) (base_cechNerveEvalCompareInv.{w} f W m x))⟩)
       (fun {m m'} θ ↦ by
         apply ConcreteCategory.hom_ext
         intro y
@@ -338,65 +338,67 @@ noncomputable def cechNerveEvalAugIso :
         apply WidePullback.hom_ext
         · intro j
           have h1 : WidePullback.π (fun _ : Fin (m'.unop.len + 1) ↦
-              (Arrow.mk (cechToSieveSections f W)).hom) j
-                ((Arrow.mk (cechToSieveSections f W)).cechNerve.map θ y) =
+              (Arrow.mk (cechToSieveSections.{w} f W)).hom) j
+                ((Arrow.mk (cechToSieveSections.{w} f W)).cechNerve.map θ y) =
               WidePullback.π (fun _ : Fin (m.unop.len + 1) ↦
-                (Arrow.mk (cechToSieveSections f W)).hom) (θ.unop.toOrderHom j) y :=
-            ConcreteCategory.congr_hom (cechNerve_map_comp_π (cechToSieveSections f W) θ j) y
-          have hD : (cechNerveEvalCompare f W m y).down ≫
+                (Arrow.mk (cechToSieveSections.{w} f W)).hom) (θ.unop.toOrderHom j) y :=
+            ConcreteCategory.congr_hom
+              (cechNerve_map_comp_π (cechToSieveSections.{w} f W) θ j) y
+          have hD : (cechNerveEvalCompare.{w} f W m y).down ≫
                 WidePullback.π (fun _ : Fin (m.unop.len + 1) ↦ (Arrow.mk f).hom)
                   (θ.unop.toOrderHom j) =
-              ((cechNerveEvalCompare f W m y).down ≫ (Arrow.mk f).cechNerve.map θ) ≫
+              ((cechNerveEvalCompare.{w} f W m y).down ≫ (Arrow.mk f).cechNerve.map θ) ≫
                 WidePullback.π (fun _ : Fin (m'.unop.len + 1) ↦ (Arrow.mk f).hom) j := by
             rw [Category.assoc, cechNerve_map_comp_π f θ j]
-          exact ((cechNerveEvalCompare_down_π f W m' _ j).trans
+          exact ((cechNerveEvalCompare_down_π.{w} f W m' _ j).trans
             ((congrArg ULift.down h1).trans
-              (cechNerveEvalCompare_down_π f W m y (θ.unop.toOrderHom j)).symm)).trans hD
+              (cechNerveEvalCompare_down_π.{w} f W m y (θ.unop.toOrderHom j)).symm)).trans hD
         · have h1 : WidePullback.base (fun _ : Fin (m'.unop.len + 1) ↦
-              (Arrow.mk (cechToSieveSections f W)).hom)
-                ((Arrow.mk (cechToSieveSections f W)).cechNerve.map θ y) =
+              (Arrow.mk (cechToSieveSections.{w} f W)).hom)
+                ((Arrow.mk (cechToSieveSections.{w} f W)).cechNerve.map θ y) =
               WidePullback.base (fun _ : Fin (m.unop.len + 1) ↦
-                (Arrow.mk (cechToSieveSections f W)).hom) y :=
-            ConcreteCategory.congr_hom (cechNerve_map_comp_base (cechToSieveSections f W) θ) y
-          have hD : (cechNerveEvalCompare f W m y).down ≫
+                (Arrow.mk (cechToSieveSections.{w} f W)).hom) y :=
+            ConcreteCategory.congr_hom
+              (cechNerve_map_comp_base (cechToSieveSections.{w} f W) θ) y
+          have hD : (cechNerveEvalCompare.{w} f W m y).down ≫
                 WidePullback.base (fun _ : Fin (m.unop.len + 1) ↦ (Arrow.mk f).hom) =
-              ((cechNerveEvalCompare f W m y).down ≫ (Arrow.mk f).cechNerve.map θ) ≫
+              ((cechNerveEvalCompare.{w} f W m y).down ≫ (Arrow.mk f).cechNerve.map θ) ≫
                 WidePullback.base (fun _ : Fin (m'.unop.len + 1) ↦ (Arrow.mk f).hom) := by
             rw [Category.assoc, cechNerve_map_comp_base f θ]
-          exact ((cechNerveEvalCompare_down_base f W m' _).trans
+          exact ((cechNerveEvalCompare_down_base.{w} f W m' _).trans
             ((congrArg (fun t ↦ t.down.val) h1).trans
-              (cechNerveEvalCompare_down_base f W m y).symm)).trans hD))
+              (cechNerveEvalCompare_down_base.{w} f W m y).symm)).trans hD))
     (Iso.refl _)
     (by
       ext m : 2
       apply DFunLike.ext
       intro y
-      exact congrArg ULift.up (Subtype.ext (cechNerveEvalCompare_down_base f W m y)))
+      exact congrArg ULift.up (Subtype.ext (cechNerveEvalCompare_down_base.{w} f W m y)))
 
 /-- The evaluation at `W` of the augmented Čech nerve of `f`, augmented over the
 sieve sections, admits an extra degeneracy. -/
 noncomputable def cechNerveEvalED :
-    SimplicialObject.Augmented.ExtraDegeneracy (cechNerveEvalAug f W) :=
-  SimplicialObject.Augmented.ExtraDegeneracy.ofIso (cechNerveEvalAugIso f W)
-    (Arrow.AugmentedCechNerve.extraDegeneracy _ (cechToSieveSectionsSplitEpi f W))
+    SimplicialObject.Augmented.ExtraDegeneracy (cechNerveEvalAug.{w} f W) :=
+  SimplicialObject.Augmented.ExtraDegeneracy.ofIso (cechNerveEvalAugIso.{w} f W)
+    (Arrow.AugmentedCechNerve.extraDegeneracy _ (cechToSieveSectionsSplitEpi.{w} f W))
 
 /-- The evaluation at `W` of the Čech complex of free abelian presheaves. -/
-noncomputable abbrev cechFreeEvalComplex : ChainComplex AddCommGrpCat.{u + 1} ℕ :=
+noncomputable abbrev cechFreeEvalComplex : ChainComplex AddCommGrpCat.{max w v} ℕ :=
   AlternatingFaceMapComplex.obj (SimplicialObject.Augmented.drop.obj
     (((SimplicialObject.Augmented.whiskering _ _).obj AddCommGrpCat.free).obj
-      (cechNerveEvalAug f W)))
+      (cechNerveEvalAug.{w} f W)))
 
 /-- The evaluation at `W` of the Čech complex of free abelian presheaves is homotopy
 equivalent to the free abelian group on the sieve sections, in degree zero. -/
 noncomputable def cechFreeEvalHomotopyEquiv :
-    HomotopyEquiv (cechFreeEvalComplex f W)
+    HomotopyEquiv (cechFreeEvalComplex.{w} f W)
       ((ChainComplex.single₀ _).obj (AddCommGrpCat.free.obj
-        ((Sieve.uliftFunctor.{u + 1} (Sieve.generate (Presieve.singleton f))).obj (op W)))) :=
-  ((cechNerveEvalED f W).map AddCommGrpCat.free).homotopyEquiv
+        ((Sieve.uliftFunctor.{w} (Sieve.generate (Presieve.singleton f))).obj (op W)))) :=
+  ((cechNerveEvalED.{w} f W).map AddCommGrpCat.free).homotopyEquiv
 
 lemma cechFreePresheafComplex_d_app (n : ℕ) :
-    ((cechFreePresheafComplex f).d (n + 1) n).app (op W) =
-      (cechFreeEvalComplex f W).d (n + 1) n := by
+    ((cechFreePresheafComplex.{w} f).d (n + 1) n).app (op W) =
+      (cechFreeEvalComplex.{w} f W).d (n + 1) n := by
   dsimp only [cechFreePresheafComplex, cechFreeEvalComplex]
   rw [AlternatingFaceMapComplex.obj_d_eq, AlternatingFaceMapComplex.obj_d_eq,
     NatTrans.app_sum]
@@ -405,40 +407,41 @@ lemma cechFreePresheafComplex_d_app (n : ℕ) :
   rfl
 
 lemma cechFreeEvalHomotopyEquiv_hom_f_zero :
-    (cechFreeEvalHomotopyEquiv f W).hom.f 0 = (cechFreeToSieve f).app (op W) :=
+    (cechFreeEvalHomotopyEquiv.{w} f W).hom.f 0 = (cechFreeToSieve.{w} f).app (op W) :=
   (AlternatingFaceMapComplex.ε_app_f_zero _).trans (Category.comp_id _)
 
 lemma cechFreeEvalHomotopyEquiv_hom_f_succ (n : ℕ) :
-    (cechFreeEvalHomotopyEquiv f W).hom.f (n + 1) = 0 :=
+    (cechFreeEvalHomotopyEquiv.{w} f W).hom.f (n + 1) = 0 :=
   AlternatingFaceMapComplex.ε_app_f_succ _ n
 
 lemma cechFreePresheafComplex_d_comp_toSieve_app :
-    ((cechFreePresheafComplex f).d 1 0).app (op W) ≫ (cechFreeToSieve f).app (op W) = 0 := by
+    ((cechFreePresheafComplex.{w} f).d 1 0).app (op W) ≫
+      (cechFreeToSieve.{w} f).app (op W) = 0 := by
   rw [cechFreePresheafComplex_d_app, ← cechFreeEvalHomotopyEquiv_hom_f_zero]
-  have h := (cechFreeEvalHomotopyEquiv f W).hom.comm 1 0
+  have h := (cechFreeEvalHomotopyEquiv.{w} f W).hom.comm 1 0
   rw [cechFreeEvalHomotopyEquiv_hom_f_succ, zero_comp] at h
   exact h.symm
 
 end Evaluation
 
 lemma cechFreePresheafComplex_d_comp_toSieve :
-    (cechFreePresheafComplex f).d 1 0 ≫ cechFreeToSieve f = 0 := by
+    (cechFreePresheafComplex.{w} f).d 1 0 ≫ cechFreeToSieve.{w} f = 0 := by
   ext X : 2
   obtain ⟨W⟩ := X
   rw [NatTrans.comp_app]
-  exact (cechFreePresheafComplex_d_comp_toSieve_app f W).trans (NatTrans.app_zero _).symm
+  exact (cechFreePresheafComplex_d_comp_toSieve_app.{w} f W).trans (NatTrans.app_zero _).symm
 
 section Exactness
 
 variable (W)
 
 lemma cechFreeEval_exact_zero :
-    ((ShortComplex.mk ((cechFreePresheafComplex f).d 1 0) (cechFreeToSieve f)
-      (cechFreePresheafComplex_d_comp_toSieve f)).map
-        ((evaluation Cᵒᵖ AddCommGrpCat.{u + 1}).obj (op W))).Exact := by
+    ((ShortComplex.mk ((cechFreePresheafComplex.{w} f).d 1 0) (cechFreeToSieve.{w} f)
+      (cechFreePresheafComplex_d_comp_toSieve.{w} f)).map
+        ((evaluation Cᵒᵖ AddCommGrpCat.{max w v}).obj (op W))).Exact := by
   rw [ShortComplex.ab_exact_iff]
   intro x₂ hx₂
-  set e := cechFreeEvalHomotopyEquiv f W with he
+  set e := cechFreeEvalHomotopyEquiv.{w} f W with he
   have hcomm := e.homotopyHomInvId.comm 0
   rw [Homotopy.dNext_zero_chainComplex, Homotopy.prevD_chainComplex, zero_add] at hcomm
   have h0 : e.hom.f 0 x₂ = 0 := by
@@ -449,27 +452,28 @@ lemma cechFreeEval_exact_zero :
     ConcreteCategory.comp_apply, ConcreteCategory.id_apply, AddCommGrpCat.hom_add,
     add_apply, h0, map_zero] at happ
   refine ⟨-(e.homotopyHomInvId.hom 0 1 x₂), ?_⟩
-  have : ((cechFreePresheafComplex f).d 1 0).app (op W) =
-      (cechFreeEvalComplex f W).d 1 0 := cechFreePresheafComplex_d_app f W 0
-  rw [show ((ShortComplex.mk ((cechFreePresheafComplex f).d 1 0) (cechFreeToSieve f)
-      (cechFreePresheafComplex_d_comp_toSieve f)).map
-        ((evaluation Cᵒᵖ AddCommGrpCat.{u + 1}).obj (op W))).f =
-      ((cechFreePresheafComplex f).d 1 0).app (op W) from rfl, this, map_neg]
+  have : ((cechFreePresheafComplex.{w} f).d 1 0).app (op W) =
+      (cechFreeEvalComplex.{w} f W).d 1 0 := cechFreePresheafComplex_d_app.{w} f W 0
+  rw [show ((ShortComplex.mk ((cechFreePresheafComplex.{w} f).d 1 0) (cechFreeToSieve.{w} f)
+      (cechFreePresheafComplex_d_comp_toSieve.{w} f)).map
+        ((evaluation Cᵒᵖ AddCommGrpCat.{max w v}).obj (op W))).f =
+      ((cechFreePresheafComplex.{w} f).d 1 0).app (op W) from rfl, this, map_neg]
   exact add_eq_zero_iff_neg_eq.mp happ.symm
 
 lemma cechFreeEval_exact_succ (n : ℕ) :
-    ((ShortComplex.mk ((cechFreePresheafComplex f).d (n + 2) (n + 1))
-      ((cechFreePresheafComplex f).d (n + 1) n) ((cechFreePresheafComplex f).d_comp_d _ _ _)).map
-        ((evaluation Cᵒᵖ AddCommGrpCat.{u + 1}).obj (op W))).Exact := by
+    ((ShortComplex.mk ((cechFreePresheafComplex.{w} f).d (n + 2) (n + 1))
+      ((cechFreePresheafComplex.{w} f).d (n + 1) n)
+      ((cechFreePresheafComplex.{w} f).d_comp_d _ _ _)).map
+        ((evaluation Cᵒᵖ AddCommGrpCat.{max w v}).obj (op W))).Exact := by
   rw [ShortComplex.ab_exact_iff]
   intro x₂ hx₂
-  set e := cechFreeEvalHomotopyEquiv f W with he
+  set e := cechFreeEvalHomotopyEquiv.{w} f W with he
   have hcomm := e.homotopyHomInvId.comm (n + 1)
   rw [Homotopy.dNext_succ_chainComplex, Homotopy.prevD_chainComplex] at hcomm
   have h0 : e.hom.f (n + 1) x₂ = 0 := by
     rw [cechFreeEvalHomotopyEquiv_hom_f_succ]
     rfl
-  have hd : (cechFreeEvalComplex f W).d (n + 1) n x₂ = 0 := by
+  have hd : (cechFreeEvalComplex.{w} f W).d (n + 1) n x₂ = 0 := by
     rw [← cechFreePresheafComplex_d_app]
     exact hx₂
   have happ := ConcreteCategory.congr_hom hcomm x₂
@@ -477,16 +481,16 @@ lemma cechFreeEval_exact_succ (n : ℕ) :
     ConcreteCategory.comp_apply, ConcreteCategory.id_apply, AddCommGrpCat.hom_add,
     add_apply, h0, hd, map_zero, zero_add] at happ
   refine ⟨-(e.homotopyHomInvId.hom (n + 1) (n + 2) x₂), ?_⟩
-  rw [show ((ShortComplex.mk ((cechFreePresheafComplex f).d (n + 2) (n + 1))
-      ((cechFreePresheafComplex f).d (n + 1) n)
-      ((cechFreePresheafComplex f).d_comp_d _ _ _)).map
-        ((evaluation Cᵒᵖ AddCommGrpCat.{u + 1}).obj (op W))).f =
-      ((cechFreePresheafComplex f).d (n + 2) (n + 1)).app (op W) from rfl,
-    cechFreePresheafComplex_d_app f W (n + 1), map_neg]
+  rw [show ((ShortComplex.mk ((cechFreePresheafComplex.{w} f).d (n + 2) (n + 1))
+      ((cechFreePresheafComplex.{w} f).d (n + 1) n)
+      ((cechFreePresheafComplex.{w} f).d_comp_d _ _ _)).map
+        ((evaluation Cᵒᵖ AddCommGrpCat.{max w v}).obj (op W))).f =
+      ((cechFreePresheafComplex.{w} f).d (n + 2) (n + 1)).app (op W) from rfl,
+    cechFreePresheafComplex_d_app.{w} f W (n + 1), map_neg]
   exact add_eq_zero_iff_neg_eq.mp happ.symm
 
 lemma surjective_cechNerveToSieve_app :
-    Function.Surjective ((cechNerveToSieve f (op ⦋0⦌)).app (op W)) := by
+    Function.Surjective ((cechNerveToSieve.{w} f (op ⦋0⦌)).app (op W)) := by
   rintro ⟨⟨g, hg⟩⟩
   exact ⟨ULift.up (WidePullback.lift g (fun _ ↦ cechSplitting f hg)
       (fun _ ↦ cechSplitting_comp f hg)),
@@ -494,27 +498,27 @@ lemma surjective_cechNerveToSieve_app :
 
 end Exactness
 
-lemma epi_cechFreeToSieve : Epi (cechFreeToSieve f) := by
-  have h : ∀ X : Cᵒᵖ, Epi ((cechFreeToSieve f).app X) := by
+lemma epi_cechFreeToSieve : Epi (cechFreeToSieve.{w} f) := by
+  have h : ∀ X : Cᵒᵖ, Epi ((cechFreeToSieve.{w} f).app X) := by
     intro X
-    change Epi (AddCommGrpCat.free.map ((cechNerveToSieve f (op ⦋0⦌)).app X))
-    have : Epi ((cechNerveToSieve f (op ⦋0⦌)).app X) :=
-      (epi_iff_surjective _).2 (surjective_cechNerveToSieve_app f X.unop)
+    change Epi (AddCommGrpCat.free.map ((cechNerveToSieve.{w} f (op ⦋0⦌)).app X))
+    have : Epi ((cechNerveToSieve.{w} f (op ⦋0⦌)).app X) :=
+      (epi_iff_surjective _).2 (surjective_cechNerveToSieve_app.{w} f X.unop)
     infer_instance
   exact NatTrans.epi_of_epi_app _
 
-omit [HasFiniteWidePullbacks C] [HasWeakSheafify J AddCommGrpCat.{u + 1}] in
+omit [HasFiniteWidePullbacks C] [HasWeakSheafify J AddCommGrpCat.{max w v}] in
 /-- If `φ` is a morphism of presheaves of types that becomes an isomorphism after
 sheafification, then so does the induced morphism of free abelian presheaves. -/
-lemma GrothendieckTopology.W.whiskerRight_free {P Q : Cᵒᵖ ⥤ Type (u + 1)} {φ : P ⟶ Q}
-    (hφ : J.W φ) : J.W (Functor.whiskerRight φ AddCommGrpCat.free.{u + 1}) := by
+lemma GrothendieckTopology.W.whiskerRight_free {P Q : Cᵒᵖ ⥤ Type w} {φ : P ⟶ Q}
+    (hφ : J.W φ) : J.W (Functor.whiskerRight φ AddCommGrpCat.free.{w}) := by
   intro T hT
-  have hT' : Presheaf.IsSheaf J (T ⋙ forget AddCommGrpCat.{u + 1}) :=
-    ((sheafCompose J (forget AddCommGrpCat.{u + 1})).obj ⟨T, hT⟩).property
-  have heq : (fun g : _ ⟶ T ↦ Functor.whiskerRight φ AddCommGrpCat.free.{u + 1} ≫ g) =
-      ((Adjunction.whiskerRight Cᵒᵖ AddCommGrpCat.adj.{u + 1}).homEquiv P T).symm ∘
+  have hT' : Presheaf.IsSheaf J (T ⋙ forget AddCommGrpCat.{w}) :=
+    ((sheafCompose J (forget AddCommGrpCat.{w})).obj ⟨T, hT⟩).property
+  have heq : (fun g : _ ⟶ T ↦ Functor.whiskerRight φ AddCommGrpCat.free.{w} ≫ g) =
+      ((Adjunction.whiskerRight Cᵒᵖ AddCommGrpCat.adj.{w}).homEquiv P T).symm ∘
         (fun g ↦ φ ≫ g) ∘
-          ((Adjunction.whiskerRight Cᵒᵖ AddCommGrpCat.adj.{u + 1}).homEquiv Q T) := by
+          ((Adjunction.whiskerRight Cᵒᵖ AddCommGrpCat.adj.{w}).homEquiv Q T) := by
     funext g
     rw [Function.comp_apply, Function.comp_apply, ← Adjunction.homEquiv_naturality_left,
       Equiv.symm_apply_apply]
@@ -526,20 +530,21 @@ omit [HasFiniteWidePullbacks C] in
 /-- If `f` generates a covering sieve, the inclusion of the sieve into `yoneda U` becomes
 an isomorphism of free abelian sheaves after sheafification. -/
 lemma isIso_presheafToSheaf_map_whiskerRight_inclusion
+    [J.WEqualsLocallyBijective (Type (max w v))]
     (hf : Sieve.generate (Presieve.singleton f) ∈ J U) :
-    IsIso ((presheafToSheaf J AddCommGrpCat.{u + 1}).map
+    IsIso ((presheafToSheaf J AddCommGrpCat.{max w v}).map
       (Functor.whiskerRight
-        (Sieve.uliftFunctorInclusion.{u + 1} (Sieve.generate (Presieve.singleton f)))
+        (Sieve.uliftFunctorInclusion.{w} (Sieve.generate (Presieve.singleton f)))
         AddCommGrpCat.free)) := by
   rw [← GrothendieckTopology.W_iff]
   apply GrothendieckTopology.W.whiskerRight_free
   have : Presheaf.IsLocallyInjective J
-      (Sieve.uliftFunctorInclusion.{u + 1} (Sieve.generate (Presieve.singleton f))) := by
+      (Sieve.uliftFunctorInclusion.{w} (Sieve.generate (Presieve.singleton f))) := by
     apply Presheaf.isLocallyInjective_of_injective
     intro X a b hab
     exact ULift.ext (Subtype.ext (congrArg ULift.down hab))
   have : Presheaf.IsLocallySurjective J
-      (Sieve.uliftFunctorInclusion.{u + 1} (Sieve.generate (Presieve.singleton f))) := by
+      (Sieve.uliftFunctorInclusion.{w} (Sieve.generate (Presieve.singleton f))) := by
     constructor
     intro X s
     refine J.superset_covering ?_ (J.pullback_stable s.down hf)
@@ -550,64 +555,68 @@ lemma isIso_presheafToSheaf_map_whiskerRight_inclusion
 /-- The factorization of the Čech augmentation through the free abelian sheaf on
 the sieve generated by `f`. -/
 lemma cechFreeAug_eq :
-    cechFreeAug J f = (presheafToSheaf J AddCommGrpCat.{u + 1}).map (cechFreeToSieve f) ≫
-      (presheafToSheaf J AddCommGrpCat.{u + 1}).map
+    cechFreeAug.{w} J f = (presheafToSheaf J AddCommGrpCat.{max w v}).map (cechFreeToSieve.{w} f) ≫
+      (presheafToSheaf J AddCommGrpCat.{max w v}).map
         (Functor.whiskerRight
-          (Sieve.uliftFunctorInclusion.{u + 1} (Sieve.generate (Presieve.singleton f)))
+          (Sieve.uliftFunctorInclusion.{w} (Sieve.generate (Presieve.singleton f)))
           AddCommGrpCat.free) := by
-  have h : cechFreeAug J f = (presheafToSheaf J AddCommGrpCat.{u + 1}).map
-      (freeAbelianPresheafFunctor.map ((Arrow.mk f).augmentedCechNerve.hom.app (op ⦋0⦌))) := rfl
+  have h : cechFreeAug.{w} J f = (presheafToSheaf J AddCommGrpCat.{max w v}).map
+      (freeAbelianPresheafFunctor.{w}.map ((Arrow.mk f).augmentedCechNerve.hom.app (op ⦋0⦌))) :=
+    rfl
   rw [h, freeAbelianPresheafFunctor_map_aug_fac, Functor.map_comp]
 
 end Resolution
 
-theorem cechFreeD_comp_aug : cechFreeD J f 0 ≫ cechFreeAug J f = 0 := by
-  have h : cechFreeD J f 0 ≫ cechFreeAug J f =
-      (presheafToSheaf J AddCommGrpCat.{u + 1}).map ((cechFreePresheafComplex f).d 1 0 ≫
-        freeAbelianPresheafFunctor.map ((Arrow.mk f).augmentedCechNerve.hom.app (op ⦋0⦌))) :=
-    ((presheafToSheaf J AddCommGrpCat.{u + 1}).map_comp _ _).symm
+theorem cechFreeD_comp_aug : cechFreeD.{w} J f 0 ≫ cechFreeAug.{w} J f = 0 := by
+  have h : cechFreeD.{w} J f 0 ≫ cechFreeAug.{w} J f =
+      (presheafToSheaf J AddCommGrpCat.{max w v}).map ((cechFreePresheafComplex.{w} f).d 1 0 ≫
+        freeAbelianPresheafFunctor.{w}.map ((Arrow.mk f).augmentedCechNerve.hom.app (op ⦋0⦌))) :=
+    ((presheafToSheaf J AddCommGrpCat.{max w v}).map_comp _ _).symm
   rw [h, freeAbelianPresheafFunctor_map_aug_fac, ← Category.assoc,
     cechFreePresheafComplex_d_comp_toSieve, zero_comp, Functor.map_zero]
 
 /-- If `f` generates a covering sieve, the augmentation of the Čech complex of free
 abelian sheaves is an epimorphism. -/
-theorem epi_cechFreeAug (hf : Sieve.generate (Presieve.singleton f) ∈ J U) :
-    Epi (cechFreeAug J f) := by
+theorem epi_cechFreeAug [J.WEqualsLocallyBijective (Type (max w v))]
+    (hf : Sieve.generate (Presieve.singleton f) ∈ J U) :
+    Epi (cechFreeAug.{w} J f) := by
   rw [cechFreeAug_eq]
-  have := isIso_presheafToSheaf_map_whiskerRight_inclusion J f hf
-  have := epi_cechFreeToSieve f
+  have := isIso_presheafToSheaf_map_whiskerRight_inclusion.{w} J f hf
+  have := epi_cechFreeToSieve.{w} f
   exact epi_comp _ _
 
 /-- If `f` generates a covering sieve, the Čech complex of free abelian sheaves
 is exact at the augmentation. -/
-theorem cechFree_exact_zero (hf : Sieve.generate (Presieve.singleton f) ∈ J U) :
-    (ShortComplex.mk (cechFreeD J f 0) (cechFreeAug J f) (cechFreeD_comp_aug J f)).Exact := by
-  have hpsh : (ShortComplex.mk ((cechFreePresheafComplex f).d 1 0) (cechFreeToSieve f)
-      (cechFreePresheafComplex_d_comp_toSieve f)).Exact :=
-    (ShortComplex.exact_iff_evaluation _).mpr fun ⟨W⟩ ↦ cechFreeEval_exact_zero f W
-  have hmap := hpsh.map (presheafToSheaf J AddCommGrpCat.{u + 1})
-  have := isIso_presheafToSheaf_map_whiskerRight_inclusion J f hf
+theorem cechFree_exact_zero [HasSheafify J AddCommGrpCat.{max w v}]
+    [J.WEqualsLocallyBijective (Type (max w v))]
+    (hf : Sieve.generate (Presieve.singleton f) ∈ J U) :
+    (ShortComplex.mk (cechFreeD.{w} J f 0) (cechFreeAug.{w} J f)
+      (cechFreeD_comp_aug.{w} J f)).Exact := by
+  have hpsh : (ShortComplex.mk ((cechFreePresheafComplex.{w} f).d 1 0) (cechFreeToSieve.{w} f)
+      (cechFreePresheafComplex_d_comp_toSieve.{w} f)).Exact :=
+    (ShortComplex.exact_iff_evaluation _).mpr fun ⟨W⟩ ↦ cechFreeEval_exact_zero.{w} f W
+  have hmap := hpsh.map (presheafToSheaf J AddCommGrpCat.{max w v})
+  have := isIso_presheafToSheaf_map_whiskerRight_inclusion.{w} J f hf
   refine ShortComplex.exact_of_iso ?_ hmap
   refine ShortComplex.isoMk (Iso.refl _) (Iso.refl _)
-    (asIso ((presheafToSheaf J AddCommGrpCat.{u + 1}).map
+    (asIso ((presheafToSheaf J AddCommGrpCat.{max w v}).map
       (Functor.whiskerRight
-        (Sieve.uliftFunctorInclusion.{u + 1} (Sieve.generate (Presieve.singleton f)))
+        (Sieve.uliftFunctorInclusion.{w} (Sieve.generate (Presieve.singleton f)))
         AddCommGrpCat.free))) ?_ ?_
   · simp only [Iso.refl_hom, Category.id_comp, Category.comp_id]
     rfl
   · simp only [Iso.refl_hom, Category.id_comp, asIso_hom]
-    exact cechFreeAug_eq J f
+    exact cechFreeAug_eq.{w} J f
 
-set_option linter.unusedVariables false in
-/-- If `f` generates a covering sieve, the Čech complex of free abelian sheaves
-is exact in positive degrees. -/
-theorem cechFree_exact_succ (hf : Sieve.generate (Presieve.singleton f) ∈ J U) (n : ℕ) :
-    (ShortComplex.mk (cechFreeD J f (n + 1)) (cechFreeD J f n)
-      (cechFreeD_comp_d J f n)).Exact := by
-  have hpsh : (ShortComplex.mk ((cechFreePresheafComplex f).d (n + 2) (n + 1))
-      ((cechFreePresheafComplex f).d (n + 1) n)
-      ((cechFreePresheafComplex f).d_comp_d _ _ _)).Exact :=
-    (ShortComplex.exact_iff_evaluation _).mpr fun ⟨W⟩ ↦ cechFreeEval_exact_succ f W n
-  exact hpsh.map (presheafToSheaf J AddCommGrpCat.{u + 1})
+/-- The Čech complex of free abelian sheaves is exact in positive degrees (this holds
+without any covering assumption on `f`). -/
+theorem cechFree_exact_succ [HasSheafify J AddCommGrpCat.{max w v}] (n : ℕ) :
+    (ShortComplex.mk (cechFreeD.{w} J f (n + 1)) (cechFreeD.{w} J f n)
+      (cechFreeD_comp_d.{w} J f n)).Exact := by
+  have hpsh : (ShortComplex.mk ((cechFreePresheafComplex.{w} f).d (n + 2) (n + 1))
+      ((cechFreePresheafComplex.{w} f).d (n + 1) n)
+      ((cechFreePresheafComplex.{w} f).d_comp_d _ _ _)).Exact :=
+    (ShortComplex.exact_iff_evaluation _).mpr fun ⟨W⟩ ↦ cechFreeEval_exact_succ.{w} f W n
+  exact hpsh.map (presheafToSheaf J AddCommGrpCat.{max w v})
 
 end CategoryTheory

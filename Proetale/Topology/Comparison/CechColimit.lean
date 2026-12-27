@@ -18,7 +18,7 @@ of `I` along surjective étale covers at the finite stages of a relative limit p
 of `q`, and these are exact since `I` is injective.
 -/
 
-universe w₂ w₁ u
+universe w₂ w₁ w v u
 
 open CategoryTheory Limits Opposite Abelian AlgebraicTopology
 
@@ -26,11 +26,11 @@ open scoped Simplicial
 
 namespace AddCommGrpCat
 
-lemma hom_zsmul_apply {M N : AddCommGrpCat.{u + 1}} (z : ℤ) (f : M ⟶ N) (x : M) :
+lemma hom_zsmul_apply {M N : AddCommGrpCat.{w}} (z : ℤ) (f : M ⟶ N) (x : M) :
     (z • f) x = z • f x :=
   rfl
 
-lemma hom_sum_apply {M N : AddCommGrpCat.{u + 1}} {ι : Type*} (s : Finset ι)
+lemma hom_sum_apply {M N : AddCommGrpCat.{w}} {ι : Type*} (s : Finset ι)
     (f : ι → (M ⟶ N)) (x : M) :
     (∑ i ∈ s, f i) x = ∑ i ∈ s, f i x := by
   classical
@@ -52,30 +52,30 @@ generating section), and compute the image of a composition with the Čech diffe
 
 section SectionsTranslation
 
-variable {C : Type (u + 1)} [Category.{u} C]
-variable {J : GrothendieckTopology C} [HasSheafify J AddCommGrpCat.{u + 1}]
+variable {C : Type u} [Category.{v} C]
+variable {J : GrothendieckTopology C} [HasSheafify J AddCommGrpCat.{max w v}]
 
 /-- Every morphism out of a free abelian sheaf corresponds, under
 `freeAbelianSheafHomEquiv`, to the value of its component at `U` on the canonical
 generating section. -/
-lemma freeAbelianSheafHomEquiv_eq_app {U : C} {F : Sheaf J AddCommGrpCat.{u + 1}}
-    (φ : (freeAbelianSheafFunctor J).obj U ⟶ F) :
+lemma freeAbelianSheafHomEquiv_eq_app {U : C} {F : Sheaf J AddCommGrpCat.{max w v}}
+    (φ : (freeAbelianSheafFunctor.{w} J).obj U ⟶ F) :
     freeAbelianSheafHomEquiv φ =
       φ.hom.app (op U)
-        (freeAbelianSheafHomEquiv (𝟙 ((freeAbelianSheafFunctor J).obj U))) := by
+        (freeAbelianSheafHomEquiv (𝟙 ((freeAbelianSheafFunctor.{w} J).obj U))) := by
   conv_lhs => rw [← Category.id_comp φ]
   exact freeAbelianSheafHomEquiv_naturality_right _ _
 
-lemma freeAbelianSheafHomEquiv_zero {U : C} {F : Sheaf J AddCommGrpCat.{u + 1}} :
-    freeAbelianSheafHomEquiv (0 : (freeAbelianSheafFunctor J).obj U ⟶ F) =
+lemma freeAbelianSheafHomEquiv_zero {U : C} {F : Sheaf J AddCommGrpCat.{max w v}} :
+    freeAbelianSheafHomEquiv (0 : (freeAbelianSheafFunctor.{w} J).obj U ⟶ F) =
       (0 : F.obj.obj (op U)) := by
   rw [freeAbelianSheafHomEquiv_eq_app]
-  have h0 : (0 : (freeAbelianSheafFunctor J).obj U ⟶ F).hom = 0 := rfl
+  have h0 : (0 : (freeAbelianSheafFunctor.{w} J).obj U ⟶ F).hom = 0 := rfl
   rw [h0, NatTrans.app_zero]
   rfl
 
-lemma freeAbelianSheafHomEquiv_sum {U : C} {F : Sheaf J AddCommGrpCat.{u + 1}}
-    {ι : Type*} (s : Finset ι) (φ : ι → ((freeAbelianSheafFunctor J).obj U ⟶ F)) :
+lemma freeAbelianSheafHomEquiv_sum {U : C} {F : Sheaf J AddCommGrpCat.{max w v}}
+    {ι : Type*} (s : Finset ι) (φ : ι → ((freeAbelianSheafFunctor.{w} J).obj U ⟶ F)) :
     freeAbelianSheafHomEquiv (∑ i ∈ s, φ i) =
       ∑ i ∈ s, freeAbelianSheafHomEquiv (φ i) := by
   classical
@@ -87,8 +87,8 @@ lemma freeAbelianSheafHomEquiv_sum {U : C} {F : Sheaf J AddCommGrpCat.{u + 1}}
       freeAbelianSheafHomEquiv_eq_app (∑ j ∈ s, φ j), Sheaf.Hom.add_app]
     exact AddCommGrpCat.hom_add_apply _ _ _
 
-lemma freeAbelianSheafHomEquiv_zsmul {U : C} {F : Sheaf J AddCommGrpCat.{u + 1}}
-    (z : ℤ) (φ : (freeAbelianSheafFunctor J).obj U ⟶ F) :
+lemma freeAbelianSheafHomEquiv_zsmul {U : C} {F : Sheaf J AddCommGrpCat.{max w v}}
+    (z : ℤ) (φ : (freeAbelianSheafFunctor.{w} J).obj U ⟶ F) :
     freeAbelianSheafHomEquiv (z • φ) = z • freeAbelianSheafHomEquiv φ := by
   rw [freeAbelianSheafHomEquiv_eq_app, freeAbelianSheafHomEquiv_eq_app φ]
   have h : (z • φ).hom = z • φ.hom := rfl
@@ -100,15 +100,15 @@ variable [HasFiniteWidePullbacks C]
 /-- The Čech differential of free abelian sheaves is the alternating sum of the images of
 the face maps of the Čech nerve. -/
 lemma cechFreeD_eq {U V : C} (f : V ⟶ U) (n : ℕ) :
-    cechFreeD J f n =
+    cechFreeD.{w} J f n =
       ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) •
-        (freeAbelianSheafFunctor J).map ((Arrow.mk f).cechNerve.δ i) := by
-  have h1 : cechFreeD J f n =
-      (presheafToSheaf J AddCommGrpCat.{u + 1}).map
-        ((cechFreePresheafComplex f).d (n + 1) n) := rfl
-  have h2 : (cechFreePresheafComplex f).d (n + 1) n =
+        (freeAbelianSheafFunctor.{w} J).map ((Arrow.mk f).cechNerve.δ i) := by
+  have h1 : cechFreeD.{w} J f n =
+      (presheafToSheaf J AddCommGrpCat.{max w v}).map
+        ((cechFreePresheafComplex.{w} f).d (n + 1) n) := rfl
+  have h2 : (cechFreePresheafComplex.{w} f).d (n + 1) n =
       ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) •
-        freeAbelianPresheafFunctor.map ((Arrow.mk f).cechNerve.δ i) := by
+        freeAbelianPresheafFunctor.{w}.map ((Arrow.mk f).cechNerve.δ i) := by
     refine (AlternatingFaceMapComplex.obj_d_eq _ n).trans ?_
     exact Finset.sum_congr rfl fun i _ ↦ rfl
   rw [h1, h2, Functor.map_sum]
@@ -121,33 +121,34 @@ face maps of the Čech nerve. -/
 noncomputable def cechPresheafD {D : Type w₂} [Category.{w₁} D] {V U : D} (g : V ⟶ U)
     [∀ k : ℕ, HasWidePullback (Arrow.mk g).right
       (fun _ : Fin (k + 1) ↦ (Arrow.mk g).left) fun _ ↦ (Arrow.mk g).hom]
-    (F : Dᵒᵖ ⥤ AddCommGrpCat.{u + 1}) (n : ℕ) :
+    (F : Dᵒᵖ ⥤ AddCommGrpCat.{w}) (n : ℕ) :
     F.obj (op ((Arrow.mk g).cechNerve.obj (op ⦋n⦌))) ⟶
       F.obj (op ((Arrow.mk g).cechNerve.obj (op ⦋n + 1⦌))) :=
   ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • F.map ((Arrow.mk g).cechNerve.δ i).op
 
 section SectionsTranslation
 
-variable {C : Type (u + 1)} [Category.{u} C]
-variable {J : GrothendieckTopology C} [HasSheafify J AddCommGrpCat.{u + 1}]
+variable {C : Type u} [Category.{v} C]
+variable {J : GrothendieckTopology C} [HasSheafify J AddCommGrpCat.{max w v}]
 variable [HasFiniteWidePullbacks C]
 
 /-- Under `freeAbelianSheafHomEquiv`, precomposition with the Čech differential of free
 abelian sheaves corresponds to the Čech differential on sections. -/
 lemma freeAbelianSheafHomEquiv_cechFreeD_comp {U V : C} (f : V ⟶ U)
-    {F : Sheaf J AddCommGrpCat.{u + 1}} (n : ℕ) (ψ : cechFree J f n ⟶ F) :
-    freeAbelianSheafHomEquiv (cechFreeD J f n ≫ ψ) =
+    {F : Sheaf J AddCommGrpCat.{max w v}} (n : ℕ) (ψ : cechFree.{w} J f n ⟶ F) :
+    freeAbelianSheafHomEquiv (cechFreeD.{w} J f n ≫ ψ) =
       cechPresheafD f F.obj n (freeAbelianSheafHomEquiv ψ) := by
   rw [cechFreeD_eq, Preadditive.sum_comp]
   have h1 : ∀ i : Fin (n + 2),
-      ((-1 : ℤ) ^ (i : ℕ) • (freeAbelianSheafFunctor J).map ((Arrow.mk f).cechNerve.δ i)) ≫ ψ =
+      ((-1 : ℤ) ^ (i : ℕ) • (freeAbelianSheafFunctor.{w} J).map ((Arrow.mk f).cechNerve.δ i)) ≫
+          ψ =
         (-1 : ℤ) ^ (i : ℕ) •
-          ((freeAbelianSheafFunctor J).map ((Arrow.mk f).cechNerve.δ i) ≫ ψ) :=
+          ((freeAbelianSheafFunctor.{w} J).map ((Arrow.mk f).cechNerve.δ i) ≫ ψ) :=
     fun i ↦ Preadditive.zsmul_comp _ _ _
   rw [Finset.sum_congr rfl fun i _ ↦ h1 i, freeAbelianSheafHomEquiv_sum]
   have h2 : ∀ i : Fin (n + 2),
       freeAbelianSheafHomEquiv ((-1 : ℤ) ^ (i : ℕ) •
-          ((freeAbelianSheafFunctor J).map ((Arrow.mk f).cechNerve.δ i) ≫ ψ)) =
+          ((freeAbelianSheafFunctor.{w} J).map ((Arrow.mk f).cechNerve.δ i) ≫ ψ)) =
         (-1 : ℤ) ^ (i : ℕ) •
           (F.obj.map ((Arrow.mk f).cechNerve.δ i).op (freeAbelianSheafHomEquiv ψ)) := by
     intro i
@@ -163,37 +164,26 @@ lemma freeAbelianSheafHomEquiv_cechFreeD_comp {U V : C} (f : V ⟶ U)
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   exact (AddCommGrpCat.hom_zsmul_apply _ _ _).symm
 
-/-- The Čech complex of free abelian sheaves is exact in positive degrees; this holds
-without any covering assumption on `f`. -/
-lemma cechFree_exact_succ' {U V : C} (f : V ⟶ U) (n : ℕ) :
-    (ShortComplex.mk (cechFreeD J f (n + 1)) (cechFreeD J f n)
-      (cechFreeD_comp_d J f n)).Exact := by
-  have hpsh : (ShortComplex.mk ((cechFreePresheafComplex f).d (n + 2) (n + 1))
-      ((cechFreePresheafComplex f).d (n + 1) n)
-      ((cechFreePresheafComplex f).d_comp_d _ _ _)).Exact :=
-    (ShortComplex.exact_iff_evaluation _).mpr fun ⟨W⟩ ↦ cechFreeEval_exact_succ f W n
-  exact hpsh.map (presheafToSheaf J AddCommGrpCat.{u + 1})
-
 /-- A positive-degree Čech cocycle of an injective abelian sheaf on any site is a
 coboundary. -/
 lemma exists_cechPresheafD_eq {U V : C} (f : V ⟶ U)
-    (I : Sheaf J AddCommGrpCat.{u + 1}) (hI : Injective I) (m : ℕ)
+    (I : Sheaf J AddCommGrpCat.{max w v}) (hI : Injective I) (m : ℕ)
     (x : I.obj.obj (op ((Arrow.mk f).cechNerve.obj (op ⦋m + 1⦌))))
     (hx : cechPresheafD f I.obj (m + 1) x = 0) :
     ∃ y, cechPresheafD f I.obj m y = x := by
   have := hI
-  have hφ : cechFreeD J f (m + 1) ≫ freeAbelianSheafHomEquiv.symm x = 0 := by
-    apply freeAbelianSheafHomEquiv.injective
+  have hφ : cechFreeD.{w} J f (m + 1) ≫ freeAbelianSheafHomEquiv.{w}.symm x = 0 := by
+    apply freeAbelianSheafHomEquiv.{w}.injective
     rw [freeAbelianSheafHomEquiv_cechFreeD_comp, Equiv.apply_symm_apply, hx,
       freeAbelianSheafHomEquiv_zero]
-  have hexact := cechFree_exact_succ' (J := J) f m
-  refine ⟨freeAbelianSheafHomEquiv
-    (hexact.descToInjective (freeAbelianSheafHomEquiv.symm x) hφ), ?_⟩
+  have hexact := cechFree_exact_succ.{w} J f m
+  refine ⟨freeAbelianSheafHomEquiv.{w}
+    (hexact.descToInjective (freeAbelianSheafHomEquiv.{w}.symm x) hφ), ?_⟩
   rw [← freeAbelianSheafHomEquiv_cechFreeD_comp]
-  have hψ : cechFreeD J f m ≫
-      hexact.descToInjective (freeAbelianSheafHomEquiv.symm x) hφ =
-        freeAbelianSheafHomEquiv.symm x :=
-    hexact.comp_descToInjective (freeAbelianSheafHomEquiv.symm x) hφ
+  have hψ : cechFreeD.{w} J f m ≫
+      hexact.descToInjective (freeAbelianSheafHomEquiv.{w}.symm x) hφ =
+        freeAbelianSheafHomEquiv.{w}.symm x :=
+    hexact.comp_descToInjective (freeAbelianSheafHomEquiv.{w}.symm x) hφ
   rw [hψ, Equiv.apply_symm_apply]
 
 end SectionsTranslation
@@ -400,14 +390,14 @@ lemma eq_face {P' P : D} (h' : IsCechNerveAt g (n + 1) P') (h : IsCechNerveAt g 
 
 /-- The alternating sum of the face maps, on sections of an abelian presheaf. -/
 noncomputable def faceD {P' P : D} (h' : IsCechNerveAt g (n + 1) P')
-    (h : IsCechNerveAt g n P) (F : Dᵒᵖ ⥤ AddCommGrpCat.{u + 1}) :
+    (h : IsCechNerveAt g n P) (F : Dᵒᵖ ⥤ AddCommGrpCat.{w}) :
     F.obj (op P) ⟶ F.obj (op P') :=
   ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • F.map ((h'.face h i).op)
 
 /-- The alternating sum of the face maps is conjugate to the Čech differential on
 sections. -/
 lemma faceD_eq {P' P : D} (h' : IsCechNerveAt g (n + 1) P') (h : IsCechNerveAt g n P)
-    (F : Dᵒᵖ ⥤ AddCommGrpCat.{u + 1}) :
+    (F : Dᵒᵖ ⥤ AddCommGrpCat.{w}) :
     h'.faceD h F =
       F.map (h.iso.inv.op) ≫ cechPresheafD g F n ≫ F.map (h'.iso.hom.op) := by
   rw [faceD, cechPresheafD, Preadditive.sum_comp, Preadditive.comp_sum]
@@ -420,7 +410,7 @@ end IsCechNerveAt
 
 /-- Restriction along an isomorphism followed by restriction along its inverse is the
 identity, elementwise. -/
-lemma map_op_hom_inv_apply {F : Dᵒᵖ ⥤ AddCommGrpCat.{u + 1}} {X Y : D} (e : X ≅ Y)
+lemma map_op_hom_inv_apply {F : Dᵒᵖ ⥤ AddCommGrpCat.{w}} {X Y : D} (e : X ≅ Y)
     (t : F.obj (op Y)) :
     F.map (e.inv.op) (F.map (e.hom.op) t) = t := by
   have h : F.map (e.hom.op) ≫ F.map (e.inv.op) = 𝟙 _ := by
@@ -430,7 +420,7 @@ lemma map_op_hom_inv_apply {F : Dᵒᵖ ⥤ AddCommGrpCat.{u + 1}} {X Y : D} (e 
 
 /-- Restriction along the inverse of an isomorphism followed by restriction along the
 isomorphism is the identity, elementwise. -/
-lemma map_op_inv_hom_apply {F : Dᵒᵖ ⥤ AddCommGrpCat.{u + 1}} {X Y : D} (e : X ≅ Y)
+lemma map_op_inv_hom_apply {F : Dᵒᵖ ⥤ AddCommGrpCat.{w}} {X Y : D} (e : X ≅ Y)
     (t : F.obj (op X)) :
     F.map (e.hom.op) (F.map (e.inv.op) t) = t := by
   have h : F.map (e.inv.op) ≫ F.map (e.hom.op) = 𝟙 _ := by
@@ -817,12 +807,12 @@ end Tower
 along a surjection of affine pro-étale objects are coboundaries. -/
 lemma exists_coboundary {W U₀ : S.AffineProEt} (q : W ⟶ U₀) (hq : Surjective q.left)
     (I : Sheaf S.smallEtaleTopology Ab.{u + 1}) (hI : Injective I) (m : ℕ)
-    (φ : cechFree (ProEt.topology S) ((AffineProEt.toProEt S).map q) (m + 1) ⟶
+    (φ : cechFree.{u + 1} (ProEt.topology S) ((AffineProEt.toProEt S).map q) (m + 1) ⟶
       (ProEt.sheafPullback S Ab.{u + 1}).obj I)
-    (hφ : cechFreeD (ProEt.topology S) ((AffineProEt.toProEt S).map q) (m + 1) ≫ φ = 0) :
-    ∃ ψ : cechFree (ProEt.topology S) ((AffineProEt.toProEt S).map q) m ⟶
+    (hφ : cechFreeD.{u + 1} (ProEt.topology S) ((AffineProEt.toProEt S).map q) (m + 1) ≫ φ = 0) :
+    ∃ ψ : cechFree.{u + 1} (ProEt.topology S) ((AffineProEt.toProEt S).map q) m ⟶
         (ProEt.sheafPullback S Ab.{u + 1}).obj I,
-      φ = cechFreeD (ProEt.topology S) ((AffineProEt.toProEt S).map q) m ≫ ψ := by
+      φ = cechFreeD.{u + 1} (ProEt.topology S) ((AffineProEt.toProEt S).map q) m ≫ ψ := by
   classical
   -- Step 1: a relative limit presentation of the singleton cover of `q`.
   have hsing : Presieve.singleton q ∈ (Precoverage.singleton S.AffineProEt ⊓
@@ -912,7 +902,7 @@ lemma exists_coboundary {W U₀ : S.AffineProEt} (q : W ⟶ U₀) (hq : Surjecti
     have h7 := congrArg (I.obj.map (((T (m + 2)).ét a₁).iso.inv.op)) h6
     rw [map_zero, map_op_hom_inv_apply] at h7
     exact h7.symm
-  obtain ⟨yé, hyé⟩ := exists_cechPresheafD_eq
+  obtain ⟨yé, hyé⟩ := exists_cechPresheafD_eq.{u + 1}
     ((AffineEtale.Spec S).map (fW.natTrans.app a₁)) I hI m xé hcocé
   set ya := I.obj.map (((T m).ét a₁).iso.hom.op) yé with hya
   have hstep : (T (m + 1)).stageD (T m) I a₁ ya = xa₁ := by
