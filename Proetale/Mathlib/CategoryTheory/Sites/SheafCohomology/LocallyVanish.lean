@@ -26,7 +26,7 @@ restrictions of `ξ` then factor through the zero composite `(ℤ[W] ⟶ I ⟶ Q
 For `p > 0` the claim follows directly from the inductive hypothesis applied to `η`.
 -/
 
-universe w u
+universe w' w v u
 
 open CategoryTheory Limits Opposite
 
@@ -48,50 +48,50 @@ end Abelian.Ext
 
 open Abelian
 
-variable {C : Type (u + 1)} [Category.{u} C]
-variable {J : GrothendieckTopology C} [HasSheafify J AddCommGrpCat.{u + 1}]
+variable {C : Type u} [Category.{v} C]
+variable {J : GrothendieckTopology C} [HasSheafify J AddCommGrpCat.{max w v}]
 
 /-- `freeAbelianSheafHomEquiv` is natural in the base object: precomposition with
 `ℤ[g] : ℤ[W] ⟶ ℤ[U]` corresponds to restriction of sections along `g`. -/
 lemma freeAbelianSheafHomEquiv_naturality_left {U W : C} (g : W ⟶ U)
-    {F : Sheaf J AddCommGrpCat.{u + 1}} (s : (freeAbelianSheafFunctor J).obj U ⟶ F) :
-    freeAbelianSheafHomEquiv ((freeAbelianSheafFunctor J).map g ≫ s) =
-      ((sheafToPresheaf J _).obj F ⋙ forget AddCommGrpCat.{u + 1}).map g.op
+    {F : Sheaf J AddCommGrpCat.{max w v}} (s : (freeAbelianSheafFunctor.{w} J).obj U ⟶ F) :
+    freeAbelianSheafHomEquiv ((freeAbelianSheafFunctor.{w} J).map g ≫ s) =
+      ((sheafToPresheaf J _).obj F ⋙ forget AddCommGrpCat.{max w v}).map g.op
         (freeAbelianSheafHomEquiv s) := by
-  have h₁ := (sheafificationAdjunction J AddCommGrpCat.{u + 1}).homEquiv_naturality_left
-    (((Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free).map (uliftYoneda.{u + 1}.map g)) s
-  have h₂ := (Adjunction.whiskerRight Cᵒᵖ AddCommGrpCat.adj.{u + 1}).homEquiv_naturality_left
-    (uliftYoneda.{u + 1}.map g)
-    ((sheafificationAdjunction J AddCommGrpCat.{u + 1}).homEquiv _ _ s)
+  have h₁ := (sheafificationAdjunction J AddCommGrpCat.{max w v}).homEquiv_naturality_left
+    (((Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free).map (uliftYoneda.{w}.map g)) s
+  have h₂ := (Adjunction.whiskerRight Cᵒᵖ AddCommGrpCat.adj.{max w v}).homEquiv_naturality_left
+    (uliftYoneda.{w}.map g)
+    ((sheafificationAdjunction J AddCommGrpCat.{max w v}).homEquiv _ _ s)
   have h₃ := (uliftYonedaEquiv_naturality
-    ((Adjunction.whiskerRight Cᵒᵖ AddCommGrpCat.adj.{u + 1}).homEquiv _ _
-      ((sheafificationAdjunction J AddCommGrpCat.{u + 1}).homEquiv _ _ s)) g.op).symm
+    ((Adjunction.whiskerRight Cᵒᵖ AddCommGrpCat.adj.{max w v}).homEquiv _ _
+      ((sheafificationAdjunction J AddCommGrpCat.{max w v}).homEquiv _ _ s)) g.op).symm
   exact (congrArg (fun x ↦ uliftYonedaEquiv
-      ((Adjunction.whiskerRight Cᵒᵖ AddCommGrpCat.adj.{u + 1}).homEquiv _ _ x)) h₁).trans
+      ((Adjunction.whiskerRight Cᵒᵖ AddCommGrpCat.adj.{max w v}).homEquiv _ _ x)) h₁).trans
     ((congrArg uliftYonedaEquiv h₂).trans h₃)
 
 /-- `freeAbelianSheafHomEquiv` is natural in the sheaf: postcomposition with `φ : F ⟶ G`
 corresponds to applying `φ` to sections. -/
-lemma freeAbelianSheafHomEquiv_naturality_right {U : C} {F G : Sheaf J AddCommGrpCat.{u + 1}}
-    (s : (freeAbelianSheafFunctor J).obj U ⟶ F) (φ : F ⟶ G) :
+lemma freeAbelianSheafHomEquiv_naturality_right {U : C} {F G : Sheaf J AddCommGrpCat.{max w v}}
+    (s : (freeAbelianSheafFunctor.{w} J).obj U ⟶ F) (φ : F ⟶ G) :
     freeAbelianSheafHomEquiv (s ≫ φ) =
-      (forget AddCommGrpCat.{u + 1}).map (φ.hom.app (op U)) (freeAbelianSheafHomEquiv s) := by
+      (forget AddCommGrpCat.{max w v}).map (φ.hom.app (op U)) (freeAbelianSheafHomEquiv s) := by
   simp only [freeAbelianSheafHomEquiv, Equiv.trans_apply]
   erw [Adjunction.homEquiv_naturality_right, Adjunction.homEquiv_naturality_right,
     uliftYonedaEquiv_comp]
 
-variable [J.HasSheafCompose (forget AddCommGrpCat.{u + 1})]
-variable [J.WEqualsLocallyBijective AddCommGrpCat.{u + 1}]
-variable [HasExt.{w} (Sheaf J AddCommGrpCat.{u + 1})]
-variable [EnoughInjectives (Sheaf J AddCommGrpCat.{u + 1})]
+variable [J.HasSheafCompose (forget AddCommGrpCat.{max w v})]
+variable [J.WEqualsLocallyBijective AddCommGrpCat.{max w v}]
+variable [HasExt.{w'} (Sheaf J AddCommGrpCat.{max w v})]
+variable [EnoughInjectives (Sheaf J AddCommGrpCat.{max w v})]
 
 /-- Any positive degree `Ext`-class from the free abelian sheaf on `U : C` to a sheaf of
 abelian groups `F` vanishes locally on `U`: its restrictions along all maps in a suitable
 covering sieve of `U` are zero. -/
-theorem Sheaf.exists_mem_ext_map_eq_zero (F : Sheaf J AddCommGrpCat.{u + 1}) (p : ℕ) {U : C}
-    (ξ : Ext ((freeAbelianSheafFunctor J).obj U) F (p + 1)) :
+theorem Sheaf.exists_mem_ext_map_eq_zero (F : Sheaf J AddCommGrpCat.{max w v}) (p : ℕ) {U : C}
+    (ξ : Ext ((freeAbelianSheafFunctor.{w} J).obj U) F (p + 1)) :
     ∃ R ∈ J U, ∀ ⦃W : C⦄ (g : W ⟶ U), R.arrows g →
-      (Ext.mk₀ ((freeAbelianSheafFunctor J).map g)).comp ξ (zero_add (p + 1)) = 0 := by
+      (Ext.mk₀ ((freeAbelianSheafFunctor.{w} J).map g)).comp ξ (zero_add (p + 1)) = 0 := by
   induction p generalizing F with
   | zero =>
     -- Embed `F` into an injective object `I` with quotient `Q`.
@@ -108,7 +108,7 @@ theorem Sheaf.exists_mem_ext_map_eq_zero (F : Sheaf J AddCommGrpCat.{u + 1}) (p 
       this.imageSieve_mem (freeAbelianSheafHomEquiv s), ?_⟩
     intro W g hg
     -- The restriction of the section `s` lifts to `I`, so it factors through `S.g`.
-    have key : (freeAbelianSheafFunctor J).map g ≫ s =
+    have key : (freeAbelianSheafFunctor.{w} J).map g ≫ s =
         freeAbelianSheafHomEquiv.symm
           (Presheaf.localPreimage S.g.hom (freeAbelianSheafHomEquiv s) g hg) ≫ S.g := by
       apply freeAbelianSheafHomEquiv.injective

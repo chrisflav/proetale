@@ -248,7 +248,7 @@ lemma isIso_sigmaDesc_freeAbelianSheafFunctor_map {W : S.AffineProEt}
     (hcov : ∀ x : W.left, ∃ k, x ∈ Set.range ((j k).left.base))
     (hdisj : Pairwise fun k l ↦ Disjoint (Set.range ((j k).left.base))
       (Set.range ((j l).left.base))) :
-    IsIso (Sigma.desc fun k ↦ (freeAbelianSheafFunctor (ProEt.topology S)).map
+    IsIso (Sigma.desc fun k ↦ (freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).map
       ((AffineProEt.toProEt S).map (j k))) := by
   classical
   -- The comparison map of presheaves of types from the coproduct of the pieces to `W`.
@@ -358,7 +358,7 @@ lemma isIso_sigmaDesc_freeAbelianSheafFunctor_map {W : S.AffineProEt}
     (Adjunction.whiskerRight (S.ProEt)ᵒᵖ AddCommGrpCat.adj.{u + 1}).isLeftAdjoint
   have : IsIso ((presheafToSheaf (ProEt.topology S) Ab.{u + 1}).map
       (L₁.map φ)) := hiso
-  have hceq : (Sigma.desc fun k ↦ (freeAbelianSheafFunctor (ProEt.topology S)).map
+  have hceq : (Sigma.desc fun k ↦ (freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).map
         ((AffineProEt.toProEt S).map (j k))) =
       sigmaComparison (presheafToSheaf (ProEt.topology S) Ab.{u + 1})
         (fun k ↦ L₁.obj (y k)) ≫
@@ -394,37 +394,37 @@ lemma ext_comp_eq_zero_of_components {W U₀ : S.AffineProEt} (q : W ⟶ U₀)
     (hdisj : Pairwise fun k l ↦ Disjoint (Set.range ((j k).left.base))
       (Set.range ((j l).left.base)))
     (F : Sheaf (ProEt.topology S) Ab.{u + 1}) (p : ℕ)
-    (ξ : Ext ((freeAbelianSheafFunctor (ProEt.topology S)).obj
+    (ξ : Ext ((freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).obj
       ((AffineProEt.toProEt S).obj U₀)) F (p + 1))
-    (hcomp : ∀ k, (Ext.mk₀ ((freeAbelianSheafFunctor (ProEt.topology S)).map
+    (hcomp : ∀ k, (Ext.mk₀ ((freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).map
       ((AffineProEt.toProEt S).map (j k ≫ q)))).comp ξ (zero_add (p + 1)) = 0) :
-    (Ext.mk₀ ((freeAbelianSheafFunctor (ProEt.topology S)).map
+    (Ext.mk₀ ((freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).map
       ((AffineProEt.toProEt S).map q))).comp ξ (zero_add (p + 1)) = 0 := by
   classical
   cases nonempty_fintype ι
   have : IsIso (Sigma.desc fun k ↦
-      (freeAbelianSheafFunctor (ProEt.topology S)).map
+      (freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).map
         ((AffineProEt.toProEt S).map (j k))) :=
     isIso_sigmaDesc_freeAbelianSheafFunctor_map V j hoi hcov hdisj
   -- Convert to a biproduct and conclude by additivity of `Ext` in the first variable.
   let Fk : ι → Sheaf (ProEt.topology S) Ab.{u + 1} :=
-    fun k ↦ (freeAbelianSheafFunctor (ProEt.topology S)).obj
+    fun k ↦ (freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).obj
       ((AffineProEt.toProEt S).obj (V k))
   let d : (⨁ Fk) ⟶
-      (freeAbelianSheafFunctor (ProEt.topology S)).obj ((AffineProEt.toProEt S).obj W) :=
+      (freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).obj ((AffineProEt.toProEt S).obj W) :=
     (biproduct.isoCoproduct Fk).hom ≫ Sigma.desc fun k ↦
-      (freeAbelianSheafFunctor (ProEt.topology S)).map ((AffineProEt.toProEt S).map (j k))
+      (freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).map ((AffineProEt.toProEt S).map (j k))
   have : IsIso d := by
     dsimp only [d]
     infer_instance
   have hdk : ∀ k, biproduct.ι Fk k ≫ d =
-      (freeAbelianSheafFunctor (ProEt.topology S)).map
+      (freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).map
         ((AffineProEt.toProEt S).map (j k)) := by
     intro k
     dsimp only [d]
     rw [biproduct.isoCoproduct_hom, biproduct.ι_desc_assoc, Sigma.ι_comp_desc]
   set η := (Ext.mk₀ d).comp
-    ((Ext.mk₀ ((freeAbelianSheafFunctor (ProEt.topology S)).map
+    ((Ext.mk₀ ((freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).map
       ((AffineProEt.toProEt S).map q))).comp ξ (zero_add (p + 1))) (zero_add (p + 1))
     with hη
   have hcomps : ∀ k, (Ext.mk₀ (biproduct.ι Fk k)).comp η (zero_add (p + 1)) = 0 := by
@@ -438,7 +438,7 @@ lemma ext_comp_eq_zero_of_components {W U₀ : S.AffineProEt} (q : W ⟶ U₀)
     funext k
     exact hcomps k
   have hfin : (Ext.mk₀ (inv d)).comp η (zero_add (p + 1)) =
-      (Ext.mk₀ ((freeAbelianSheafFunctor (ProEt.topology S)).map
+      (Ext.mk₀ ((freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).map
         ((AffineProEt.toProEt S).map q))).comp ξ (zero_add (p + 1)) := by
     rw [hη, Ext.mk₀_comp_mk₀_assoc, IsIso.inv_hom_id, Ext.mk₀_id_comp]
   rw [← hfin, hη0, Ext.comp_zero]
@@ -453,10 +453,10 @@ theorem ProEt.subsingleton_ext_sheafPullback_injective
     (I : Sheaf S.smallEtaleTopology Ab.{u + 1}) (hI : Injective I)
     (U : S.AffineProEt) (n : ℕ) :
     Subsingleton (Ext
-      ((freeAbelianSheafFunctor (ProEt.topology S)).obj ((AffineProEt.toProEt S).obj U))
+      ((freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).obj ((AffineProEt.toProEt S).obj U))
       ((ProEt.sheafPullback S Ab.{u + 1}).obj I) (n + 1)) := by
   refine subsingleton_of_forall_eq 0 fun ξ ↦ ?_
-  refine Sheaf.ext_free_eq_zero_of_cech (fun X ↦ proAffineEtale X.hom)
+  refine Sheaf.ext_free_eq_zero_of_cech.{u + 1, u + 1} (fun X ↦ proAffineEtale X.hom)
     ((ProEt.sheafPullback S Ab.{u + 1}).obj I) ?_ n
     (by simpa using U.prop) ξ
   intro X hX R hR

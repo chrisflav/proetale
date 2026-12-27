@@ -208,20 +208,21 @@ theorem bijective_sections_pi {W : S.AffineProEt}
   -- `freeAbelianSheafHomEquiv_naturality_left`
   -- (`Proetale/Mathlib/CategoryTheory/Sites/SheafCohomology/LocallyVanish.lean`).
   classical
-  have : IsIso (Sigma.desc fun k ↦ (freeAbelianSheafFunctor (ProEt.topology S)).map
+  have : IsIso (Sigma.desc fun k ↦ (freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).map
       ((AffineProEt.toProEt S).map (j k))) :=
     isIso_sigmaDesc_freeAbelianSheafFunctor_map V j hoi hcov hdisj
   let Fk : ι → Sheaf (ProEt.topology S) Ab.{u + 1} :=
-    fun k ↦ (freeAbelianSheafFunctor (ProEt.topology S)).obj ((AffineProEt.toProEt S).obj (V k))
+    fun k ↦ (freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).obj
+      ((AffineProEt.toProEt S).obj (V k))
   let d : (∐ Fk) ⟶
-      (freeAbelianSheafFunctor (ProEt.topology S)).obj ((AffineProEt.toProEt S).obj W) :=
-    Sigma.desc fun k ↦ (freeAbelianSheafFunctor (ProEt.topology S)).map
+      (freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).obj ((AffineProEt.toProEt S).obj W) :=
+    Sigma.desc fun k ↦ (freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).map
       ((AffineProEt.toProEt S).map (j k))
   have : IsIso d := by
     dsimp only [d]
     infer_instance
   -- Precomposition with the isomorphism `d` is a bijection on hom sets.
-  have h1 : Function.Bijective (fun (s : (freeAbelianSheafFunctor (ProEt.topology S)).obj
+  have h1 : Function.Bijective (fun (s : (freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).obj
       ((AffineProEt.toProEt S).obj W) ⟶ F) ↦ d ≫ s) := by
     constructor
     · intro s₁ s₂ hss
@@ -231,15 +232,15 @@ theorem bijective_sections_pi {W : S.AffineProEt}
   -- Restriction of a hom from the coproduct to its components is a bijection onto
   -- families of sections, by the universal property and the sections equivalence.
   have h2 : Function.Bijective (fun (r : (∐ Fk) ⟶ F) k ↦
-      freeAbelianSheafHomEquiv (U := (AffineProEt.toProEt S).obj (V k)) (F := F)
+      freeAbelianSheafHomEquiv.{u + 1} (U := (AffineProEt.toProEt S).obj (V k)) (F := F)
         (Sigma.ι Fk k ≫ r)) := by
     constructor
     · intro r₁ r₂ hrr
       refine Sigma.hom_ext _ _ fun k ↦ ?_
-      exact freeAbelianSheafHomEquiv.injective (congrFun hrr k)
+      exact freeAbelianSheafHomEquiv.{u + 1}.injective (congrFun hrr k)
     · intro p
       refine ⟨Sigma.desc fun k ↦
-        (freeAbelianSheafHomEquiv (U := (AffineProEt.toProEt S).obj (V k)) (F := F)).symm
+        (freeAbelianSheafHomEquiv.{u + 1} (U := (AffineProEt.toProEt S).obj (V k)) (F := F)).symm
           (p k), ?_⟩
       funext k
       dsimp only
@@ -248,41 +249,47 @@ theorem bijective_sections_pi {W : S.AffineProEt}
   have key : (fun (t : F.obj.obj (op ((AffineProEt.toProEt S).obj W))) k ↦
         F.obj.map ((AffineProEt.toProEt S).map (j k)).op t) =
       (fun (r : (∐ Fk) ⟶ F) k ↦
-          freeAbelianSheafHomEquiv (U := (AffineProEt.toProEt S).obj (V k)) (F := F)
+          freeAbelianSheafHomEquiv.{u + 1} (U := (AffineProEt.toProEt S).obj (V k)) (F := F)
             (Sigma.ι Fk k ≫ r)) ∘
         (fun s ↦ d ≫ s) ∘
-        (fun t ↦ (freeAbelianSheafHomEquiv (U := (AffineProEt.toProEt S).obj W)
+        (fun t ↦ (freeAbelianSheafHomEquiv.{u + 1} (U := (AffineProEt.toProEt S).obj W)
           (F := F)).symm t) := by
     funext t k
     have hι : Sigma.ι Fk k ≫ d =
-        (freeAbelianSheafFunctor (ProEt.topology S)).map ((AffineProEt.toProEt S).map (j k)) :=
+        (freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).map
+          ((AffineProEt.toProEt S).map (j k)) :=
       Sigma.ι_comp_desc _ k
     have hcompeq : Sigma.ι Fk k ≫ d ≫
-        (freeAbelianSheafHomEquiv (U := (AffineProEt.toProEt S).obj W) (F := F)).symm t =
-        (freeAbelianSheafFunctor (ProEt.topology S)).map ((AffineProEt.toProEt S).map (j k)) ≫
-          (freeAbelianSheafHomEquiv (U := (AffineProEt.toProEt S).obj W) (F := F)).symm t := by
+        (freeAbelianSheafHomEquiv.{u + 1} (U := (AffineProEt.toProEt S).obj W) (F := F)).symm t =
+        (freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).map
+          ((AffineProEt.toProEt S).map (j k)) ≫
+          (freeAbelianSheafHomEquiv.{u + 1} (U := (AffineProEt.toProEt S).obj W) (F := F)).symm
+            t := by
       rw [← Category.assoc, hι]
-    have hnat : freeAbelianSheafHomEquiv (U := (AffineProEt.toProEt S).obj (V k)) (F := F)
-        ((freeAbelianSheafFunctor (ProEt.topology S)).map ((AffineProEt.toProEt S).map (j k)) ≫
-          (freeAbelianSheafHomEquiv (U := (AffineProEt.toProEt S).obj W) (F := F)).symm t) =
+    have hnat : freeAbelianSheafHomEquiv.{u + 1} (U := (AffineProEt.toProEt S).obj (V k)) (F := F)
+        ((freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).map
+          ((AffineProEt.toProEt S).map (j k)) ≫
+          (freeAbelianSheafHomEquiv.{u + 1} (U := (AffineProEt.toProEt S).obj W) (F := F)).symm
+            t) =
         F.obj.map ((AffineProEt.toProEt S).map (j k)).op
-          (freeAbelianSheafHomEquiv (U := (AffineProEt.toProEt S).obj W) (F := F)
-            ((freeAbelianSheafHomEquiv (U := (AffineProEt.toProEt S).obj W) (F := F)).symm t)) :=
+          (freeAbelianSheafHomEquiv.{u + 1} (U := (AffineProEt.toProEt S).obj W) (F := F)
+            ((freeAbelianSheafHomEquiv.{u + 1} (U := (AffineProEt.toProEt S).obj W)
+              (F := F)).symm t)) :=
       freeAbelianSheafHomEquiv_naturality_left _ _
     rw [Equiv.apply_symm_apply] at hnat
     calc F.obj.map ((AffineProEt.toProEt S).map (j k)).op t
-        = freeAbelianSheafHomEquiv (U := (AffineProEt.toProEt S).obj (V k)) (F := F)
-            ((freeAbelianSheafFunctor (ProEt.topology S)).map
+        = freeAbelianSheafHomEquiv.{u + 1} (U := (AffineProEt.toProEt S).obj (V k)) (F := F)
+            ((freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).map
               ((AffineProEt.toProEt S).map (j k)) ≫
-              (freeAbelianSheafHomEquiv (U := (AffineProEt.toProEt S).obj W)
+              (freeAbelianSheafHomEquiv.{u + 1} (U := (AffineProEt.toProEt S).obj W)
                 (F := F)).symm t) := hnat.symm
-      _ = freeAbelianSheafHomEquiv (U := (AffineProEt.toProEt S).obj (V k)) (F := F)
+      _ = freeAbelianSheafHomEquiv.{u + 1} (U := (AffineProEt.toProEt S).obj (V k)) (F := F)
             (Sigma.ι Fk k ≫ d ≫
-              (freeAbelianSheafHomEquiv (U := (AffineProEt.toProEt S).obj W)
+              (freeAbelianSheafHomEquiv.{u + 1} (U := (AffineProEt.toProEt S).obj W)
                 (F := F)).symm t) := by rw [hcompeq]
   rw [key]
   exact (h2.comp h1).comp
-    (freeAbelianSheafHomEquiv (U := (AffineProEt.toProEt S).obj W) (F := F)).symm.bijective
+    (freeAbelianSheafHomEquiv.{u + 1} (U := (AffineProEt.toProEt S).obj W) (F := F)).symm.bijective
 
 variable {F} {G : Sheaf (ProEt.topology S) Ab.{u + 1}}
 

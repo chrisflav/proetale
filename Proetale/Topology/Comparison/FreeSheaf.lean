@@ -25,13 +25,13 @@ All isomorphisms are obtained from uniqueness of left adjoints, via
 `CategoryTheory.conjugateIsoEquiv`.
 -/
 
-universe u
+universe w v₁ v₂ u₁ u₂
 
 open CategoryTheory Limits Opposite
 
 namespace CategoryTheory
 
-variable {C : Type (u + 1)} [Category.{u} C] {D : Type (u + 1)} [Category.{u} D]
+variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
 
 variable (G : C ⥤ D) (J : GrothendieckTopology C) (K : GrothendieckTopology D)
   [G.IsContinuous J K]
@@ -62,31 +62,32 @@ end Presheaf
 
 section Free
 
-variable [∀ F : Cᵒᵖ ⥤ Type (u + 1), G.op.HasLeftKanExtension F]
-  [∀ F : Cᵒᵖ ⥤ AddCommGrpCat.{u + 1}, G.op.HasLeftKanExtension F]
+variable [∀ F : Cᵒᵖ ⥤ Type (max w v₁ v₂), G.op.HasLeftKanExtension F]
+  [∀ F : Cᵒᵖ ⥤ AddCommGrpCat.{max w v₁ v₂}, G.op.HasLeftKanExtension F]
 
 /-- Forming free abelian group presheaves commutes with left Kan extension. -/
 noncomputable def whiskeringFreeCompLanIso :
-    (Functor.whiskeringRight Cᵒᵖ _ _).obj AddCommGrpCat.free.{u + 1} ⋙ G.op.lan ≅
-      G.op.lan ⋙ (Functor.whiskeringRight Dᵒᵖ _ _).obj AddCommGrpCat.free.{u + 1} :=
+    (Functor.whiskeringRight Cᵒᵖ _ _).obj AddCommGrpCat.free.{max w v₁ v₂} ⋙ G.op.lan ≅
+      G.op.lan ⋙ (Functor.whiskeringRight Dᵒᵖ _ _).obj AddCommGrpCat.free.{max w v₁ v₂} :=
   ((conjugateIsoEquiv
       ((Adjunction.whiskerRight Cᵒᵖ AddCommGrpCat.adj).comp (G.op.lanAdjunction _))
       ((G.op.lanAdjunction _).comp (Adjunction.whiskerRight Dᵒᵖ AddCommGrpCat.adj))).symm
     (NatIso.ofComponents fun _ ↦ Iso.refl _)).symm
 
-variable [HasWeakSheafify J AddCommGrpCat.{u + 1}] [HasWeakSheafify K AddCommGrpCat.{u + 1}]
-  [(G.sheafPushforwardContinuous AddCommGrpCat.{u + 1} J K).IsRightAdjoint]
+variable [HasWeakSheafify J AddCommGrpCat.{max w v₁ v₂}]
+  [HasWeakSheafify K AddCommGrpCat.{max w v₁ v₂}]
+  [(G.sheafPushforwardContinuous AddCommGrpCat.{max w v₁ v₂} J K).IsRightAdjoint]
 
 /-- The free abelian sheaf functor commutes with sheaf pullback. -/
 noncomputable def freeAbelianSheafFunctorCompSheafPullbackIso :
-    freeAbelianSheafFunctor J ⋙ G.sheafPullback AddCommGrpCat.{u + 1} J K ≅
-      G ⋙ freeAbelianSheafFunctor K :=
+    freeAbelianSheafFunctor.{max w v₂} J ⋙ G.sheafPullback AddCommGrpCat.{max w v₁ v₂} J K ≅
+      G ⋙ freeAbelianSheafFunctor.{max w v₁} K :=
   Functor.isoWhiskerLeft
-      (uliftYoneda.{u + 1} ⋙ (Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free)
+      (uliftYoneda.{max w v₂} ⋙ (Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free)
       (presheafToSheafCompSheafPullbackIso G J K _) ≪≫
-    Functor.isoWhiskerLeft uliftYoneda.{u + 1}
-      (Functor.isoWhiskerRight (whiskeringFreeCompLanIso G) (presheafToSheaf K _)) ≪≫
-    Functor.isoWhiskerRight (Presheaf.compULiftYonedaIsoULiftYonedaCompLan.{u + 1} G).symm
+    Functor.isoWhiskerLeft uliftYoneda.{max w v₂}
+      (Functor.isoWhiskerRight (whiskeringFreeCompLanIso.{w} G) (presheafToSheaf K _)) ≪≫
+    Functor.isoWhiskerRight (Presheaf.compULiftYonedaIsoULiftYonedaCompLan.{w} G).symm
       ((Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free ⋙ presheafToSheaf K _)
 
 end Free
@@ -112,24 +113,24 @@ end CategoryTheory
 
 namespace AlgebraicGeometry.Scheme
 
-variable (S : Scheme.{u})
+variable (S : Scheme.{u₁})
 
 namespace ProEt
 
 /-- Pulling back free abelian sheaves on the small étale site of `S` to the pro-étale
 site of `S` yields free abelian sheaves, functorially. -/
 noncomputable def sheafPullbackCompFreeIso :
-    freeAbelianSheafFunctor (smallEtaleTopology S) ⋙
-        ProEt.sheafPullback S AddCommGrpCat.{u + 1} ≅
-      toProEtale S ⋙ freeAbelianSheafFunctor (ProEt.topology S) :=
-  freeAbelianSheafFunctorCompSheafPullbackIso (toProEtale S) _ _
+    freeAbelianSheafFunctor.{u₁ + 1} (smallEtaleTopology S) ⋙
+        ProEt.sheafPullback S AddCommGrpCat.{u₁ + 1} ≅
+      toProEtale S ⋙ freeAbelianSheafFunctor.{u₁ + 1} (ProEt.topology S) :=
+  freeAbelianSheafFunctorCompSheafPullbackIso.{u₁ + 1} (toProEtale S) _ _
 
 /-- The pullback of the free abelian sheaf on `U : S.Etale` to the pro-étale site of `S`
 is the free abelian sheaf on `(toProEtale S).obj U`. -/
 noncomputable def sheafPullbackFreeIso (U : S.Etale) :
-    (ProEt.sheafPullback S AddCommGrpCat.{u + 1}).obj
-        ((freeAbelianSheafFunctor (smallEtaleTopology S)).obj U) ≅
-      (freeAbelianSheafFunctor (ProEt.topology S)).obj ((toProEtale S).obj U) :=
+    (ProEt.sheafPullback S AddCommGrpCat.{u₁ + 1}).obj
+        ((freeAbelianSheafFunctor.{u₁ + 1} (smallEtaleTopology S)).obj U) ≅
+      (freeAbelianSheafFunctor.{u₁ + 1} (ProEt.topology S)).obj ((toProEtale S).obj U) :=
   (sheafPullbackCompFreeIso S).app U
 
 /-- `S` with the identity is a terminal object of the small étale site of `S`. -/
@@ -147,16 +148,16 @@ noncomputable def isTerminalMkIdProEt :
 /-- Pulling back constant sheaves on the small étale site of `S` to the pro-étale site
 of `S` yields constant sheaves, functorially. -/
 noncomputable def sheafPullbackCompConstantIso :
-    constantSheaf (smallEtaleTopology S) AddCommGrpCat.{u + 1} ⋙
-        ProEt.sheafPullback S AddCommGrpCat.{u + 1} ≅
-      constantSheaf (ProEt.topology S) AddCommGrpCat.{u + 1} :=
+    constantSheaf (smallEtaleTopology S) AddCommGrpCat.{u₁ + 1} ⋙
+        ProEt.sheafPullback S AddCommGrpCat.{u₁ + 1} ≅
+      constantSheaf (ProEt.topology S) AddCommGrpCat.{u₁ + 1} :=
   constantSheafCompSheafPullbackIso (toProEtale S) _ _ _
     (isTerminalMkId S) (isTerminalMkIdProEt S)
 
 /-- The pullback of the constant sheaf with values `M` on the small étale site of `S`
 to the pro-étale site of `S` is the constant sheaf with values `M`. -/
-noncomputable def sheafPullbackConstantIso (M : AddCommGrpCat.{u + 1}) :
-    (ProEt.sheafPullback S AddCommGrpCat.{u + 1}).obj
+noncomputable def sheafPullbackConstantIso (M : AddCommGrpCat.{u₁ + 1}) :
+    (ProEt.sheafPullback S AddCommGrpCat.{u₁ + 1}).obj
         ((constantSheaf (smallEtaleTopology S) _).obj M) ≅
       (constantSheaf (ProEt.topology S) _).obj M :=
   (sheafPullbackCompConstantIso S).app M
