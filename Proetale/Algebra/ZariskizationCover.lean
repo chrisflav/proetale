@@ -5,7 +5,6 @@ Authors: Christian Merten
 -/
 import Mathlib.Topology.ExtremallyDisconnected
 import Proetale.Algebra.HenselizationAlong
-import Proetale.Algebra.IndWeaklyEtale
 import Proetale.Algebra.WLocal
 
 /-!
@@ -397,6 +396,125 @@ theorem extremallyDisconnected_connectedComponents (hπ : π.IsZariskian) :
 
 end RingHom.IsZariskian
 
+section RetractionOfInd
+
+/-- **General retraction criterion for `P`-Henselian homomorphisms into products of fields**:
+if `π : H →+* ∏ K_i` is `P`-Henselian and `D` is a faithfully flat `Ind-P` `H`-algebra such that
+for every coordinate `i` and prime `q` of `D` lying over `p = ker(π_i)` the residue field `κ(q)`
+embeds over `κ(p)` into `K_i`, then `D` admits a retraction `D →+* H`.
+
+Specializes both to `P = isLocalIso` (`ZariskizationCover`, arbitrary fields `K_i`) and to
+`P = etale` (`WContractibleCover`, algebraically closed fields `K_i`). -/
+theorem RingHom.IsHenselianAlong.exists_retraction_of_ind_faithfullyFlat
+    {P : MorphismProperty CommRingCat.{u}} [P.ContainsIdentities]
+    [P.IsStableUnderCobaseChange] [P.HasOfPrecompProperty P]
+    {H : Type u} [CommRing H] {I : Type u} {K : I → Type u} [∀ i, Field (K i)]
+    {π : H →+* ∀ i, K i} (hπ : π.IsHenselianAlong P)
+    (D : Type u) [CommRing D] [Algebra H D]
+    (hD : MorphismProperty.ind.{u} P (CommRingCat.ofHom (algebraMap H D)))
+    [Module.FaithfullyFlat H D]
+    (hlift : ∀ (i : I) (p : PrimeSpectrum H) (q : PrimeSpectrum D)
+      (_ : q.asIdeal.LiesOver p.asIdeal)
+      (ιp : p.asIdeal.ResidueField →+* K i),
+      letI := Localization.AtPrime.algebraOfLiesOver p.asIdeal q.asIdeal
+      letI : Algebra p.asIdeal.ResidueField (K i) := ιp.toAlgebra
+      Nonempty (q.asIdeal.ResidueField →ₐ[p.asIdeal.ResidueField] K i)) :
+    ∃ f : D →+* H, f.comp (algebraMap H D) = RingHom.id H := by
+  classical
+  have hcoord : ∀ i : I, ∃ vi : D →+* K i,
+      vi.comp (algebraMap H D) = (Pi.evalRingHom K i).comp π := by
+    intro i
+    let πi : H →+* K i := (Pi.evalRingHom K i).comp π
+    set p : PrimeSpectrum H := ⟨RingHom.ker πi, RingHom.ker_isPrime πi⟩
+    have : p.asIdeal.IsPrime := p.isPrime
+    obtain ⟨q, hq⟩ := PrimeSpectrum.comap_surjective_of_faithfullyFlat (B := D) p
+    have hlo : q.asIdeal.LiesOver p.asIdeal := ⟨(congrArg PrimeSpectrum.asIdeal hq).symm⟩
+    let := Localization.AtPrime.algebraOfLiesOver p.asIdeal q.asIdeal
+    let ιp : p.asIdeal.ResidueField →+* K i :=
+      Ideal.ResidueField.lift p.asIdeal πi (fun _ h ↦ h) (fun _ h ↦ isUnit_iff_ne_zero.mpr h)
+    let : Algebra p.asIdeal.ResidueField (K i) := ιp.toAlgebra
+    obtain ⟨ιq⟩ := hlift i p q hlo ιp
+    refine ⟨ιq.toRingHom.comp (algebraMap D q.asIdeal.ResidueField), ?_⟩
+    ext x
+    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass]
+    have hcomm : algebraMap D q.asIdeal.ResidueField (algebraMap H D x) =
+        algebraMap p.asIdeal.ResidueField q.asIdeal.ResidueField
+          (algebraMap H p.asIdeal.ResidueField x) :=
+      ((IsScalarTower.algebraMap_apply H p.asIdeal.ResidueField q.asIdeal.ResidueField x).symm.trans
+        (IsScalarTower.algebraMap_apply H D q.asIdeal.ResidueField x)).symm
+    rw [hcomm, ιq.commutes]
+    change ιp (algebraMap H p.asIdeal.ResidueField x) = πi x
+    exact Ideal.ResidueField.lift_algebraMap p.asIdeal πi _ _ x
+  let v : D →+* (∀ i, K i) := RingHom.pi (fun i ↦ (hcoord i).choose)
+  have hv : v.comp (algebraMap H D) = π := by
+    ext x i
+    exact RingHom.congr_fun (hcoord i).choose_spec x
+  obtain ⟨f, ⟨hf1, -⟩, -⟩ := hπ.existsUnique_retraction_of_ind (algebraMap H D) hD v hv
+  exact ⟨f, hf1⟩
+
+/-- If `π : H →+* ∏ K_i` is Zariskian into ANY product of fields, then every faithfully flat
+ind-Zariski `H`-algebra `D` admits a retraction `D →+* H`. -/
+theorem RingHom.IsZariskian.exists_retraction_of_indZariski_faithfullyFlat
+    {H : Type u} [CommRing H] {I : Type u} {K : I → Type u} [∀ i, Field (K i)]
+    {π : H →+* ∀ i, K i} (hπ : π.IsZariskian)
+    (D : Type u) [CommRing D] [Algebra H D]
+    [Algebra.IndZariski H D] [Module.FaithfullyFlat H D] :
+    ∃ f : D →+* H, f.comp (algebraMap H D) = RingHom.id H := by
+  have hD : MorphismProperty.ind.{u} CommRingCat.isLocalIso.{u}
+      (CommRingCat.ofHom (algebraMap H D)) := by
+    rwa [← RingHom.IndZariski.iff_ind_isLocalIso, RingHom.IndZariski.algebraMap_iff]
+  refine hπ.exists_retraction_of_ind_faithfullyFlat D hD fun i p q hlo ιp ↦ ?_
+  let := Localization.AtPrime.algebraOfLiesOver p.asIdeal q.asIdeal
+  let : Algebra p.asIdeal.ResidueField (K i) := ιp.toAlgebra
+  have hbij_loc : Function.Bijective
+      (Localization.localRingHom p.asIdeal q.asIdeal (algebraMap H D) hlo.over) :=
+    (Algebra.IndZariski.bijectiveOnStalks_algebraMap H D).localRingHom_of_eq hlo.over
+  have hbij_res : Function.Bijective
+      (algebraMap p.asIdeal.ResidueField q.asIdeal.ResidueField) := by
+    refine ⟨RingHom.injective _, fun y ↦ ?_⟩
+    obtain ⟨x', m', hm', rfl⟩ := IsFractionRing.div_surjective (A := D ⧸ q.asIdeal) y
+    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x'
+    obtain ⟨m, rfl⟩ := Ideal.Quotient.mk_surjective m'
+    have hm_not : m ∉ q.asIdeal := by
+      intro hmem
+      have hm0 : (Ideal.Quotient.mk q.asIdeal m : D ⧸ q.asIdeal) = 0 :=
+        Ideal.Quotient.eq_zero_iff_mem.mpr hmem
+      exact nonZeroDivisors.ne_zero hm' hm0
+    obtain ⟨z, hz⟩ := hbij_loc.surjective (IsLocalization.mk' (Localization.AtPrime q.asIdeal)
+      x (⟨m, hm_not⟩ : q.asIdeal.primeCompl))
+    obtain ⟨⟨r, ⟨s, hs⟩⟩, rfl⟩ := IsLocalization.mk'_surjective p.asIdeal.primeCompl z
+    have hsm_eq : algebraMap p.asIdeal.ResidueField q.asIdeal.ResidueField
+        (algebraMap H p.asIdeal.ResidueField r / algebraMap H p.asIdeal.ResidueField s) =
+        algebraMap D q.asIdeal.ResidueField x / algebraMap D q.asIdeal.ResidueField m := by
+      have hs0 : algebraMap H p.asIdeal.ResidueField s ≠ 0 := by
+        rw [ne_eq, Ideal.algebraMap_residueField_eq_zero]; exact hs
+      have hm0 : algebraMap D q.asIdeal.ResidueField m ≠ 0 := by
+        rw [ne_eq, Ideal.algebraMap_residueField_eq_zero]; exact hm_not
+      rw [map_div₀, ← IsScalarTower.algebraMap_apply H p.asIdeal.ResidueField _ r,
+        ← IsScalarTower.algebraMap_apply H p.asIdeal.ResidueField _ s,
+        IsScalarTower.algebraMap_apply H D _ r, IsScalarTower.algebraMap_apply H D _ s]
+      rw [Localization.localRingHom_mk'] at hz
+      obtain ⟨⟨c, hc⟩, hce⟩ := (IsLocalization.eq (S := Localization.AtPrime q.asIdeal)).mp hz
+      have hce' := congrArg (algebraMap D q.asIdeal.ResidueField) hce
+      simp only [map_mul] at hce'
+      have hc0 : algebraMap D q.asIdeal.ResidueField c ≠ 0 := by
+        rw [ne_eq, Ideal.algebraMap_residueField_eq_zero]; exact hc
+      have hs0' : algebraMap D q.asIdeal.ResidueField (algebraMap H D s) ≠ 0 := by
+        rw [← IsScalarTower.algebraMap_apply H D _,
+          IsScalarTower.algebraMap_apply H p.asIdeal.ResidueField _]
+        exact map_ne_zero_of_mem_nonZeroDivisors _ (RingHom.injective _)
+          (mem_nonZeroDivisors_of_ne_zero hs0)
+      have hmul := mul_left_cancel₀ hc0 hce'
+      rw [div_eq_div_iff hs0' hm0, mul_comm, hmul, mul_comm]
+    refine ⟨algebraMap H p.asIdeal.ResidueField r / algebraMap H p.asIdeal.ResidueField s, ?_⟩
+    rw [hsm_eq, Ideal.algebraMap_quotient_residueField_mk,
+      Ideal.algebraMap_quotient_residueField_mk]
+  let e : p.asIdeal.ResidueField ≃ₐ[p.asIdeal.ResidueField] q.asIdeal.ResidueField :=
+    AlgEquiv.ofBijective (Algebra.ofId p.asIdeal.ResidueField q.asIdeal.ResidueField) hbij_res
+  exact ⟨(Algebra.ofId p.asIdeal.ResidueField (K i)).comp e.symm.toAlgHom⟩
+
+end RetractionOfInd
+
 namespace HenselizationAlong
 
 variable (P : MorphismProperty CommRingCat.{u}) [P.IsMultiplicative]
@@ -424,18 +542,15 @@ theorem extremallyDisconnected_connectedComponents (hZar : CommRingCat.isLocalIs
     ((isHenselianAlong_toBase P R (∀ i, K i)).mono hZar)
 
 omit [MorphismProperty.PreIndSpreads.{u} P] in
-/-- If `P ≤ CommRingCat.etale` and every prime ideal of `R` is the kernel of some coordinate
-`R → K i`, then `H_P(R → ∏ K_i)` is faithfully flat over `R`. -/
-theorem faithfullyFlat_of_exists_comap (hEt : P ≤ CommRingCat.etale.{u})
+/-- If `P ≤ CommRingCat.flat` and every prime ideal of `R` is the kernel of some coordinate
+`R → K i`, then `H_P(R → ∏ K_i)` is faithfully flat over `R` (no `Etale` required). -/
+theorem faithfullyFlat_of_exists_comap (hFlat : P ≤ CommRingCat.flat.{u})
     (hsurj : ∀ p : PrimeSpectrum R, ∃ i : I,
       RingHom.ker ((Pi.evalRingHom K i).comp (algebraMap R (∀ i, K i))) = p.asIdeal) :
     Module.FaithfullyFlat R (HenselizationAlong P R (∀ i, K i)) := by
   let H := HenselizationAlong P R (∀ i, K i)
   let π := toBase P R (∀ i, K i)
-  have : Algebra.IndEtale R H := by
-    rw [← RingHom.IndEtale.algebraMap_iff, RingHom.IndEtale.iff_ind_etale]
-    exact MorphismProperty.ind_mono hEt _ (ind_mem P R (∀ i, K i))
-  have : Module.Flat R H := inferInstance
+  have : Module.Flat R H := Module.Flat.of_ind hFlat (ind_mem P R (∀ i, K i))
   rw [← RingHom.faithfullyFlat_algebraMap_iff, RingHom.FaithfullyFlat.iff_flat_and_comap_surjective]
   refine ⟨RingHom.flat_algebraMap_iff.mpr inferInstance, fun p ↦ ?_⟩
   obtain ⟨i, hi⟩ := hsurj p
@@ -477,11 +592,30 @@ instance : Algebra.IndZariski R (ZariskizationCover R) :=
 
 instance : Module.FaithfullyFlat R (ZariskizationCover R) := by
   refine faithfullyFlat_of_exists_comap CommRingCat.isLocalIso.{u} R
-    (fun p : PrimeSpectrum R ↦ p.asIdeal.ResidueField) CommRingCat.isLocalIso_le_etale fun p ↦ ?_
+    (fun p : PrimeSpectrum R ↦ p.asIdeal.ResidueField) CommRingCat.isLocalIso_le_flat fun p ↦ ?_
   refine ⟨p, ?_⟩
   ext r
   simp only [RingHom.mem_ker, RingHom.comp_apply, Pi.evalRingHom_apply, Pi.algebraMap_apply]
   exact Ideal.algebraMap_residueField_eq_zero
+
+/-- Every faithfully flat, ind-Zariski algebra over `ZariskizationCover R` has a retraction. -/
+theorem ZariskizationCover.exists_retraction
+    (D : Type u) [CommRing D] [Algebra (ZariskizationCover R) D]
+    [Algebra.IndZariski (ZariskizationCover R) D]
+    [Module.FaithfullyFlat (ZariskizationCover R) D] :
+    ∃ f : D →+* ZariskizationCover R,
+      f.comp (algebraMap (ZariskizationCover R) D) = RingHom.id _ := by
+  let : Algebra (HenselizationAlong CommRingCat.isLocalIso.{u} R
+      (∀ p : PrimeSpectrum R, p.asIdeal.ResidueField)) D :=
+    ‹Algebra (ZariskizationCover R) D›
+  have : Algebra.IndZariski (HenselizationAlong CommRingCat.isLocalIso.{u} R
+      (∀ p : PrimeSpectrum R, p.asIdeal.ResidueField)) D :=
+    ‹Algebra.IndZariski (ZariskizationCover R) D›
+  have : Module.FaithfullyFlat (HenselizationAlong CommRingCat.isLocalIso.{u} R
+      (∀ p : PrimeSpectrum R, p.asIdeal.ResidueField)) D :=
+    ‹Module.FaithfullyFlat (ZariskizationCover R) D›
+  exact (isZariskian_toBase R (∀ p : PrimeSpectrum R, p.asIdeal.ResidueField))
+    |>.exists_retraction_of_indZariski_faithfullyFlat D
 
 instance : IsWLocalRing (ZariskizationCover R) :=
   isWLocalRing CommRingCat.isLocalIso.{u} R

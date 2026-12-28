@@ -5,6 +5,7 @@ Authors: Jiedong Jiang, Christian Merten
 -/
 import Proetale.Algebra.WContractibleCover
 import Proetale.Topology.SpectralSpace.WLocal.Pullback
+import Proetale.Algebra.HenselianLocalRing
 import Proetale.Algebra.IndEtale
 import Proetale.Algebra.IndWeaklyEtale
 import Proetale.Algebra.IndZariski

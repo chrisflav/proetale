@@ -2,6 +2,7 @@ import Proetale.Algebra.Bijective
 import Proetale.Algebra.Etale
 import Proetale.Algebra.FaithfullyFlat
 import Proetale.Algebra.FilteredLocalColimit
+import Proetale.Algebra.HenselianFiniteDecomp
 import Proetale.Algebra.HenselianLocalRing
 import Proetale.Algebra.HenselianRingHom
 import Proetale.Algebra.HenselizationAlong

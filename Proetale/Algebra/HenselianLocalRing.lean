@@ -235,3 +235,206 @@ lemma bijective_of_isStrictlyHenselianLocalRing [IsStrictlyHenselianLocalRing R]
   bijective_of_henselianLocalRing
 
 end Algebra.WeaklyEtale
+
+section LocalizationBase
+
+variable {A A' B : Type u} [CommRing A] [CommRing A'] [CommRing B]
+
+/-- Weak étaleness descends along a localization of the base: if `B` is weakly étale over `A`
+and `B` is an algebra over a localization `A'` of `A`, then `B` is weakly étale over `A'`. -/
+theorem Algebra.WeaklyEtale.localization_base (M : Submonoid A) [Algebra A A']
+    [IsLocalization M A'] [Algebra A B] [Algebra A' B] [IsScalarTower A A' B]
+    [Algebra.WeaklyEtale A B] : Algebra.WeaklyEtale A' B where
+  flat := (Module.flat_iff_of_isLocalization (S := A') (p := M) (M := B)).mpr inferInstance
+  flat_lmul' := by
+    have hcompat : TensorProduct.CompatibleSMul A A' B B :=
+      IsLocalization.tensorProduct_compatibleSMul M A' B B
+    let e : B ⊗[A'] B ≃ₐ[A'] B ⊗[A] B :=
+      Algebra.TensorProduct.equivOfCompatibleSMul A A' A' B B
+    have key : (Algebra.TensorProduct.lmul' A' (S := B)).toRingHom =
+        (Algebra.TensorProduct.lmul' A (S := B)).toRingHom.comp (e : B ⊗[A'] B →+* B ⊗[A] B) := by
+      refine RingHom.ext fun x ↦ ?_
+      induction x with
+      | tmul a b =>
+        simp only [AlgHom.toRingHom_eq_ofClass, RingHom.coe_comp, RingHom.coe_ofClass,
+          Function.comp_apply, Algebra.TensorProduct.lmul'_apply_tmul]
+        change a * b = Algebra.TensorProduct.lmul' A (a ⊗ₜ[A] b)
+        rw [Algebra.TensorProduct.lmul'_apply_tmul]
+      | add x y hx hy => simp_all [map_add]
+    change (Algebra.TensorProduct.lmul' A' (S := B)).toRingHom.Flat
+    rw [key]
+    exact RingHom.Flat.comp (.of_bijective e.bijective) (Algebra.WeaklyEtale.flat_lmul' A B)
+
+end LocalizationBase
+
+section LocalizationLocalization
+
+variable {B : Type u} [CommRing B]
+
+/-- Localizing a localization of `B` at a prime lying over the prime `q` of `B` gives the
+localization of `B` at `q`: the canonical map is bijective. -/
+theorem Localization.bijective_localRingHom_algebraMap_of_comap_eq (M : Submonoid B)
+    (q₁ : Ideal (Localization M)) [q₁.IsPrime] (q : Ideal B) [q.IsPrime]
+    (hq : q = q₁.comap (algebraMap B (Localization M))) :
+    Function.Bijective
+      (Localization.localRingHom q q₁ (algebraMap B (Localization M)) hq) := by
+  subst hq
+  -- `Localization.AtPrime q₁` is an `AtPrime` localization of `B` itself.
+  have : IsLocalization.AtPrime (Localization.AtPrime q₁)
+      (q₁.comap (algebraMap B (Localization M))) :=
+    IsLocalization.isLocalization_atPrime_localization_atPrime M q₁
+  set q := q₁.comap (algebraMap B (Localization M))
+  -- The canonical comparison `AlgEquiv` between the two `AtPrime q` localizations.
+  let e := IsLocalization.algEquiv q.primeCompl (Localization.AtPrime q)
+    (Localization.AtPrime q₁)
+  have he : Localization.localRingHom q q₁ (algebraMap B (Localization M)) rfl =
+      (e : Localization.AtPrime q →+* Localization.AtPrime q₁) := by
+    apply IsLocalization.ringHom_ext q.primeCompl
+    refine RingHom.ext fun b ↦ ?_
+    simp [Localization.localRingHom_to_map, e, ← IsScalarTower.algebraMap_apply]
+  rw [he]
+  exact e.bijective
+
+end LocalizationLocalization
+
+section StrictlyHenselian
+
+open IsLocalRing
+
+variable {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
+
+/-- Blueprint `thm:ind-etale-strictly-henselian-localization-isom`, weakly étale version
+(which covers the ind-étale case): if `A` is strictly henselian and `B` is weakly étale
+over `A`, then for every prime `n` of `B` lying over the maximal ideal of `A` the canonical
+map `A → B_n` is bijective. -/
+theorem Algebra.WeaklyEtale.bijective_algebraMap_localization_atPrime
+    [IsStrictlyHenselianLocalRing A] [Algebra.WeaklyEtale A B] (n : Ideal B) [n.IsPrime]
+    (hn : n.comap (algebraMap A B) = maximalIdeal A) :
+    Function.Bijective (algebraMap A (Localization.AtPrime n)) := by
+  have : Algebra.WeaklyEtale B (Localization.AtPrime n) :=
+    .of_isLocalization B n.primeCompl _
+  have : Algebra.WeaklyEtale A (Localization.AtPrime n) := .trans A B _
+  have : IsLocalHom (algebraMap A (Localization.AtPrime n)) := by
+    apply ((IsLocalRing.local_hom_tfae (algebraMap A (Localization.AtPrime n))).out 1 5).mpr
+    rw [IsScalarTower.algebraMap_eq A B (Localization.AtPrime n), ← Ideal.comap_comap,
+      show (IsLocalRing.maximalIdeal (Localization.AtPrime n)).comap
+          (algebraMap B (Localization.AtPrime n)) = n from
+        Localization.AtPrime.under_maximalIdeal, hn]
+  exact Algebra.WeaklyEtale.bijective_of_isStrictlyHenselianLocalRing
+
+/-- The stalkwise version of
+`Algebra.WeaklyEtale.bijective_algebraMap_localization_atPrime`: for a weakly étale
+algebra `B` over `A` and a prime `n` of `B` such that the localization of `A` at `n ∩ A` is
+strictly henselian, the stalk map `A_{n ∩ A} → B_n` is bijective. -/
+theorem Algebra.WeaklyEtale.bijective_localRingHom_of_isStrictlyHenselianLocalRing
+    [Algebra.WeaklyEtale A B] (n : Ideal B) [n.IsPrime]
+    [IsStrictlyHenselianLocalRing (Localization.AtPrime (n.comap (algebraMap A B)))] :
+    Function.Bijective
+      (Localization.localRingHom (n.comap (algebraMap A B)) n (algebraMap A B) rfl) := by
+  have : (n.comap (algebraMap A B)).IsPrime := ‹n.IsPrime›.comap (algebraMap A B)
+  set m := n.comap (algebraMap A B) with hm
+  set A' := Localization.AtPrime m with hA'
+  set L := Localization.AtPrime n with hLdef
+  let : Algebra A' L := (Localization.localRingHom m n (algebraMap A B) rfl).toAlgebra
+  have : IsScalarTower A A' L := .of_algebraMap_eq fun a ↦ by
+    change algebraMap A L a = Localization.localRingHom m n (algebraMap A B) rfl
+      (algebraMap A A' a)
+    rw [Localization.localRingHom_to_map, ← IsScalarTower.algebraMap_apply]
+  have : Algebra.WeaklyEtale B L := .of_isLocalization B n.primeCompl _
+  have : Algebra.WeaklyEtale A L := .trans A B _
+  have : Algebra.WeaklyEtale A' L := .localization_base m.primeCompl
+  have : IsLocalHom (algebraMap A' L) :=
+    Localization.isLocalHom_localRingHom m n (algebraMap A B) rfl
+  exact Algebra.WeaklyEtale.bijective_of_isStrictlyHenselianLocalRing
+
+/-- A weakly étale algebra `B` over `A` is bijective on stalks as soon as every prime of `B` is
+contained in a prime `n` for which the localization of `A` at `n ∩ A` is strictly henselian.
+
+This is the key step of the blueprint lemma
+`thm:ind-etale-plus-c-has-retraction-if-w-contractible`: the stalk maps at such primes `n` are
+bijective, and stalk maps at smaller primes are further localizations of these. -/
+theorem Algebra.WeaklyEtale.bijectiveOnStalks [Algebra.WeaklyEtale A B]
+    (hmax : ∀ (q : Ideal B) [q.IsPrime], ∃ (n : Ideal B) (hn : n.IsPrime), q ≤ n ∧
+      (letI := hn
+       letI : (n.comap (algebraMap A B)).IsPrime := hn.comap (algebraMap A B)
+       IsStrictlyHenselianLocalRing (Localization.AtPrime (n.comap (algebraMap A B))))) :
+    Algebra.BijectiveOnStalks A B := by
+  constructor
+  intro q hq
+  obtain ⟨n, hn, hqn, hsh⟩ := hmax q
+  have := hn
+  have : (n.comap (algebraMap A B)).IsPrime := hn.comap (algebraMap A B)
+  have : IsStrictlyHenselianLocalRing (Localization.AtPrime (n.comap (algebraMap A B))) := hsh
+  set f := algebraMap A B
+  set p := q.comap f
+  set m := n.comap f
+  set A' := Localization.AtPrime m with hA'
+  set L := Localization.AtPrime n with hL
+  set ψ := Localization.localRingHom m n f rfl with hψ
+  have hψbij : Function.Bijective ψ :=
+    Algebra.WeaklyEtale.bijective_localRingHom_of_isStrictlyHenselianLocalRing n
+  -- The prime of `L` lying over `q`.
+  have hdisj : Disjoint (n.primeCompl : Set B) (q : Set B) := by
+    rw [Set.disjoint_iff]
+    rintro x ⟨hx1, hx2⟩
+    exact hx1 (hqn hx2)
+  set q₁ : Ideal L := q.map (algebraMap B L) with hq₁def
+  have hq₁prime : q₁.IsPrime :=
+    IsLocalization.isPrime_of_isPrime_disjoint n.primeCompl L q hq hdisj
+  have hq₁comap : q₁.comap (algebraMap B L) = q :=
+    IsLocalization.under_map_of_isPrime_disjoint n.primeCompl L hq hdisj
+  -- The prime of `A'` lying over `p`.
+  set p₁ : Ideal A' := q₁.comap ψ with hp₁def
+  have hp₁prime : p₁.IsPrime := hq₁prime.comap ψ
+  -- The two composites `A → L` agree.
+  have hcomm : ψ.comp (algebraMap A A') = (algebraMap B L).comp f := by
+    refine RingHom.ext fun a ↦ ?_
+    rw [RingHom.comp_apply, RingHom.comp_apply]
+    exact Localization.localRingHom_to_map m n f rfl a
+  have hp₁comap : p₁.comap (algebraMap A A') = p := by
+    rw [hp₁def, Ideal.comap_comap, hcomm, ← Ideal.comap_comap, hq₁comap]
+  -- Decompose the localization of the composite in two ways.
+  have hcomp₁ : Localization.localRingHom p q₁ ((algebraMap B L).comp f)
+        (by rw [← Ideal.comap_comap, hq₁comap]) =
+      (Localization.localRingHom q q₁ (algebraMap B L) hq₁comap.symm).comp
+        (Localization.localRingHom p q f rfl) :=
+    Localization.localRingHom_comp p q q₁ f rfl (algebraMap B L) hq₁comap.symm
+  have hcomp₂ : Localization.localRingHom p q₁ (ψ.comp (algebraMap A A'))
+        (by rw [← Ideal.comap_comap, ← hp₁def, hp₁comap]) =
+      (Localization.localRingHom p₁ q₁ ψ rfl).comp
+        (Localization.localRingHom p p₁ (algebraMap A A') hp₁comap.symm) :=
+    Localization.localRingHom_comp p p₁ q₁ (algebraMap A A') hp₁comap.symm ψ rfl
+  -- The left-hand sides agree.
+  have hlhs : Localization.localRingHom p q₁ ((algebraMap B L).comp f)
+        (by rw [← Ideal.comap_comap, hq₁comap]) =
+      Localization.localRingHom p q₁ (ψ.comp (algebraMap A A'))
+        (by rw [← Ideal.comap_comap, ← hp₁def, hp₁comap]) := by
+    apply Localization.localRingHom_unique
+    intro x
+    rw [Localization.localRingHom_to_map, hcomm]
+  -- All the outer maps are bijective.
+  have hb : Function.Bijective (Localization.localRingHom q q₁ (algebraMap B L) hq₁comap.symm) :=
+    Localization.bijective_localRingHom_algebraMap_of_comap_eq n.primeCompl q₁ q hq₁comap.symm
+  have hc : Function.Bijective
+      (Localization.localRingHom p p₁ (algebraMap A A') hp₁comap.symm) :=
+    Localization.bijective_localRingHom_algebraMap_of_comap_eq m.primeCompl p₁ p hp₁comap.symm
+  have hd : Function.Bijective (Localization.localRingHom p₁ q₁ ψ rfl) := by
+    have := (RingEquiv.ofBijective ψ hψbij).bijectiveOnStalks q₁
+    exact this
+  -- Two-out-of-three.
+  have hcomposite : Function.Bijective
+      ((Localization.localRingHom q q₁ (algebraMap B L) hq₁comap.symm).comp
+        (Localization.localRingHom p q f rfl)) := by
+    rw [← hcomp₁, hlhs, hcomp₂]
+    exact hd.comp hc
+  constructor
+  · intro x y hxy
+    refine hcomposite.injective ?_
+    simp only [RingHom.comp_apply]
+    exact congrArg _ hxy
+  · intro y
+    obtain ⟨x, hx⟩ := hcomposite.surjective
+      (Localization.localRingHom q q₁ (algebraMap B L) hq₁comap.symm y)
+    exact ⟨x, hb.injective hx⟩
+
+end StrictlyHenselian

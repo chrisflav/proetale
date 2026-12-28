@@ -218,43 +218,16 @@ theorem exists_retraction_of_indEtale_faithfullyFlat (hπ : π.IsHenselian)
     (D : Type u) [CommRing D] [Algebra H D]
     [Algebra.IndEtale H D] [Module.FaithfullyFlat H D] :
     ∃ f : D →+* H, f.comp (algebraMap H D) = RingHom.id H := by
-  classical
-  have hcoord : ∀ i : I, ∃ vi : D →+* K i,
-      vi.comp (algebraMap H D) = (Pi.evalRingHom K i).comp π := by
-    intro i
-    let πi : H →+* K i := (Pi.evalRingHom K i).comp π
-    set p : PrimeSpectrum H := ⟨RingHom.ker πi, RingHom.ker_isPrime πi⟩
-    have : p.asIdeal.IsPrime := p.isPrime
-    obtain ⟨q, hq⟩ := PrimeSpectrum.comap_surjective_of_faithfullyFlat (B := D) p
-    have hlo : q.asIdeal.LiesOver p.asIdeal := ⟨(congrArg PrimeSpectrum.asIdeal hq).symm⟩
-    let := Localization.AtPrime.algebraOfLiesOver p.asIdeal q.asIdeal
-    have : Algebra.IsSeparable p.asIdeal.ResidueField q.asIdeal.ResidueField :=
-      Algebra.IndEtale.isSeparable_residueField H D p.asIdeal q.asIdeal
-    have : Algebra.IsAlgebraic p.asIdeal.ResidueField q.asIdeal.ResidueField := inferInstance
-    let ιp : p.asIdeal.ResidueField →+* K i :=
-      Ideal.ResidueField.lift p.asIdeal πi (fun _ h ↦ h) (fun _ h ↦ isUnit_iff_ne_zero.mpr h)
-    let : Algebra p.asIdeal.ResidueField (K i) := ιp.toAlgebra
-    let ιq : q.asIdeal.ResidueField →ₐ[p.asIdeal.ResidueField] K i := IsAlgClosed.lift
-    refine ⟨ιq.toRingHom.comp (algebraMap D q.asIdeal.ResidueField), ?_⟩
-    ext x
-    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass]
-    have hcomm : algebraMap D q.asIdeal.ResidueField (algebraMap H D x) =
-        algebraMap p.asIdeal.ResidueField q.asIdeal.ResidueField
-          (algebraMap H p.asIdeal.ResidueField x) :=
-      ((IsScalarTower.algebraMap_apply H p.asIdeal.ResidueField q.asIdeal.ResidueField x).symm.trans
-        (IsScalarTower.algebraMap_apply H D q.asIdeal.ResidueField x)).symm
-    rw [hcomm, ιq.commutes]
-    change ιp (algebraMap H p.asIdeal.ResidueField x) = πi x
-    exact Ideal.ResidueField.lift_algebraMap p.asIdeal πi _ _ x
-  let v : D →+* (∀ i, K i) := RingHom.pi (fun i ↦ (hcoord i).choose)
-  have hv : v.comp (algebraMap H D) = π := by
-    ext x i
-    exact RingHom.congr_fun (hcoord i).choose_spec x
   have hD : MorphismProperty.ind.{u} CommRingCat.etale.{u}
       (CommRingCat.ofHom (algebraMap H D)) := by
     rwa [← RingHom.IndEtale.iff_ind_etale, RingHom.IndEtale.algebraMap_iff]
-  obtain ⟨f, ⟨hf1, -⟩, -⟩ := hπ.existsUnique_retraction_of_ind (algebraMap H D) hD v hv
-  exact ⟨f, hf1⟩
+  refine hπ.exists_retraction_of_ind_faithfullyFlat D hD fun i p q _ ιp ↦ ?_
+  let := Localization.AtPrime.algebraOfLiesOver p.asIdeal q.asIdeal
+  let : Algebra p.asIdeal.ResidueField (K i) := ιp.toAlgebra
+  have : Algebra.IsSeparable p.asIdeal.ResidueField q.asIdeal.ResidueField :=
+    Algebra.IndEtale.isSeparable_residueField H D p.asIdeal q.asIdeal
+  have : Algebra.IsAlgebraic p.asIdeal.ResidueField q.asIdeal.ResidueField := inferInstance
+  exact ⟨IsAlgClosed.lift⟩
 
 private noncomputable def residueFieldEquivQuotient (hπ : π.IsZariskian)
     (m : Ideal H) [m.IsMaximal] :
@@ -483,7 +456,8 @@ instance : Algebra.IndEtale R (WContractibleCover R) :=
 
 instance : Module.FaithfullyFlat R (WContractibleCover R) := by
   refine faithfullyFlat_of_exists_comap CommRingCat.etale.{u} R
-    (fun p : PrimeSpectrum R ↦ AlgebraicClosure p.asIdeal.ResidueField) le_rfl fun p ↦ ?_
+    (fun p : PrimeSpectrum R ↦ AlgebraicClosure p.asIdeal.ResidueField)
+    CommRingCat.etale_le_flat fun p ↦ ?_
   refine ⟨p, ?_⟩
   ext r
   simp only [RingHom.mem_ker, RingHom.comp_apply, Pi.evalRingHom_apply, Pi.algebraMap_apply]

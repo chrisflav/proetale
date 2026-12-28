@@ -213,6 +213,17 @@ theorem iff_ind_flat [Algebra R S] : Module.Flat R S ↔
   rw [CommAlgCat.ind_flat]
   rfl
 
+/-- Any `Ind-P` algebra is flat whenever `P ≤ CommRingCat.flat` (no cancellation or
+étaleness needed; applies equally to local isomorphisms, étale, smooth, syntomic, and fppf). -/
+lemma of_ind [Algebra R S] {P : MorphismProperty CommRingCat.{u}}
+    (hP : P ≤ CommRingCat.flat.{u})
+    (h : MorphismProperty.ind.{u} P (CommRingCat.ofHom (algebraMap R S))) :
+    Module.Flat R S := by
+  rw [← RingHom.flat_algebraMap_iff]
+  change CommRingCat.flat (CommRingCat.ofHom (algebraMap R S))
+  rw [← CommRingCat.ind_flat_eq_flat]
+  exact MorphismProperty.ind_mono hP _ h
+
 end Flat
 
 namespace FaithfullyFlat
@@ -244,6 +255,13 @@ lemma iff_ind_flat (f : R →+* S) :
     f.Flat ↔ MorphismProperty.ind.{u} CommRingCat.flat (CommRingCat.ofHom f) := by
   rw [CommRingCat.ind_flat_eq_flat]
   rfl
+
+/-- Any `Ind-P` ring homomorphism is flat whenever `P ≤ CommRingCat.flat` (Regime-2-friendly:
+requires no cancellation or étaleness). -/
+lemma of_ind {P : MorphismProperty CommRingCat.{u}} (hP : P ≤ CommRingCat.flat.{u})
+    {f : R →+* S} (hf : MorphismProperty.ind.{u} P (CommRingCat.ofHom f)) :
+    f.Flat :=
+  (iff_ind_flat f).mpr (MorphismProperty.ind_mono hP _ hf)
 
 /-- A ring map is flat if it can be written as a filtered colimit of flat ring maps. -/
 lemma of_isColimit {R S : CommRingCat.{u}} (f : R ⟶ S) (J : Type u) [SmallCategory J]
