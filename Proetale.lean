@@ -25,6 +25,7 @@ import Proetale.Algebra.WeaklyEtaleIndEtale
 import Proetale.Algebra.ZariskizationCover
 import Proetale.Mathlib.Algebra.Algebra.Pi
 import Proetale.Mathlib.Algebra.Category.CommAlgCat.Limits
+import Proetale.Mathlib.Algebra.Homology.DerivedCategory.Ext.Coproduct
 import Proetale.Mathlib.Algebra.Homology.DerivedCategory.Ext.MapBijective
 import Proetale.Mathlib.Algebra.Homology.DerivedCategory.Ext.Product
 import Proetale.Mathlib.Algebra.Homology.DerivedCategory.Ext.Resolution
@@ -55,6 +56,7 @@ import Proetale.Mathlib.CategoryTheory.Sites.Grothendieck
 import Proetale.Mathlib.CategoryTheory.Sites.MorphismProperty
 import Proetale.Mathlib.CategoryTheory.Sites.Pullback
 import Proetale.Mathlib.CategoryTheory.Sites.SheafCohomology.Cartan
+import Proetale.Mathlib.CategoryTheory.Sites.SheafCohomology.CechColimit
 import Proetale.Mathlib.CategoryTheory.Sites.SheafCohomology.CechResolution
 import Proetale.Mathlib.CategoryTheory.Sites.SheafCohomology.FreeAbelianSheaf
 import Proetale.Mathlib.CategoryTheory.Sites.SheafCohomology.LocallyVanish
@@ -87,8 +89,11 @@ import Proetale.Mathlib.Topology.Spectral.Prespectral
 import Proetale.Morphisms.ProAffineEtale
 import Proetale.Morphisms.WeaklyEtale
 import Proetale.Pro.Basic
+import Proetale.Pro.CechColimit
+import Proetale.Pro.CohomologyComparison
 import Proetale.Pro.Generating
 import Proetale.Pro.PresheafColimit
+import Proetale.Pro.SiteComparison
 import Proetale.Replete.Abelian
 import Proetale.Replete.Basic
 import Proetale.Replete.ExtLimit

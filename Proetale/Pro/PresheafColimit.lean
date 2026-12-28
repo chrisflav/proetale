@@ -116,4 +116,47 @@ instance : PreservesColimit (K ⋙ L) (L.leftKanExtension F) := by
 
 end
 
+section RelativeFilteredColimits
+
+open Opposite
+
+/-- Given a commutative square `i ⋙ ι_D ≅ ι_C ⋙ u` where `u` is full and faithful and
+`ι_D` preserves cofiltered limits of shape `I`, if `yoneda.obj (u.obj X)` sends every
+cofiltered limit cone `c` in `D₀` factoring through `i` (pushed along `ι_D`) to a colimit
+cocone, then the restricted left Kan extension `ι_D.op ⋙ u.op.lan.obj F` preserves
+relative filtered colimits along `i`. -/
+lemma Functor.PreservesRelativeFilteredColimits.of_lan_comp
+    {C₀ D₀ C D A : Type*} [Category* C₀] [Category* D₀] [Category* C] [Category* D] [Category* A]
+    (i : C₀ ⥤ D₀) (ι_C : C₀ ⥤ C) (ι_D : D₀ ⥤ D) (u : C ⥤ D)
+    (e : i ⋙ ι_D ≅ ι_C ⋙ u)
+    [u.Full] [u.Faithful]
+    [PreservesCofilteredLimitsOfSize.{w, w} ι_D]
+    (F : Cᵒᵖ ⥤ A)
+    [∀ (G : Cᵒᵖ ⥤ A), u.op.HasPointwiseLeftKanExtension G]
+    (hyon : ∀ {I : Type w} [SmallCategory I] [IsCofiltered I] (K : I ⥤ C₀)
+      (c : Cone (K ⋙ i)), IsLimit c → ∀ (X : C),
+      IsColimit ((yoneda.obj (u.obj X)).mapCocone (ι_D.mapCone c).op)) :
+    Functor.PreservesRelativeFilteredColimits.{w} i (ι_D.op ⋙ u.op.lan.obj F) := by
+  constructor
+  intro I _ _ K c hc
+  have hc₁ : IsLimit (ι_D.mapCone c) := isLimitOfPreserves ι_D hc
+  have eDiag : (K ⋙ i) ⋙ ι_D ≅ (K ⋙ ι_C) ⋙ u :=
+    Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft K e ≪≫ (Functor.associator _ _ _).symm
+  have eOp : (K ⋙ ι_C).op ⋙ u.op ≅ ((K ⋙ i) ⋙ ι_D).op :=
+    (Functor.opComp _ _).symm ≪≫ NatIso.op eDiag
+  have hpres : ∀ (X : Cᵒᵖ),
+      PreservesColimit ((K ⋙ ι_C).op ⋙ u.op) (coyoneda.obj (op (u.op.obj X))) := by
+    intro X
+    have hco : IsColimit ((coyoneda.obj (op (u.op.obj X))).mapCocone (ι_D.mapCone c).op) :=
+      IsColimit.mapCoconeEquiv (Coyoneda.objOpOp _).symm (hyon K c hc X.unop)
+    let : PreservesColimit ((K ⋙ i) ⋙ ι_D).op (coyoneda.obj (op (u.op.obj X))) :=
+      preservesColimit_of_preserves_colimit_cocone hc₁.op hco
+    exact preservesColimit_of_iso_diagram _ eOp.symm
+  let : PreservesColimit ((K ⋙ ι_C).op ⋙ u.op) (u.op.leftKanExtension F) := inferInstance
+  let : PreservesColimit ((K ⋙ i) ⋙ ι_D).op (u.op.leftKanExtension F) :=
+    preservesColimit_of_iso_diagram _ eOp
+  exact ⟨isColimitOfPreserves (u.op.leftKanExtension F) hc₁.op⟩
+
+end RelativeFilteredColimits
+
 end CategoryTheory

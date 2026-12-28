@@ -1,4 +1,5 @@
 import Proetale.Pro.Basic
+import Proetale.Mathlib.CategoryTheory.Comma.ArrowRefinement
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Multiequalizer
 import Mathlib.CategoryTheory.Sites.Precoverage.Generates
 import Mathlib.CategoryTheory.Sites.Hypercover.SheafOfTypes
@@ -188,6 +189,128 @@ lemma Limits.RelativeLimitPresentation.restrictHom_map
   exact ((IsPullback.map F (.of_hasPullback
     (pres.diag.map i.hom) ((Hom.self f).natTrans.app i))).lift_fst _ _ _).trans
       (by simp [RelativeLimitPresentation.precomp])
+
+section ArrowRefinement
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Given a morphism of cofiltered relative limit presentations `hom : pY.Hom pX` and a
+property `Φ` on `Arrow J` that is closed under precomposition and cofinal, pulling back
+the levelwise maps `hom.natTrans.app u.right` along the transition maps `pX.diag.map u.hom`
+produces a refined relative limit presentation of `hom.map` indexed by `Φ.FullSubcategory`. -/
+noncomputable def Limits.RelativeLimitPresentation.arrowRefinementBase
+    {J : Type*} [SmallCategory J] [IsCofiltered J] {X : D}
+    (pX : RelativeLimitPresentation J F X) (Φ : ObjectProperty (Arrow J))
+    (hpre : ∀ {l' l k : J} (a : l' ⟶ l) (u : l ⟶ k), Φ (Arrow.mk u) → Φ (Arrow.mk (a ≫ u)))
+    (hex : ∀ k : J, ∃ (m : J) (w : m ⟶ k), Φ (Arrow.mk w)) :
+    RelativeLimitPresentation Φ.FullSubcategory F X :=
+  haveI := ArrowRefinement.initial_leftFunc Φ hpre hex
+  pX.precomp (Φ.ι ⋙ Arrow.leftFunc)
+
+/-- The target presentation `pX.precomp (Φ.ι ⋙ Arrow.rightFunc)` in the arrow refinement. -/
+noncomputable def Limits.RelativeLimitPresentation.arrowRefinementTarget
+    {J : Type*} [SmallCategory J] [IsCofiltered J] {X : D}
+    (pX : RelativeLimitPresentation J F X) (Φ : ObjectProperty (Arrow J))
+    (hpre : ∀ {l' l k : J} (a : l' ⟶ l) (u : l ⟶ k), Φ (Arrow.mk u) → Φ (Arrow.mk (a ≫ u)))
+    (hex : ∀ k : J, ∃ (m : J) (w : m ⟶ k), Φ (Arrow.mk w)) :
+    RelativeLimitPresentation Φ.FullSubcategory F X :=
+  haveI := ArrowRefinement.initial_rightFunc Φ hpre hex
+  pX.precomp (Φ.ι ⋙ Arrow.rightFunc)
+
+/-- The transition `Hom` from `arrowRefinementBase` to `arrowRefinementTarget`. -/
+noncomputable def Limits.RelativeLimitPresentation.arrowRefinementTrans
+    {J : Type*} [SmallCategory J] [IsCofiltered J] {X : D}
+    (pX : RelativeLimitPresentation J F X) (Φ : ObjectProperty (Arrow J))
+    (hpre : ∀ {l' l k : J} (a : l' ⟶ l) (u : l ⟶ k), Φ (Arrow.mk u) → Φ (Arrow.mk (a ≫ u)))
+    (hex : ∀ k : J, ∃ (m : J) (w : m ⟶ k), Φ (Arrow.mk w)) :
+    (pX.arrowRefinementBase F Φ hpre hex).Hom (pX.arrowRefinementTarget F Φ hpre hex) where
+  natTrans :=
+    { app := fun u ↦ pX.diag.map u.obj.hom
+      naturality := fun u v m ↦
+        (pX.diag.map_comp m.hom.left v.obj.hom).symm.trans
+          ((congrArg pX.diag.map (Arrow.w m.hom)).trans
+            (pX.diag.map_comp u.obj.hom m.hom.right)) }
+
+omit [HasPullbacks C] [HasPullbacks D] [PreservesLimitsOfShape WalkingCospan F] in
+set_option backward.isDefEq.respectTransparency false in
+lemma Limits.RelativeLimitPresentation.arrowRefinementTrans_map
+    {J : Type*} [SmallCategory J] [IsCofiltered J] {X : D}
+    (pX : RelativeLimitPresentation J F X) (Φ : ObjectProperty (Arrow J))
+    (hpre : ∀ {l' l k : J} (a : l' ⟶ l) (u : l ⟶ k), Φ (Arrow.mk u) → Φ (Arrow.mk (a ≫ u)))
+    (hex : ∀ k : J, ∃ (m : J) (w : m ⟶ k), Φ (Arrow.mk w)) :
+    (pX.arrowRefinementTrans F Φ hpre hex).map = 𝟙 X := by
+  apply (pX.arrowRefinementTarget F Φ hpre hex).isLimit.hom_ext
+  intro u
+  rw [RelativeLimitPresentation.Hom.map_π, Category.id_comp]
+  have h2 := pX.π.naturality u.obj.hom
+  simp only [Functor.const_obj_obj, Functor.const_obj_map, Category.id_comp,
+    Functor.comp_map] at h2
+  change (𝟙 X ≫ pX.π.app u.obj.left ≫ 𝟙 _) ≫ F.map (pX.diag.map u.obj.hom) =
+    𝟙 X ≫ pX.π.app u.obj.right ≫ 𝟙 _
+  simp only [Category.id_comp, Category.comp_id]
+  exact h2.symm
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The pullback relative limit presentation of `Y` over `Φ.FullSubcategory`, whose stage
+at `u : l ⟶ k` is `pullback (pX.diag.map u) (hom.natTrans.app k)`. -/
+noncomputable def Limits.RelativeLimitPresentation.arrowRefinementPullback
+    {J : Type*} [SmallCategory J] [IsCofiltered J] {X Y : D}
+    (pX : RelativeLimitPresentation J F X) (pY : RelativeLimitPresentation J F Y)
+    (hom : pY.Hom pX) (Φ : ObjectProperty (Arrow J))
+    (hpre : ∀ {l' l k : J} (a : l' ⟶ l) (u : l ⟶ k), Φ (Arrow.mk u) → Φ (Arrow.mk (a ≫ u)))
+    (hex : ∀ k : J, ∃ (m : J) (w : m ⟶ k), Φ (Arrow.mk w)) :
+    RelativeLimitPresentation Φ.FullSubcategory F Y :=
+  let presXc := pX.arrowRefinementTarget F Φ hpre hex
+  let presYc := pY.arrowRefinementTarget F Φ hpre hex
+  let homc : presYc.Hom presXc :=
+    { natTrans := Functor.whiskerLeft (Φ.ι ⋙ Arrow.rightFunc) hom.natTrans }
+  have hhomc : homc.map = hom.map := by
+    apply presXc.isLimit.hom_ext
+    intro u
+    rw [RelativeLimitPresentation.Hom.map_π]
+    change (𝟙 Y ≫ pY.π.app u.obj.right ≫ 𝟙 _) ≫ F.map (hom.natTrans.app u.obj.right) =
+      hom.map ≫ (𝟙 X ≫ pX.π.app u.obj.right ≫ 𝟙 _)
+    simp only [Category.id_comp, Category.comp_id]
+    exact (hom.map_π u.obj.right).symm
+  have hP : IsPullback hom.map (𝟙 Y) (𝟙 X) hom.map := IsPullback.of_vert_isIso ⟨by simp⟩
+  RelativeLimitPresentation.pullback F (𝟙 X) hom.map hP.cone hP.isLimit
+    (pX.arrowRefinementBase F Φ hpre hex) presYc presXc
+    (pX.arrowRefinementTrans F Φ hpre hex) homc
+    (pX.arrowRefinementTrans_map F Φ hpre hex) hhomc
+
+/-- The projection morphism of presentations `arrowRefinementPullback ⟶ arrowRefinementBase`,
+whose stage at `u : l ⟶ k` is `pullback.fst (pX.diag.map u) (hom.natTrans.app k)` and whose
+induced map on limits is `hom.map`. -/
+noncomputable def Limits.RelativeLimitPresentation.arrowRefinementHom
+    {J : Type*} [SmallCategory J] [IsCofiltered J] {X Y : D}
+    (pX : RelativeLimitPresentation J F X) (pY : RelativeLimitPresentation J F Y)
+    (hom : pY.Hom pX) (Φ : ObjectProperty (Arrow J))
+    (hpre : ∀ {l' l k : J} (a : l' ⟶ l) (u : l ⟶ k), Φ (Arrow.mk u) → Φ (Arrow.mk (a ≫ u)))
+    (hex : ∀ k : J, ∃ (m : J) (w : m ⟶ k), Φ (Arrow.mk w)) :
+    (pX.arrowRefinementPullback F pY hom Φ hpre hex).Hom
+      (pX.arrowRefinementBase F Φ hpre hex) where
+  natTrans :=
+    { app := fun u ↦ pullback.fst (pX.diag.map u.obj.hom) (hom.natTrans.app u.obj.right)
+      naturality := fun u v m ↦ by
+        dsimp only [arrowRefinementPullback, arrowRefinementBase, arrowRefinementTarget,
+          arrowRefinementTrans, RelativeLimitPresentation.pullback_diag_map]
+        exact pullback.lift_fst _ _ _ }
+
+omit [HasPullbacks D] in
+set_option backward.isDefEq.respectTransparency false in
+lemma Limits.RelativeLimitPresentation.arrowRefinementHom_map
+    {J : Type*} [SmallCategory J] [IsCofiltered J] {X Y : D}
+    (pX : RelativeLimitPresentation J F X) (pY : RelativeLimitPresentation J F Y)
+    (hom : pY.Hom pX) (Φ : ObjectProperty (Arrow J))
+    (hpre : ∀ {l' l k : J} (a : l' ⟶ l) (u : l ⟶ k), Φ (Arrow.mk u) → Φ (Arrow.mk (a ≫ u)))
+    (hex : ∀ k : J, ∃ (m : J) (w : m ⟶ k), Φ (Arrow.mk w)) :
+    (pX.arrowRefinementHom F pY hom Φ hpre hex).map = hom.map := by
+  apply (pX.arrowRefinementBase F Φ hpre hex).isLimit.hom_ext
+  intro u
+  rw [RelativeLimitPresentation.Hom.map_π]
+  dsimp only [arrowRefinementHom, arrowRefinementPullback, RelativeLimitPresentation.pullback]
+  exact IsPullback.lift_fst _ _ _ _
+
+end ArrowRefinement
 
 @[simps]
 noncomputable
