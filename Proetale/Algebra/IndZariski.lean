@@ -194,10 +194,6 @@ variable [Algebra R S] [Algebra R T]
 def CommAlgCat.isLocalIso : ObjectProperty (CommAlgCat.{u} R) :=
   fun S ↦ Algebra.IsLocalIso R S
 
-/-- The object property on commutative `R`-algebras of being finitely presented. -/
-def CommAlgCat.finitePresentation : ObjectProperty (CommAlgCat.{u} R) :=
-  fun S ↦ RingHom.FinitePresentation (algebraMap R S)
-
 lemma CommAlgCat.isLocalIso_eq : isLocalIso R = RingHom.toObjectProperty RingHom.IsLocalIso R := by
   ext S
   exact RingHom.isLocalIso_algebraMap.symm
@@ -206,20 +202,14 @@ instance : (CommAlgCat.isLocalIso R).IsClosedUnderIsomorphisms := by
   rw [CommAlgCat.isLocalIso_eq]
   exact RingHom.IsLocalIso.respectsIso.isClosedUnderIsomorphisms_toObjectProperty R
 
+instance (I : Type u) [Finite I] :
+    (CommAlgCat.isLocalIso R).IsClosedUnderLimitsOfShape (Discrete I) :=
+  CommAlgCat.isClosedUnderLimitsOfShape_discrete_of_pi R (CommAlgCat.isLocalIso R) I fun A hA ↦ by
+    have (i : I) : Algebra.IsLocalIso R (A i) := hA i
+    exact Algebra.IsLocalIso.pi_of_finite R (fun i ↦ A i)
+
 instance : (CommAlgCat.isLocalIso R).IsClosedUnderFiniteProducts :=
-  .of_isClosedUnderLimitsOfShape fun ι ↦ by
-    intro
-    apply ObjectProperty.IsClosedUnderLimitsOfShape.mk'
-    rintro X ⟨F, hF⟩
-    let S : ι → CommAlgCat.{u} R := fun i ↦ F.obj ⟨i⟩
-    let natIso : F ≅ Discrete.functor S := Discrete.natIso (fun i ↦ Iso.refl _)
-    let isoPi : (CommAlgCat.piFan S).pt ≅ limit (Discrete.functor S) :=
-      (limit.isoLimitCone ⟨CommAlgCat.piFan S, CommAlgCat.isLimitPiFan S⟩).symm
-    let isoLim : limit (Discrete.functor S) ≅ limit F :=
-      (HasLimit.isoOfNatIso natIso).symm
-    apply (CommAlgCat.isLocalIso R).prop_of_iso (isoPi ≪≫ isoLim)
-    have inst (i : ι) : Algebra.IsLocalIso R (S i) := hF ⟨i⟩
-    exact Algebra.IsLocalIso.pi_of_finite R (fun i ↦ S i)
+  .of_isClosedUnderLimitsOfShape fun _ _ ↦ inferInstance
 
 /-- Étaleness is local on the target: if `s` spans the unit ideal of `S` and every
 `Localization.Away g` for `g ∈ s` is étale over `R`, then `S` is étale over `R`. -/
@@ -244,25 +234,14 @@ lemma Algebra.IsLocalIso.finitePresentation [Algebra.IsLocalIso R S] :
   have := Algebra.IsLocalIso.etale R S
   infer_instance
 
-/-- Finitely presented `R`-algebras are finitely presentable objects in `CommAlgCat R`. -/
-lemma CommAlgCat.finitePresentation_le_isFinitelyPresentable :
-    CommAlgCat.finitePresentation R ≤
-      ObjectProperty.isFinitelyPresentable.{u} (CommAlgCat.{u} R) := by
-  intro S hS
-  have hunder : IsFinitelyPresentable.{u} ((commAlgCatEquivUnder (.of R)).functor.obj S) :=
-    CommRingCat.isFinitelyPresentable_under _ _ hS
-  have : Fact (Cardinal.aleph0 : Cardinal.{u}).IsRegular := Cardinal.fact_isRegular_aleph0
-  exact (isCardinalPresentable_iff_of_isEquivalence (X := S) (κ := .aleph0)
-    (commAlgCatEquivUnder (.of R)).functor).mp hunder
-
 /-- Local isomorphisms are finitely presentable in `CommAlgCat R`. -/
 lemma CommAlgCat.isLocalIso_le_isFinitelyPresentable :
     CommAlgCat.isLocalIso R ≤
-      ObjectProperty.isFinitelyPresentable.{u} (CommAlgCat.{u} R) := fun S hS ↦
-  have : Algebra.IsLocalIso R S := hS
-  have := Algebra.IsLocalIso.finitePresentation R S
-  CommAlgCat.finitePresentation_le_isFinitelyPresentable R S
-    (RingHom.finitePresentation_algebraMap.mpr ‹_›)
+      ObjectProperty.isFinitelyPresentable.{u} (CommAlgCat.{u} R) :=
+  CommAlgCat.le_isFinitelyPresentable_of_finitePresentation R fun S hS ↦
+    have : Algebra.IsLocalIso R S := hS
+    have := Algebra.IsLocalIso.finitePresentation R S
+    RingHom.finitePresentation_algebraMap.mpr ‹_›
 
 /-- An algebra is ind-Zariski if it can be written as the filtered colimit of locally isomorphic
 algebras. -/
@@ -285,14 +264,8 @@ lemma of_equiv (e : S ≃ₐ[R] T) [IndZariski R S] : IndZariski R T := by
 instance pi {ι : Type u} [_root_.Finite ι] (S : ι → Type u) [∀ i, CommRing (S i)]
     [∀ i, Algebra R (S i)] [∀ i, Algebra.IndZariski R (S i)] : Algebra.IndZariski R (∀ i, S i) := by
   rw [iff_ind_isLocalIso]
-  apply ObjectProperty.LimitOfShape.prop (J := Discrete ι)
-  refine ⟨⟨Discrete.functor fun i ↦ .of R (S i),
-      Discrete.natTrans fun i ↦ CommAlgCat.ofHom (Pi.evalAlgHom _ _ _), ?_⟩, ?_⟩
-  · exact CommAlgCat.isLimitPiFan fun i ↦ .of R (S i)
-  · intro j
-    dsimp
-    rw [← iff_ind_isLocalIso]
-    infer_instance
+  exact CommAlgCat.ind_pi R (CommAlgCat.isLocalIso R) S fun i ↦
+    (iff_ind_isLocalIso R (S i)).mp inferInstance
 
 /-- The product of two ind-Zariski algebras is ind-Zariski. -/
 instance prod [Algebra.IndZariski R S] [Algebra.IndZariski R T] :
@@ -511,18 +484,25 @@ lemma iff_exists {R S : CommRingCat.{u}} (f : R ⟶ S) :
 lemma id : (RingHom.id R).IndZariski :=
   Algebra.IndZariski.refl
 
+lemma _root_.CommRingCat.isLocalIso_le_flat :
+    CommRingCat.isLocalIso.{u} ≤ CommRingCat.flat.{u} := by
+  intro X Y f hf
+  change f.hom.Flat
+  algebraize [f.hom]
+  have : Algebra.IsLocalIso X Y := hf
+  have := Algebra.IsLocalIso.flat X Y
+  rwa [← f.hom.algebraMap_toAlgebra, RingHom.flat_algebraMap_iff]
+
 /-- Local isomorphisms are finitely presentable morphisms in `CommRingCat`. -/
 lemma _root_.CommRingCat.isLocalIso_le_isFinitelyPresentable :
     RingHom.toMorphismProperty RingHom.IsLocalIso ≤
-      MorphismProperty.isFinitelyPresentable.{u} CommRingCat.{u} := by
-  intro X Y f hf
-  apply CommRingCat.isFinitelyPresentable_hom
-  have hf' : f.hom.IsLocalIso := hf
-  algebraize [f.hom]
-  have hloc : Algebra.IsLocalIso X Y := hf'
-  have := Algebra.IsLocalIso.finitePresentation X Y
-  rw [← f.hom.algebraMap_toAlgebra]
-  exact RingHom.finitePresentation_algebraMap.mpr ‹_›
+      MorphismProperty.isFinitelyPresentable.{u} CommRingCat.{u} :=
+  CommRingCat.le_isFinitelyPresentable_of_finitePresentation fun {X Y} f hf ↦ by
+    have hf' : f.hom.IsLocalIso := hf
+    algebraize [f.hom]
+    have : Algebra.IsLocalIso X Y := hf'
+    have := Algebra.IsLocalIso.finitePresentation X Y
+    rwa [← f.hom.algebraMap_toAlgebra, RingHom.finitePresentation_algebraMap]
 
 /-- Ind-Zariski is equivalent to ind-ind-Zariski. -/
 lemma iff_ind_indZariski (f : R →+* S) :

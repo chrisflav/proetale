@@ -105,3 +105,19 @@ instance isLocalIso_isStableUnderComposition :
   comp_mem _ _ hf hg := hg.comp hf
 
 end CategoryTheory.MorphismProperty
+
+namespace CommRingCat
+
+universe u
+
+/-- The morphism property of local isomorphisms in `CommRingCat`. -/
+abbrev isLocalIso : CategoryTheory.MorphismProperty CommRingCat.{u} :=
+  RingHom.toMorphismProperty RingHom.IsLocalIso
+
+instance : isLocalIso.{u}.IsMultiplicative where
+  id_mem R := by
+    change (RingHom.id R).IsLocalIso
+    exact RingHom.IsLocalIso.of_bijective Function.bijective_id
+  comp_mem {_ _ _} _ _ hf hg := RingHom.IsLocalIso.comp hg hf
+
+end CommRingCat

@@ -45,10 +45,6 @@ noncomputable section
 
 namespace CommRingCat
 
-/-- The morphism property of local isomorphisms in `CommRingCat`. -/
-abbrev isLocalIso : MorphismProperty CommRingCat.{u} :=
-  RingHom.toMorphismProperty RingHom.IsLocalIso
-
 lemma isLocalIso_le_etale : isLocalIso.{u} ≤ etale.{u} := by
   intro X Y f hf
   change f.hom.Etale
@@ -56,12 +52,6 @@ lemma isLocalIso_le_etale : isLocalIso.{u} ≤ etale.{u} := by
   have : Algebra.IsLocalIso X Y := hf
   have : Algebra.Etale X Y := Algebra.IsLocalIso.etale X Y
   rwa [← f.hom.algebraMap_toAlgebra, RingHom.etale_algebraMap]
-
-instance : isLocalIso.{u}.IsMultiplicative where
-  id_mem R := by
-    change (RingHom.id R).IsLocalIso
-    exact RingHom.IsLocalIso.of_bijective Function.bijective_id
-  comp_mem {_ _ _} _ _ hf hg := RingHom.IsLocalIso.comp hg hf
 
 instance (R : CommRingCat.{u}) :
     EssentiallySmall.{u} (MorphismProperty.Under isLocalIso.{u} ⊤ R) :=

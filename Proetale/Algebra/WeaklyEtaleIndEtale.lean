@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Christian Merten
 -/
 import Mathlib.RingTheory.LocalProperties.Exactness
+import Proetale.Algebra.HenselianLocalRing
 import Proetale.Algebra.IndWeaklyEtale
 import Proetale.Algebra.WContractibleCover
 

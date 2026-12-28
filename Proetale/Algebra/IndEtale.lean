@@ -70,26 +70,18 @@ instance : (CommAlgCat.etale.{u} R).IsClosedUnderIsomorphisms := by
 
 /-- Étale algebras are closed under finite products. -/
 instance (I : Type u) [Finite I] :
-    (CommAlgCat.etale.{u} R).IsClosedUnderLimitsOfShape (Discrete I) where
-  limitsOfShape_le := by
-    rintro X ⟨h⟩
-    have (i : I) : Algebra.Etale R (h.diag.obj ⟨i⟩) := h.prop_diag_obj _
-    have hpi : (CommAlgCat.etale.{u} R) (CommAlgCat.of R (∀ i, h.diag.obj ⟨i⟩)) :=
-      inferInstanceAs (Algebra.Etale R _)
-    exact (CommAlgCat.etale.{u} R).prop_of_iso
-      (h.isLimit.conePointsIsoOfNatIso
-        (CommAlgCat.isLimitPiFan fun i ↦ h.diag.obj ⟨i⟩) Discrete.natIsoFunctor).symm hpi
+    (CommAlgCat.etale.{u} R).IsClosedUnderLimitsOfShape (Discrete I) :=
+  CommAlgCat.isClosedUnderLimitsOfShape_discrete_of_pi R (CommAlgCat.etale R) I fun A hA ↦ by
+    have (i : I) : Algebra.Etale R (A i) := hA i
+    exact inferInstanceAs (Algebra.Etale R _)
 
 /-- Finite products of ind-étale algebras are ind-étale. -/
 instance pi {I : Type u} [Finite I] (A : I → Type u) [∀ i, CommRing (A i)]
     [∀ i, Algebra R (A i)] [∀ i, IndEtale R (A i)] :
     IndEtale R (∀ i, A i) := by
   rw [iff_ind_etale]
-  have hprop (i : I) : ObjectProperty.ind.{u} (CommAlgCat.etale R) (.of R (A i)) :=
+  exact CommAlgCat.ind_pi R (CommAlgCat.etale R) A fun i ↦
     (iff_ind_etale R (A i)).mp inferInstance
-  exact ObjectProperty.prop_of_isLimit
-    (P := ObjectProperty.ind.{u} (CommAlgCat.etale R))
-    (CommAlgCat.isLimitPiFan fun i ↦ CommAlgCat.of R (A i)) (fun ⟨i⟩ ↦ hprop i)
 
 lemma isLocalIso_le_etale (R : Type u) [CommRing R] :
     CommAlgCat.isLocalIso R ≤ CommAlgCat.etale R := fun X hX ↦
@@ -354,14 +346,18 @@ lemma comp {T : Type u} [CommRing T] {g : S →+* T} {f : R →+* S} (hg : g.Ind
   rw [CommRingCat.ofHom_comp]
   exact (MorphismProperty.ind.{u} CommRingCat.etale).comp_mem _ _ hf hg
 
+lemma _root_.CommRingCat.etale_le_flat :
+    CommRingCat.etale.{u} ≤ CommRingCat.flat.{u} := by
+  intro X Y f hf
+  change f.hom.Flat
+  algebraize [f.hom]
+  have : Algebra.Etale X Y := hf
+  rw [← f.hom.algebraMap_toAlgebra, RingHom.flat_algebraMap_iff]
+  infer_instance
+
 /-- Ind-étale ring homomorphisms are stable under base change. -/
-lemma isStableUnderBaseChange : IsStableUnderBaseChange IndEtale := by
-  intro R S R' S' _ _ _ _ _ _ _ _ _ _ _ hpush hRS
-  rw [iff_ind_etale] at hRS ⊢
-  rw [← CommRingCat.isPushout_iff_isPushout] at hpush
-  exact (inferInstance :
-    (MorphismProperty.ind CommRingCat.etale).IsStableUnderCobaseChange).of_isPushout
-    hpush.flip hRS
+lemma isStableUnderBaseChange : IsStableUnderBaseChange IndEtale :=
+  RingHom.isStableUnderBaseChange_of_ind iff_ind_etale
 
 /-- Ind-étale is equivalent to ind-ind-étale. -/
 lemma iff_ind_indEtale (f : R →+* S) :
