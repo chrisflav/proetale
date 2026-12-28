@@ -3,32 +3,25 @@ Copyright (c) 2026 Christian Merten. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Christian Merten
 -/
-import Proetale.Mathlib.CategoryTheory.Sites.SheafCohomology.Cartan
-import Proetale.Topology.Comparison.CechColimit
-import Proetale.Topology.Comparison.SectionsColimit
-import Proetale.Topology.Comparison.FreeSheaf
+import Proetale.Pro.CohomologyComparison
+import Proetale.Topology.Comparison.Affine
 
 /-!
 # Acyclicity of pullbacks of injective sheaves on affine pro-étale objects
 
 For an injective abelian sheaf `I` on the small étale site of a scheme `S`, the pullback
 `ν^*I` to the pro-étale site has vanishing higher cohomology on every affine pro-étale
-object. This is the key analytic input in the comparison of étale and pro-étale cohomology
-([BS15, proof of Corollary 5.1.6]).
+object ([BS15, proof of Corollary 5.1.6]).
 
-The proof is via Cartan's criterion (`CategoryTheory.Sheaf.ext_free_eq_zero_of_cech`):
-every covering sieve of an affine pro-étale object refines through a single surjection
-`q : W ⟶ U` between affine pro-étale objects which admits a relative limit presentation by
-surjective étale covers at finite levels; the Čech complex of `ν^*I` along `q` is the
-filtered colimit of the Čech complexes of `I` along the finite-level covers, each of which
-is exact because `I` is injective.
+This file supplies the geometric cover-refinement input (every pro-étale covering sieve of an
+affine pro-étale object refines through a single affine pro-étale surjection decomposing into
+finitely many disjoint opens whose free abelian sheaves sum to `ℤ[W]`) and instantiates
+`CategoryTheory.ProSite.subsingleton_ext_sheafPullback_injective`.
 -/
 
 universe u
 
 open CategoryTheory Limits Opposite Abelian
-
-open scoped Simplicial
 
 namespace AlgebraicGeometry.Scheme
 
@@ -36,16 +29,7 @@ variable {S : Scheme.{u}}
 
 namespace AffineProEt
 
-/-- Regard a pro-étale object with pro-affine-étale structure morphism as an object of the
-affine pro-étale site. -/
-def ofProEt (X : S.ProEt) (hX : proAffineEtale X.hom) : S.AffineProEt :=
-  AffineProEt.mk X.hom hX
-
-lemma toProEt_obj_ofProEt (X : S.ProEt) (hX : proAffineEtale X.hom) :
-    (AffineProEt.toProEt S).obj (ofProEt X hX) = X :=
-  rfl
-
-/-- **(D1)** Every covering sieve of an affine pro-étale object contains a finite jointly
+/-- Every covering sieve of an affine pro-étale object contains a finite jointly
 surjective family which factors through a single surjective morphism `q : W ⟶ U₀` whose
 source decomposes into finitely many disjoint open pieces mapping into the sieve. -/
 lemma exists_singleton_refinement (U₀ : S.AffineProEt)
@@ -59,8 +43,6 @@ lemma exists_singleton_refinement (U₀ : S.AffineProEt)
       (∀ x : W.left, ∃ k, x ∈ Set.range ((j k).left.base)) ∧
       (Pairwise fun k l ↦ Disjoint (Set.range ((j k).left.base))
         (Set.range ((j l).left.base))) := by
-  -- The pullback of `R` to the affine pro-étale site is a covering sieve, since the
-  -- affine pro-étale site is a dense subsite of the pro-étale site.
   have hR' : R.functorPullback (AffineProEt.toProEt S) ∈ AffineProEt.topology S U₀ :=
     (Functor.mem_inducedTopology_iff_of_isCoverDense (AffineProEt.toProEt S)
       (ProEt.topology S) _).mpr
@@ -86,108 +68,6 @@ lemma generate_singleton_toProEt_map_mem {W U₀ : S.AffineProEt} (q : W ⟶ U�
   have : Surjective q.left := hq
   exact Scheme.Hom.singleton_mem_propQCPrecoverage (f := q.left) inferInstance
 
-/-- The structure morphism of the `(n+1)`-fold fibre product of `W` over `U₀` in the
-pro-étale site is pro-affine-étale, by induction on `n` using closure of pro-affine-étale
-structure maps under binary pullbacks. -/
-lemma proAffineEtale_widePullback_hom {W U₀ : S.AffineProEt} (q : W ⟶ U₀) (n : ℕ) :
-    proAffineEtale (widePullback ((AffineProEt.toProEt S).obj U₀)
-      (fun _ : Fin (n + 1) ↦ (AffineProEt.toProEt S).obj W)
-      (fun _ ↦ (AffineProEt.toProEt S).map q)).hom := by
-  induction n with
-  | zero =>
-    -- The unary wide pullback is isomorphic to `W` via the projection.
-    set g := (AffineProEt.toProEt S).map q
-    let l : (AffineProEt.toProEt S).obj W ⟶
-        widePullback ((AffineProEt.toProEt S).obj U₀)
-          (fun _ : Fin 1 ↦ (AffineProEt.toProEt S).obj W) (fun _ ↦ g) :=
-      WidePullback.lift g (fun _ ↦ 𝟙 _) (fun _ ↦ Category.id_comp g)
-    have h1 : WidePullback.π (fun _ : Fin 1 ↦ g) 0 ≫ l = 𝟙 _ := by
-      apply WidePullback.hom_ext
-      · intro i
-        obtain rfl : i = 0 := Subsingleton.elim _ _
-        rw [Category.assoc, WidePullback.lift_π, Category.comp_id, Category.id_comp]
-      · rw [Category.assoc, WidePullback.lift_base, WidePullback.π_arrow, Category.id_comp]
-    have h2 : l ≫ WidePullback.π (fun _ : Fin 1 ↦ g) 0 = 𝟙 _ :=
-      WidePullback.lift_π _ _ _ _ 0
-    have : IsIso (WidePullback.π (fun _ : Fin 1 ↦ g) 0) := ⟨l, h1, h2⟩
-    have : IsIso (WidePullback.π (fun _ : Fin 1 ↦ g) 0).left :=
-      inferInstanceAs (IsIso ((ProEt.forget S ⋙ Over.forget S).map
-        (WidePullback.π (fun _ : Fin 1 ↦ g) 0)))
-    have hw : (WidePullback.π (fun _ : Fin 1 ↦ g) 0).left ≫
-        ((AffineProEt.toProEt S).obj W).hom =
-          (widePullback ((AffineProEt.toProEt S).obj U₀)
-            (fun _ : Fin 1 ↦ (AffineProEt.toProEt S).obj W) (fun _ ↦ g)).hom :=
-      MorphismProperty.Over.w _
-    rw [← hw]
-    exact (MorphismProperty.cancel_left_of_respectsIso proAffineEtale _ _).mpr W.prop
-  | succ n ih =>
-    set g := (AffineProEt.toProEt S).map q
-    -- The restriction morphism forgetting the first coordinate.
-    let r : widePullback ((AffineProEt.toProEt S).obj U₀)
-          (fun _ : Fin (n + 2) ↦ (AffineProEt.toProEt S).obj W) (fun _ ↦ g) ⟶
-        widePullback ((AffineProEt.toProEt S).obj U₀)
-          (fun _ : Fin (n + 1) ↦ (AffineProEt.toProEt S).obj W) (fun _ ↦ g) :=
-      WidePullback.lift (WidePullback.base _)
-        (fun i ↦ WidePullback.π _ i.succ) (fun i ↦ WidePullback.π_arrow _ _)
-    have hsq : WidePullback.π (fun _ : Fin (n + 2) ↦ g) 0 ≫ g =
-        r ≫ WidePullback.base _ := by
-      rw [WidePullback.π_arrow, WidePullback.lift_base]
-    -- The `(n+2)`-fold fibre product is the binary pullback of the `(n+1)`-fold one with `W`.
-    have hpb : IsPullback (WidePullback.π (fun _ : Fin (n + 2) ↦ g) 0) r g
-        (WidePullback.base _) := by
-      refine IsPullback.of_isLimit (PullbackCone.IsLimit.mk hsq
-        (fun s ↦ WidePullback.lift (s.snd ≫ WidePullback.base _)
-          (fun i ↦ Fin.cases s.fst (fun i' ↦ s.snd ≫ WidePullback.π _ i') i) ?_)
-        (fun s ↦ ?_) (fun s ↦ ?_) (fun s m hm₁ hm₂ ↦ ?_))
-      · intro i
-        induction i using Fin.cases with
-        | zero => simpa using s.condition
-        | succ i' => simp only [Fin.cases_succ, Category.assoc, WidePullback.π_arrow]
-      · simp only [WidePullback.lift_π, Fin.cases_zero]
-      · apply WidePullback.hom_ext
-        · intro i
-          rw [Category.assoc,
-            show r ≫ WidePullback.π _ i = WidePullback.π _ i.succ from
-              WidePullback.lift_π _ _ _ _ i,
-            WidePullback.lift_π]
-          simp
-        · rw [Category.assoc,
-            show r ≫ WidePullback.base _ = WidePullback.base _ from
-              WidePullback.lift_base _ _ _ _,
-            WidePullback.lift_base]
-      · apply WidePullback.hom_ext
-        · intro i
-          rw [WidePullback.lift_π]
-          induction i using Fin.cases with
-          | zero => simpa using hm₁
-          | succ i' =>
-            have h3 : m ≫ WidePullback.π _ i'.succ = m ≫ r ≫ WidePullback.π _ i' := by
-              rw [show r ≫ WidePullback.π _ i' = WidePullback.π _ i'.succ from
-                WidePullback.lift_π _ _ _ _ i']
-            rw [h3, ← Category.assoc, hm₂]
-            simp
-        · rw [WidePullback.lift_base]
-          have h3 : m ≫ WidePullback.base _ = m ≫ r ≫ WidePullback.base _ := by
-            rw [show r ≫ WidePullback.base _ = WidePullback.base _ from
-              WidePullback.lift_base _ _ _ _]
-          rw [h3, ← Category.assoc, hm₂]
-    -- Transfer to `Over S` and apply closure of pro-affine-étale structure maps
-    -- under pullbacks.
-    have hpbO := hpb.map (ProEt.forget S)
-    refine ObjectProperty.prop_of_isLimit (P := proAffineEtale.overObj (X := S))
-      hpbO.isLimit ?_
-    rintro (_ | _ | _)
-    · exact U₀.prop
-    · exact W.prop
-    · exact ih
-
-/-- **(D2)** The Čech nerve of a morphism of affine pro-étale objects consists of objects
-with pro-affine-étale structure morphism. -/
-lemma proAffineEtale_cechNerve_hom {W U₀ : S.AffineProEt} (q : W ⟶ U₀) (n : ℕ) :
-    proAffineEtale
-      ((Arrow.mk ((AffineProEt.toProEt S).map q)).cechNerve.obj (op ⦋n⦌)).hom :=
-  proAffineEtale_widePullback_hom q n
-
 /-- A jointly surjective family of open immersions in the pro-étale site generates a
 covering sieve for the pro-étale topology. -/
 lemma _root_.AlgebraicGeometry.Scheme.ProEt.generate_ofArrows_mem_topology
@@ -203,16 +83,12 @@ lemma _root_.AlgebraicGeometry.Scheme.ProEt.generate_ofArrows_mem_topology
   rw [Scheme.ofArrows_mem_precoverage_iff]
   exact ⟨hsurj, hoi⟩
 
-/-- Coproducts of abelian sheaves on the pro-étale site indexed by a `u`-small type.
-Typeclass search for this instance is catastrophically slow (it explores
-countable-coproduct candidate paths and explodes in `whnf`), so we register the
-generic instance explicitly. -/
+/-- Coproducts of abelian sheaves on the pro-étale site indexed by a `u`-small type. -/
 instance (ι : Type u) :
     HasColimitsOfShape (Discrete ι) (Sheaf (ProEt.topology S) Ab.{u + 1}) :=
   Sheaf.instHasColimitsOfShape
 
-/-- Finite biproducts of abelian sheaves on the pro-étale site. Typeclass search fails
-to find this through the `Abelian` instance, so we register it explicitly. -/
+/-- Finite biproducts of abelian sheaves on the pro-étale site. -/
 instance : HasFiniteBiproducts (Sheaf (ProEt.topology S) Ab.{u + 1}) :=
   Abelian.hasFiniteBiproducts
 
@@ -232,12 +108,10 @@ lemma isIso_sigmaDesc_freeAbelianSheafFunctor_map {W : S.AffineProEt}
     IsIso (Sigma.desc fun k ↦ (freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).map
       ((AffineProEt.toProEt S).map (j k))) := by
   classical
-  -- The comparison map of presheaves of types from the coproduct of the pieces to `W`.
   let y : ι → ((S.ProEt)ᵒᵖ ⥤ Type (u + 1)) :=
     fun k ↦ uliftYoneda.{u + 1}.obj ((AffineProEt.toProEt S).obj (V k))
   let φ : (∐ y) ⟶ uliftYoneda.{u + 1}.obj ((AffineProEt.toProEt S).obj W) :=
     Sigma.desc fun k ↦ uliftYoneda.{u + 1}.map ((AffineProEt.toProEt S).map (j k))
-  -- Sections of the coproduct come from the components.
   have jointly_surj : ∀ (T : (S.ProEt)ᵒᵖ) (x : ToType ((∐ y).obj T)),
       ∃ (k : ι) (z : ToType ((y k).obj T)), (Sigma.ι y k).app T z = x := by
     intro T x
@@ -246,7 +120,6 @@ lemma isIso_sigmaDesc_freeAbelianSheafFunctor_map {W : S.AffineProEt}
       (isColimitOfPreserves ((CategoryTheory.evaluation (S.ProEt)ᵒᵖ (Type (u + 1))).obj T)
         (colimit.isColimit (Discrete.functor y))) x
     exact ⟨k, z, hz⟩
-  -- The comparison map evaluated on a component.
   have happ : ∀ (k : ι) (T : (S.ProEt)ᵒᵖ) (z : ToType ((y k).obj T)),
       φ.app T ((Sigma.ι y k).app T z) =
         (uliftYoneda.{u + 1}.map ((AffineProEt.toProEt S).map (j k))).app T z := by
@@ -258,7 +131,6 @@ lemma isIso_sigmaDesc_freeAbelianSheafFunctor_map {W : S.AffineProEt}
       _ = ((Sigma.ι y k ≫ φ).app T) z := by rw [NatTrans.comp_app]
       _ = (uliftYoneda.{u + 1}.map ((AffineProEt.toProEt S).map (j k))).app T z :=
           ConcreteCategory.congr_hom h z
-  -- The comparison map is locally surjective: the pieces pull back to a Zariski cover.
   have : Presheaf.IsLocallySurjective (ProEt.topology S) φ := by
     constructor
     intro T s
@@ -287,7 +159,6 @@ lemma isIso_sigmaDesc_freeAbelianSheafFunctor_map {W : S.AffineProEt}
       ULift.up ((h' ≫ pullback.fst s.down ((AffineProEt.toProEt S).map (j k))) ≫ s.down)
     refine congrArg ULift.up ?_
     rw [Category.assoc, Category.assoc, ← pullback.condition]
-  -- The comparison map is locally injective, by disjointness of the pieces.
   have : Presheaf.IsLocallyInjective (ProEt.topology S) φ := by
     constructor
     intro T x₁ x₂ hx
@@ -303,8 +174,7 @@ lemma isIso_sigmaDesc_freeAbelianSheafFunctor_map {W : S.AffineProEt}
         rw [← hz₂, happ]; rfl
       exact congrArg ULift.down (e₁.symm.trans (hx.trans e₂))
     by_cases hk : k₁ = k₂
-    · -- equal indices: the two sections agree since the piece is a monomorphism
-      subst hk
+    · subst hk
       have hm : Mono ((j k₁).left) := inferInstance
       have : Mono ((AffineProEt.toProEt S).map (j k₁)) :=
         Functor.mono_of_mono_map (F := ProEt.forget S ⋙ Over.forget S)
@@ -312,33 +182,26 @@ lemma isIso_sigmaDesc_freeAbelianSheafFunctor_map {W : S.AffineProEt}
       have hzz : z₁ = z₂ := ULift.ext ((cancel_mono _).mp heq)
       rw [← hz₁, ← hz₂, hzz, Presheaf.equalizerSieve_self_eq_top]
       exact (ProEt.topology S).top_mem _
-    · -- distinct indices: the object is empty by disjointness of the pieces
-      have : IsEmpty T.unop.left := by
+    · have : IsEmpty T.unop.left := by
         constructor
         intro t
         have h1 : (j k₁).left.base (z₁.down.left.base t) =
-            (j k₂).left.base (z₂.down.left.base t) := by
-          have h2 := congrArg
-            (fun (m : T.unop ⟶ (AffineProEt.toProEt S).obj W) ↦ m.left.base t) heq
-          exact h2
+            (j k₂).left.base (z₂.down.left.base t) :=
+          congrArg (fun (m : T.unop ⟶ (AffineProEt.toProEt S).obj W) ↦ m.left.base t) heq
         exact Set.disjoint_left.mp (hdisj hk) ⟨_, rfl⟩ ⟨_, h1.symm⟩
       exact (ProEt.topology S).superset_covering bot_le (ProEt.bot_mem_topology T.unop)
-  -- Hence the comparison map of free abelian sheaves is an isomorphism.
-  have hWφ : (ProEt.topology S).W φ :=
-    (ProEt.topology S).W_of_isLocallyBijective φ
+  have hWφ : (ProEt.topology S).W φ := (ProEt.topology S).W_of_isLocallyBijective φ
   have hW2 : (ProEt.topology S).W (Functor.whiskerRight φ AddCommGrpCat.free.{u + 1}) :=
     hWφ.whiskerRight_free
   have hiso : IsIso ((presheafToSheaf (ProEt.topology S) Ab.{u + 1}).map
       (Functor.whiskerRight φ AddCommGrpCat.free.{u + 1})) := by
     rw [← GrothendieckTopology.W_iff]
     exact hW2
-  -- The sheaf-level comparison map from the coproduct of the free sheaves on the pieces.
   let L₁ := (Functor.whiskeringRight (S.ProEt)ᵒᵖ (Type (u + 1)) Ab.{u + 1}).obj
     AddCommGrpCat.free.{u + 1}
   have : L₁.IsLeftAdjoint :=
     (Adjunction.whiskerRight (S.ProEt)ᵒᵖ AddCommGrpCat.adj.{u + 1}).isLeftAdjoint
-  have : IsIso ((presheafToSheaf (ProEt.topology S) Ab.{u + 1}).map
-      (L₁.map φ)) := hiso
+  have : IsIso ((presheafToSheaf (ProEt.topology S) Ab.{u + 1}).map (L₁.map φ)) := hiso
   have hceq : (Sigma.desc fun k ↦ (freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).map
         ((AffineProEt.toProEt S).map (j k))) =
       sigmaComparison (presheafToSheaf (ProEt.topology S) Ab.{u + 1})
@@ -366,64 +229,6 @@ lemma isIso_sigmaDesc_freeAbelianSheafFunctor_map {W : S.AffineProEt}
   rw [hceq]
   infer_instance
 
-/-- **(D4)** If an `Ext`-class on `U₀` vanishes on the finitely many disjoint pieces of a
-decomposition of `W`, it vanishes after restriction along `q : W ⟶ U₀`. -/
-lemma ext_comp_eq_zero_of_components {W U₀ : S.AffineProEt} (q : W ⟶ U₀)
-    {ι : Type u} [Finite ι] (V : ι → S.AffineProEt) (j : ∀ k, V k ⟶ W)
-    (hoi : ∀ k, IsOpenImmersion (j k).left)
-    (hcov : ∀ x : W.left, ∃ k, x ∈ Set.range ((j k).left.base))
-    (hdisj : Pairwise fun k l ↦ Disjoint (Set.range ((j k).left.base))
-      (Set.range ((j l).left.base)))
-    (F : Sheaf (ProEt.topology S) Ab.{u + 1}) (p : ℕ)
-    (ξ : Ext ((freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).obj
-      ((AffineProEt.toProEt S).obj U₀)) F (p + 1))
-    (hcomp : ∀ k, (Ext.mk₀ ((freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).map
-      ((AffineProEt.toProEt S).map (j k ≫ q)))).comp ξ (zero_add (p + 1)) = 0) :
-    (Ext.mk₀ ((freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).map
-      ((AffineProEt.toProEt S).map q))).comp ξ (zero_add (p + 1)) = 0 := by
-  classical
-  cases nonempty_fintype ι
-  have : IsIso (Sigma.desc fun k ↦
-      (freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).map
-        ((AffineProEt.toProEt S).map (j k))) :=
-    isIso_sigmaDesc_freeAbelianSheafFunctor_map V j hoi hcov hdisj
-  -- Convert to a biproduct and conclude by additivity of `Ext` in the first variable.
-  let Fk : ι → Sheaf (ProEt.topology S) Ab.{u + 1} :=
-    fun k ↦ (freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).obj
-      ((AffineProEt.toProEt S).obj (V k))
-  let d : (⨁ Fk) ⟶
-      (freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).obj ((AffineProEt.toProEt S).obj W) :=
-    (biproduct.isoCoproduct Fk).hom ≫ Sigma.desc fun k ↦
-      (freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).map ((AffineProEt.toProEt S).map (j k))
-  have : IsIso d := by
-    dsimp only [d]
-    infer_instance
-  have hdk : ∀ k, biproduct.ι Fk k ≫ d =
-      (freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).map
-        ((AffineProEt.toProEt S).map (j k)) := by
-    intro k
-    dsimp only [d]
-    rw [biproduct.isoCoproduct_hom, biproduct.ι_desc_assoc, Sigma.ι_comp_desc]
-  set η := (Ext.mk₀ d).comp
-    ((Ext.mk₀ ((freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).map
-      ((AffineProEt.toProEt S).map q))).comp ξ (zero_add (p + 1))) (zero_add (p + 1))
-    with hη
-  have hcomps : ∀ k, (Ext.mk₀ (biproduct.ι Fk k)).comp η (zero_add (p + 1)) = 0 := by
-    intro k
-    rw [hη, Ext.mk₀_comp_mk₀_assoc, hdk k, Ext.mk₀_comp_mk₀_assoc, ← Functor.map_comp,
-      ← Functor.map_comp]
-    exact hcomp k
-  have hη0 : η = 0 := by
-    refine (Ext.biproductAddEquiv (biproduct.isBilimit Fk) F (p + 1)).injective ?_
-    rw [map_zero]
-    funext k
-    exact hcomps k
-  have hfin : (Ext.mk₀ (inv d)).comp η (zero_add (p + 1)) =
-      (Ext.mk₀ ((freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).map
-        ((AffineProEt.toProEt S).map q))).comp ξ (zero_add (p + 1)) := by
-    rw [hη, Ext.mk₀_comp_mk₀_assoc, IsIso.inv_hom_id, Ext.mk₀_id_comp]
-  rw [← hfin, hη0, Ext.comp_zero]
-
 end AffineProEt
 
 variable (S)
@@ -436,18 +241,21 @@ theorem ProEt.subsingleton_ext_sheafPullback_injective
     Subsingleton (Ext
       ((freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).obj ((AffineProEt.toProEt S).obj U))
       ((ProEt.sheafPullback S Ab.{u + 1}).obj I) (n + 1)) := by
-  refine subsingleton_of_forall_eq 0 fun ξ ↦ ?_
-  refine Sheaf.ext_free_eq_zero_of_cech.{u + 1, u + 1} (fun X ↦ proAffineEtale X.hom)
-    ((ProEt.sheafPullback S Ab.{u + 1}).obj I) ?_ n
-    (by simpa using U.prop) ξ
-  intro X hX R hR
-  obtain ⟨W, q, ι, _, V, j, hq, hmem, hoi, hcov, hdisj⟩ :=
-    AffineProEt.exists_singleton_refinement (AffineProEt.ofProEt X hX) hR
-  refine ⟨_, (AffineProEt.toProEt S).map q,
+  have : PreservesFilteredColimitsOfSize.{u, u} (CategoryTheory.forget Ab.{u + 1}) :=
+    preservesFilteredColimitsOfSize_shrink.{u, u + 1, u, u + 1} _
+  refine ProSite.subsingleton_ext_sheafPullback_injective.{u + 1, u + 1, u, u}
+    (AffineEtale.toAffineProEt S) (AffineEtale.Spec S) (AffineProEt.toProEt S) (toProEtale S)
+    (AffineEtale.toAffineProEtCompToProEtIso S) (AffineProEt.topology S) S.smallEtaleTopology
+    (ProEt.topology S)
+    (fun G ↦ isSheaf_lan_toProEtale S G.obj G.property)
+    (fun G ↦ ProEt.preservesRelativeFilteredColimits_lan_toProEtale S G.obj)
+    (fun U₀ R hR ↦ ?_) I hI U n
+  obtain ⟨W, q, ι, hfin, V, j, hq, hmem, hoi, hcov, hdisj⟩ :=
+    AffineProEt.exists_singleton_refinement U₀ hR
+  exact ⟨W, q, ι, hfin, fun k ↦ (AffineProEt.toProEt S).obj (V k),
+    fun k ↦ (AffineProEt.toProEt S).map (j k), inferInstance, inferInstance,
     AffineProEt.generate_singleton_toProEt_map_mem q hq,
-    fun n ↦ AffineProEt.proAffineEtale_cechNerve_hom q n,
-    fun m φ hφ ↦ AffineProEt.exists_coboundary q hq I hI m φ hφ,
-    fun p ξ' hξ' ↦ AffineProEt.ext_comp_eq_zero_of_components q V j hoi hcov hdisj _ p ξ'
-      fun k ↦ hξ' _ (hmem k)⟩
+    fun k ↦ by rw [← Functor.map_comp]; exact hmem k,
+    AffineProEt.isIso_sigmaDesc_freeAbelianSheafFunctor_map V j hoi hcov hdisj⟩
 
 end AlgebraicGeometry.Scheme

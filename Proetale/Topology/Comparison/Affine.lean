@@ -8,8 +8,7 @@ import Proetale.Mathlib.AlgebraicGeometry.AffineTransitionLimit
 import Proetale.Mathlib.CategoryTheory.Comma.ArrowRefinement
 import Proetale.Mathlib.CategoryTheory.Comma.StructuredArrow.Basic
 import Proetale.Mathlib.CategoryTheory.Sites.Sheafification
-import Proetale.Pro.Generating
-import Proetale.Pro.PresheafColimit
+import Proetale.Pro.SiteComparison
 import Proetale.Topology.Comparison.AffineProEt
 
 /-!
@@ -299,6 +298,9 @@ lemma exists_relativeLimitPresentation_hom {X Y : S.AffineProEt} (f : X ⟶ Y) :
     change f.left ≫ _ = _ ≫ _
     simpa [AffineEtale.homMk] using this
 
+instance : Functor.IsPro.{u} (AffineEtale.toAffineProEt S) :=
+  ⟨fun f ↦ exists_relativeLimitPresentation_hom S f⟩
+
 instance : PreservesLimitsOfShape WalkingCospan (AffineEtale.Spec S) :=
   inferInstanceAs <| PreservesLimitsOfShape WalkingCospan
     (MorphismProperty.CostructuredArrow.toOver @Etale Scheme.Spec S)
@@ -378,73 +380,24 @@ lemma singleton_inf_le_relativelyPresentable :
       GY ((toScheme S).mapCone pY.cone) GX ((toScheme S).mapCone pX.cone) hcX g k
       (hopen k).isOpen_range hsurjlim
     exact ⟨m, w, hw⟩
-  -- The refinement index category.
+  -- The refinement index category and pullback presentation via `arrowRefinement`.
   have hAcof : IsCofiltered Φ.FullSubcategory :=
     CategoryTheory.ArrowRefinement.isCofiltered Φ hpre hex
-  have := CategoryTheory.ArrowRefinement.initial_leftFunc Φ hpre hex
-  have := CategoryTheory.ArrowRefinement.initial_rightFunc Φ hpre hex
-  -- Presentations over the refinement category.
-  let presBase := pX.precomp (Φ.ι ⋙ Arrow.leftFunc)
-  let presXc := pX.precomp (Φ.ι ⋙ Arrow.rightFunc)
-  let presYc := pY.precomp (Φ.ι ⋙ Arrow.rightFunc)
-  -- The transition `Hom` from `presBase` to `presXc`, with `map = 𝟙 X`.
-  let pfT : presBase.Hom presXc :=
-    { natTrans :=
-      { app := fun u ↦ pX.diag.map u.obj.hom
-        naturality := fun u v m ↦
-          (pX.diag.map_comp m.hom.left v.obj.hom).symm.trans
-            ((congrArg pX.diag.map (CategoryTheory.Arrow.w m.hom)).trans
-              (pX.diag.map_comp u.obj.hom m.hom.right)) } }
-  have hpfT : pfT.map = 𝟙 X := by
-    apply presXc.isLimit.hom_ext
-    intro u
-    rw [RelativeLimitPresentation.Hom.map_π, Category.id_comp]
-    have h2 := pX.π.naturality u.obj.hom
-    simp only [Functor.const_obj_obj, Functor.const_obj_map, Category.id_comp,
-      Functor.comp_map] at h2
-    exact (Category.id_comp _).trans h2.symm
-  -- The level-wise comparison `Hom` from `presYc` to `presXc`, with `map = hom.map`.
-  let homc : presYc.Hom presXc :=
-    { natTrans := Functor.whiskerLeft (Φ.ι ⋙ Arrow.rightFunc) hom.natTrans }
-  have hhomc : homc.map = hom.map := by
-    apply presXc.isLimit.hom_ext
-    intro u
-    rw [RelativeLimitPresentation.Hom.map_π]
-    exact (Category.id_comp _).trans
-      (((hom.map_π ((Φ.ι ⋙ Arrow.rightFunc).obj u)).symm).trans (Category.comp_id _).symm)
-  -- The pullback cone exhibiting `Y` as `X ×_X Y`.
-  have hP : IsPullback hom.map (𝟙 Y) (𝟙 X) hom.map :=
-    IsPullback.of_vert_isIso ⟨by simp⟩
-  -- The presentation of `Y` by level-wise pullbacks.
-  let presPull : RelativeLimitPresentation Φ.FullSubcategory
-      (AffineEtale.toAffineProEt S) Y :=
-    RelativeLimitPresentation.pullback (F := AffineEtale.toAffineProEt S)
-      (𝟙 X) hom.map hP.cone hP.isLimit
-      presBase presYc presXc pfT homc hpfT hhomc
-  -- The covering `Hom` from `presPull` to `presBase`, with `map = hom.map`.
+  let presBase := pX.arrowRefinementBase (AffineEtale.toAffineProEt S) Φ hpre hex
+  let presPull := pX.arrowRefinementPullback (AffineEtale.toAffineProEt S) pY hom Φ hpre hex
   let coverHom : presPull.Hom presBase :=
-    { natTrans :=
-      { app := fun u ↦ pullback.fst (pfT.natTrans.app u) (homc.natTrans.app u)
-        naturality := fun u v m ↦ by
-          dsimp [presPull]
-          simp } }
-  have hcover : coverHom.map = hom.map := by
-    apply presBase.isLimit.hom_ext
-    intro u
-    rw [RelativeLimitPresentation.Hom.map_π]
-    dsimp only [coverHom, presPull, RelativeLimitPresentation.pullback]
-    rw [IsPullback.lift_fst]
-    have h2 : hP.cone.fst = hom.map := rfl
-    rw [h2]
+    pX.arrowRefinementHom (AffineEtale.toAffineProEt S) pY hom Φ hpre hex
+  have hcover : coverHom.map = hom.map :=
+    pX.arrowRefinementHom_map (AffineEtale.toAffineProEt S) pY hom Φ hpre hex
   -- Surjectivity of the level-wise covers.
   have hsurjU (u : Φ.FullSubcategory) : Function.Surjective
       ((AffineEtale.toScheme S).map
-        (pullback.fst (pfT.natTrans.app u) (homc.natTrans.app u))).base := by
-    have hpb := (IsPullback.of_hasPullback (pfT.natTrans.app u)
-      (homc.natTrans.app u)).map (AffineEtale.toScheme S)
+        (pullback.fst (pX.diag.map u.obj.hom) (hom.natTrans.app u.obj.right))).base := by
+    have hpb := (IsPullback.of_hasPullback (pX.diag.map u.obj.hom)
+      (hom.natTrans.app u.obj.right)).map (AffineEtale.toScheme S)
     intro x
-    have hx : ((AffineEtale.toScheme S).map (pfT.natTrans.app u)) x ∈
-        Set.range ((AffineEtale.toScheme S).map (homc.natTrans.app u)).base := by
+    have hx : ((AffineEtale.toScheme S).map (pX.diag.map u.obj.hom)) x ∈
+        Set.range ((AffineEtale.toScheme S).map (hom.natTrans.app u.obj.right)).base := by
       have hΦ : Φ u.obj := u.property
       exact hΦ ⟨x, rfl⟩
     obtain ⟨y, hy⟩ := hx
@@ -454,8 +407,8 @@ lemma singleton_inf_le_relativelyPresentable :
         = (hpb.isoPullback.inv ≫
             (AffineEtale.toScheme S).map (pullback.fst _ _)) z :=
           (Scheme.Hom.comp_apply _ _ _).symm
-      _ = (pullback.fst ((AffineEtale.toScheme S).map (pfT.natTrans.app u))
-            ((AffineEtale.toScheme S).map (homc.natTrans.app u))) z :=
+      _ = (pullback.fst ((AffineEtale.toScheme S).map (pX.diag.map u.obj.hom))
+            ((AffineEtale.toScheme S).map (hom.natTrans.app u.obj.right))) z :=
           congrArg (fun q ↦ q z) hpb.isoPullback_inv_fst
       _ = x := hz1
   -- Assemble; abstract the covering morphism so that dependent matching succeeds.
@@ -476,7 +429,7 @@ lemma singleton_inf_le_relativelyPresentable :
   -- The level-wise covering sieve is generated by a single surjective étale morphism.
   refine (AffineEtale.topology S).superset_covering ?_
     (AffineEtale.generate_singleton_mem_topology S
-      (pullback.fst (pfT.natTrans.app u) (homc.natTrans.app u)) (hsurjU u))
+      (pullback.fst (pX.diag.map u.obj.hom) (hom.natTrans.app u.obj.right)) (hsurjU u))
   rw [Sieve.generate_le_iff]
   rintro Z gz ⟨⟩
   exact ⟨_, 𝟙 _, _,
@@ -612,71 +565,38 @@ presentation over the base are a filtered colimit of hom sets. -/
 instance ProEt.preservesRelativeFilteredColimits_lan_toProEtale (F : S.Etaleᵒᵖ ⥤ Ab.{u + 1}) :
     Functor.PreservesRelativeFilteredColimits.{u} (AffineEtale.toAffineProEt S)
       ((AffineProEt.toProEt S).op ⋙ (toProEtale S).op.lan.obj F) := by
-  constructor
-  intro I _ _ K c hc
-  -- The limit cone in the pro-étale site.
-  have hc₁ : IsLimit ((AffineProEt.toProEt S).mapCone c) := isLimitOfPreserves _ hc
-  -- The limit cone in `Over S`, obtained by reflecting the `Scheme`-level limit cone
-  -- along `Over.forget S`.
+  refine Functor.PreservesRelativeFilteredColimits.of_lan_comp
+    (AffineEtale.toAffineProEt S) (AffineEtale.Spec S) (AffineProEt.toProEt S) (toProEtale S)
+    (AffineEtale.toAffineProEtCompToProEtIso S) F fun K c hc X ↦ ?_
   have hcOver : IsLimit ((ProEt.forget S).mapCone ((AffineProEt.toProEt S).mapCone c)) :=
     isLimitOfReflects (CategoryTheory.Over.forget S)
       (((AffineProEt.isLimitMapConeToSchemeOfIsLimit c hc).ofIsoLimit
         (Functor.mapConeMapCone c).symm).ofIsoLimit (Functor.mapConeMapCone _).symm)
-  -- The comparison of the two relevant diagrams in the pro-étale site.
-  have e : (K ⋙ AffineEtale.toAffineProEt S) ⋙ AffineProEt.toProEt S ≅
-      (K ⋙ AffineEtale.Spec S) ⋙ toProEtale S :=
-    Functor.associator _ _ _ ≪≫
-      Functor.isoWhiskerLeft K (AffineEtale.toAffineProEtCompToProEtIso S) ≪≫
-      (Functor.associator _ _ _).symm
-  -- Mapping into an étale `S`-scheme commutes with the cofiltered limit, by
-  -- `Scheme.preservesColimit_yoneda`.
-  have hpres : ∀ (X : S.Etaleᵒᵖ),
-      PreservesColimit ((K ⋙ AffineEtale.Spec S).op ⋙ (toProEtale S).op)
-        (coyoneda.obj (Opposite.op ((toProEtale S).op.obj X))) := by
-    intro X
-    have h₁ : ∀ {i j : I} (f : i ⟶ j), IsAffineHom
-        ((((K ⋙ AffineEtale.toAffineProEt S) ⋙ AffineProEt.toProEt S) ⋙
-          ProEt.forget S).map f).left :=
-      fun f ↦ inferInstanceAs
-        (IsAffineHom ((AffineEtale.toAffineProEt S).map (K.map f)).left)
-    have h₂ : ∀ (i : I), CompactSpace
-        ((((K ⋙ AffineEtale.toAffineProEt S) ⋙ AffineProEt.toProEt S) ⋙
-          ProEt.forget S).obj i).left :=
-      fun i ↦ inferInstanceAs (CompactSpace ((AffineEtale.toAffineProEt S).obj (K.obj i)).left)
-    have h₃ : ∀ (i : I), QuasiSeparatedSpace
-        ((((K ⋙ AffineEtale.toAffineProEt S) ⋙ AffineProEt.toProEt S) ⋙
-          ProEt.forget S).obj i).left :=
-      fun i ↦ inferInstanceAs
-        (QuasiSeparatedSpace ((AffineEtale.toAffineProEt S).obj (K.obj i)).left)
-    have h₄ : LocallyOfFinitePresentation
-        ((ProEt.forget S).obj ((toProEtale S).obj X.unop)).hom :=
-      inferInstanceAs (LocallyOfFinitePresentation X.unop.hom)
-    have := Scheme.preservesColimit_yoneda
-      (((K ⋙ AffineEtale.toAffineProEt S) ⋙ AffineProEt.toProEt S) ⋙ ProEt.forget S)
-      ((ProEt.forget S).obj ((toProEtale S).obj X.unop))
-    have hyon : IsColimit
-        ((yoneda.obj ((ProEt.forget S).obj ((toProEtale S).obj X.unop))).mapCocone
-          ((ProEt.forget S).mapCone ((AffineProEt.toProEt S).mapCone c)).op) :=
-      isColimitOfPreserves _ hcOver.op
-    have hy : IsColimit ((yoneda.obj ((toProEtale S).obj X.unop)).mapCocone
-        ((AffineProEt.toProEt S).mapCone c).op) :=
-      IsColimit.mapCoconeEquiv (ProEt.forgetOpCompYonedaIso ((toProEtale S).obj X.unop))
-        (by exact hyon)
-    have hco : IsColimit ((coyoneda.obj (Opposite.op ((toProEtale S).op.obj X))).mapCocone
-        ((AffineProEt.toProEt S).mapCone c).op) :=
-      IsColimit.mapCoconeEquiv (Coyoneda.objOpOp _).symm hy
-    let : PreservesColimit ((K ⋙ AffineEtale.toAffineProEt S) ⋙ AffineProEt.toProEt S).op
-        (coyoneda.obj (Opposite.op ((toProEtale S).op.obj X))) :=
-      preservesColimit_of_preserves_colimit_cocone hc₁.op hco
-    exact preservesColimit_of_iso_diagram _ (NatIso.op e).symm
-  let : PreservesColimit ((K ⋙ AffineEtale.Spec S).op ⋙ (toProEtale S).op)
-      ((toProEtale S).op.leftKanExtension F) := inferInstance
-  have e' : (K ⋙ AffineEtale.Spec S).op ⋙ (toProEtale S).op ≅
-      ((K ⋙ AffineEtale.toAffineProEt S) ⋙ AffineProEt.toProEt S).op := NatIso.op e
-  let : PreservesColimit ((K ⋙ AffineEtale.toAffineProEt S) ⋙ AffineProEt.toProEt S).op
-      ((toProEtale S).op.leftKanExtension F) :=
-    preservesColimit_of_iso_diagram _ e'
-  exact ⟨isColimitOfPreserves ((toProEtale S).op.leftKanExtension F) hc₁.op⟩
+  have : ∀ {i j} (f : i ⟶ j), IsAffineHom
+      ((((K ⋙ AffineEtale.toAffineProEt S) ⋙ AffineProEt.toProEt S) ⋙
+        ProEt.forget S).map f).left :=
+    fun f ↦ inferInstanceAs
+      (IsAffineHom ((AffineEtale.toAffineProEt S).map (K.map f)).left)
+  have : ∀ i, CompactSpace
+      ((((K ⋙ AffineEtale.toAffineProEt S) ⋙ AffineProEt.toProEt S) ⋙
+        ProEt.forget S).obj i).left :=
+    fun i ↦ inferInstanceAs (CompactSpace ((AffineEtale.toAffineProEt S).obj (K.obj i)).left)
+  have : ∀ i, QuasiSeparatedSpace
+      ((((K ⋙ AffineEtale.toAffineProEt S) ⋙ AffineProEt.toProEt S) ⋙
+        ProEt.forget S).obj i).left :=
+    fun i ↦ inferInstanceAs
+      (QuasiSeparatedSpace ((AffineEtale.toAffineProEt S).obj (K.obj i)).left)
+  have : LocallyOfFinitePresentation ((ProEt.forget S).obj ((toProEtale S).obj X)).hom :=
+    inferInstanceAs (LocallyOfFinitePresentation X.hom)
+  have := Scheme.preservesColimit_yoneda
+    (((K ⋙ AffineEtale.toAffineProEt S) ⋙ AffineProEt.toProEt S) ⋙ ProEt.forget S)
+    ((ProEt.forget S).obj ((toProEtale S).obj X))
+  have hyon : IsColimit
+      ((yoneda.obj ((ProEt.forget S).obj ((toProEtale S).obj X))).mapCocone
+        ((ProEt.forget S).mapCone ((AffineProEt.toProEt S).mapCone c)).op) :=
+    isColimitOfPreserves _ hcOver.op
+  exact IsColimit.mapCoconeEquiv (ProEt.forgetOpCompYonedaIso ((toProEtale S).obj X))
+    (by exact hyon)
 
 /-- If `F` is a sheaf on the small étale site, the presheaf pullback of `F`
 to the small pro-étale site (i.e., the left Kan extension) is a
@@ -684,28 +604,16 @@ sheaf when restricted to the small affine pro-étale site. -/
 lemma isSheaf_lan_toProEtale (F : S.Etaleᵒᵖ ⥤ Ab.{u + 1})
     (hF : Presheaf.IsSheaf (smallEtaleTopology S) F) :
     Presheaf.IsSheaf (AffineProEt.topology S)
-      ((AffineProEt.toProEt S).op ⋙ (toProEtale S).op.lan.obj F) := by
-  apply Presheaf.isSheaf_of_generates_of_isRelativelyPresentable
-      (AffineEtale.toAffineProEt S) (AffineProEt.minimalPrecoverage S)
-      (AffineEtale.topology S)
-  · let iso : (AffineEtale.toAffineProEt S).op ⋙
-        (AffineProEt.toProEt S).op ⋙ S.toProEtale.op.lan.obj F ≅
-        (AffineEtale.Spec S).op ⋙ F :=
-      (Functor.associator _ _ _).symm ≪≫
-        Functor.isoWhiskerRight (Functor.opComp _ _).symm _ ≪≫
-        Functor.isoWhiskerRight (NatIso.op (AffineEtale.toAffineProEtCompToProEtIso S).symm) _ ≪≫
-        Functor.isoWhiskerRight (Functor.opComp _ _) _ ≪≫
-        Functor.associator _ _ _ ≪≫
-        Functor.isoWhiskerLeft _ (asIso <| ((toProEtale S).op.lanUnit.app F)).symm
-    rw [Presheaf.isSheaf_of_iso_iff iso]
-    exact Functor.op_comp_isSheaf_of_isSheaf _ _ _ _ hF
-  · exact AffineProEt.generates_minimalPrecoverage S
-  · exact AffineProEt.minimalPrecoverage_le_relativelyPresentable S
-  · exact AffineProEt.minimalPrecoverage_le_finite S
+      ((AffineProEt.toProEt S).op ⋙ (toProEtale S).op.lan.obj F) :=
+  ProSite.isSheaf_lan_comp.{u} (AffineEtale.toAffineProEt S) (AffineEtale.Spec S)
+    (AffineProEt.toProEt S) (toProEtale S) (AffineEtale.toAffineProEtCompToProEtIso S)
+    (AffineEtale.topology S) (AffineProEt.topology S) (smallEtaleTopology S)
+    (AffineProEt.minimalPrecoverage S) (AffineProEt.generates_minimalPrecoverage S)
+    (AffineProEt.minimalPrecoverage_le_relativelyPresentable S)
+    (AffineProEt.minimalPrecoverage_le_finite S) F hF
 
 namespace ProEt
 
-open Functor in
 /-- The pullback of an étale sheaf `F` to the pro-étale site is isomorphic to the presheaf-pullback
 of `F` (i.e., left Kan extension) after restricting to the affine pro-étale site. -/
 noncomputable def sheafPullbackCompIso :
@@ -714,106 +622,37 @@ noncomputable def sheafPullbackCompIso :
       sheafToPresheaf _ _ ≅
     sheafToPresheaf _ _ ⋙ (toProEtale S).op.lan ⋙
       (Functor.whiskeringLeft _ _ _).obj (AffineProEt.toProEt S).op :=
-  isoWhiskerRight (Functor.sheafPullbackIso _ _ _ _) _ ≪≫
-    (associator _ _ _) ≪≫
-    isoWhiskerLeft _ (associator _ _ _) ≪≫
-    isoWhiskerLeft _ (isoWhiskerLeft _ (Functor.associator _ _ _).symm) ≪≫
-    isoWhiskerLeft _ (isoWhiskerLeft _
-      (isoWhiskerRight (IsDenseSubsite.sheafEquivSheafificationCompatibility _ _ _ _).symm _)) ≪≫
-    isoWhiskerLeft _ (isoWhiskerLeft _ (associator _ _ _)) ≪≫
-    (Functor.associator _ _ _).symm ≪≫
-    (Functor.associator _ _ _).symm ≪≫
-    presheafToSheafSheafToPresheafIso _ _ (fun F ↦ isSheaf_lan_toProEtale _ _ F.property) ≪≫
-    Functor.associator _ _ _
+  ProSite.sheafPullbackCompIso (AffineProEt.toProEt S) (toProEtale S)
+    (AffineProEt.topology S) (smallEtaleTopology S) (ProEt.topology S)
+    (fun F ↦ isSheaf_lan_toProEtale S F.obj F.property)
 
 lemma sheafPullbackCompIso_inv_app (F : Sheaf S.smallEtaleTopology Ab.{u + 1}) :
     dsimp% (sheafPullbackCompIso S).inv.app F =
       Functor.whiskerLeft (AffineProEt.toProEt S).op
         (toSheafify (ProEt.topology S) (S.toProEtale.op.lan.obj F.obj)) ≫
       Functor.whiskerLeft (AffineProEt.toProEt S).op
-        ((Functor.sheafPullbackIso _ _ _ _).inv.app _).hom := by
-  dsimp [sheafPullbackCompIso, presheafToSheafSheafToPresheafIso]
-  simp [Functor.sheafPushforwardContinuous]
+        ((Functor.sheafPullbackIso _ _ _ _).inv.app _).hom :=
+  ProSite.sheafPullbackCompIso_inv_app (AffineProEt.toProEt S) (toProEtale S)
+    (AffineProEt.topology S) (smallEtaleTopology S) (ProEt.topology S)
+    (fun F ↦ isSheaf_lan_toProEtale S F.obj F.property) F
 
-noncomputable
-def sheafPullbackCompSheafPushforwardIso :
-    sheafPullback S Ab.{u + 1} ⋙ sheafPushforward S Ab.{u + 1} ⋙
-      Functor.sheafPushforwardContinuous (AffineEtale.Spec S) _ (AffineEtale.topology S) _ ⋙
-      sheafToPresheaf _ _ ≅
-    sheafToPresheaf _ _ ⋙ (toProEtale S).op.lan ⋙
-      (Functor.whiskeringLeft _ _ _).obj (toProEtale S).op ⋙
-      (Functor.whiskeringLeft _ _ _).obj (AffineEtale.Spec S).op :=
-  let e : ProEt.sheafPushforward S Ab.{u + 1} ⋙
-        Functor.sheafPushforwardContinuous (AffineEtale.Spec S) _ (AffineEtale.topology S) _ ⋙
-        sheafToPresheaf _ _ ≅
-      Functor.sheafPushforwardContinuous (AffineProEt.toProEt S) _ (AffineProEt.topology S) _ ⋙
-      sheafToPresheaf _ _ ⋙
-      (Functor.whiskeringLeft _ _ _).obj (AffineEtale.toAffineProEt S).op :=
-    Iso.refl _
-  Functor.isoWhiskerLeft _ e ≪≫
-    (Functor.associator _ _ _).symm ≪≫
-    (Functor.associator _ _ _).symm ≪≫
-    Functor.isoWhiskerRight (Functor.associator _ _ _ ≪≫ sheafPullbackCompIso S) _ ≪≫
-    (Functor.associator _ _ _) ≪≫
-    Functor.isoWhiskerLeft _ (Functor.associator _ _ _) ≪≫
-    -- this is some def-eq abuse of composition and `Functor.whiskeringLeft`
-    Functor.isoWhiskerLeft _ (Functor.isoWhiskerLeft _ (Iso.refl _))
-
-lemma sheafPullbackCompSheafPushforwardIso_inv_app (F : Sheaf S.smallEtaleTopology Ab.{u + 1}) :
-    (sheafPullbackCompSheafPushforwardIso S).inv.app F =
-      Functor.whiskerLeft _ (Functor.whiskerLeft _
-        (toSheafify (ProEt.topology S) (S.toProEtale.op.lan.obj F.obj))) ≫
-      Functor.whiskerLeft _ (Functor.whiskerLeft _
-        ((Functor.sheafPullbackIso _ _ _ _).inv.app _).hom) := by
-  dsimp [sheafPullbackCompSheafPushforwardIso]
-  rw [sheafPullbackCompIso_inv_app]
-  rfl
-
-instance isIso_unit_sheafAdjunction : IsIso (sheafAdjunction S Ab.{u + 1}).unit := by
-  -- It suffices to check the isomorphism on the small affine étale site.
-  suffices h : IsIso (Functor.whiskerRight (sheafAdjunction S Ab.{u + 1}).unit
-      (Functor.sheafPushforwardContinuous (AffineEtale.Spec S) _ (AffineEtale.topology S) _ ⋙
-        sheafToPresheaf _ _)) by
-    rw [← Functor.whiskeringRight_obj_map] at h
-    apply isIso_of_reflects_iso _
-      ((Functor.whiskeringRight _ _ _).obj
-      (Functor.sheafPushforwardContinuous (AffineEtale.Spec S) _ (AffineEtale.topology S) _ ⋙
-        sheafToPresheaf _ _))
-  let munit := Functor.whiskerRight
-    (Functor.whiskerLeft (sheafToPresheaf (smallEtaleTopology S) _)
-      ((toProEtale S).op.lanUnit (H := Ab.{u + 1})))
-    ((Functor.whiskeringLeft _ _ _).obj (AffineEtale.Spec S).op)
-  have heq :
-      Functor.whiskerRight (sheafAdjunction _ Ab.{u + 1}).unit
-        (Functor.sheafPushforwardContinuous (AffineEtale.Spec S) _ (AffineEtale.topology S) _ ⋙
-          sheafToPresheaf _ _) =
-      (Functor.leftUnitor _).hom ≫
-        (Functor.sheafPushforwardContinuousCompSheafToPresheafIso _ _ _ _).hom ≫
-        Functor.whiskerRight (Functor.rightUnitor _).inv _ ≫
-        munit ≫
-        (Functor.associator _ _ _).hom ≫
-        (Functor.whiskerLeft _ (Functor.associator _ _ _).hom) ≫
-        (sheafPullbackCompSheafPushforwardIso S).inv ≫
-        (Functor.associator _ _ _).inv := by
-    ext F U : 4
-    dsimp [munit]
-    simp only [Category.id_comp]
-    dsimp [Functor.sheafPushforwardContinuous]
-    simp only [Category.comp_id]
-    rw [sheafPullbackCompSheafPushforwardIso_inv_app]
-    simp only [Functor.whiskerLeft_twice, Category.assoc, Iso.hom_inv_id_assoc]
-    have := Functor.lanUnit_toSheafify_sheafPullbackIso_inv_app_hom_app
-      (toProEtale S) _ _ (ProEt.topology S) F (.op <| ((AffineEtale.Spec S).obj (Opposite.unop U)))
-    dsimp
-    simp [sheafAdjunction, Functor.lan, this]
-  rw [heq]
-  infer_instance
+instance isIso_unit_sheafAdjunction : IsIso (sheafAdjunction S Ab.{u + 1}).unit :=
+  ProSite.isIso_unit_sheafAdjunction (AffineEtale.toAffineProEt S) (AffineEtale.Spec S)
+    (AffineProEt.toProEt S) (toProEtale S) (AffineEtale.toAffineProEtCompToProEtIso S)
+    (AffineEtale.topology S) (AffineProEt.topology S) (smallEtaleTopology S) (ProEt.topology S)
+    (fun F ↦ isSheaf_lan_toProEtale S F.obj F.property)
 
 instance faithful_sheafPullback : (sheafPullback S Ab.{u + 1}).Faithful :=
-  (sheafAdjunction S Ab.{u + 1}).faithful_L_of_mono_unit_app
+  ProSite.faithful_sheafPullback (AffineEtale.toAffineProEt S) (AffineEtale.Spec S)
+    (AffineProEt.toProEt S) (toProEtale S) (AffineEtale.toAffineProEtCompToProEtIso S)
+    (AffineEtale.topology S) (AffineProEt.topology S) (smallEtaleTopology S) (ProEt.topology S)
+    (fun F ↦ isSheaf_lan_toProEtale S F.obj F.property)
 
 instance full_sheafPullback : (sheafPullback S Ab.{u + 1}).Full :=
-  (sheafAdjunction S Ab.{u + 1}).full_L_of_isSplitEpi_unit_app
+  ProSite.full_sheafPullback (AffineEtale.toAffineProEt S) (AffineEtale.Spec S)
+    (AffineProEt.toProEt S) (toProEtale S) (AffineEtale.toAffineProEtCompToProEtIso S)
+    (AffineEtale.topology S) (AffineProEt.topology S) (smallEtaleTopology S) (ProEt.topology S)
+    (fun F ↦ isSheaf_lan_toProEtale S F.obj F.property)
 
 end ProEt
 
