@@ -11,17 +11,90 @@ open TensorProduct
 
 namespace Algebra
 
+private lemma krullDimLE_zero_and_isLocalRing_tensorProduct (k : Type*) [Field k] (R : Type*)
+    [CommRing R] [IsLocalRing R] [Algebra k R] [Ring.KrullDimLE 0 R]
+    (h : Function.Bijective (algebraMap k (IsLocalRing.ResidueField R))) :
+    Ring.KrullDimLE 0 (R ⊗[k] R) ∧ IsLocalRing (R ⊗[k] R) := by
+  have hnil : ∀ x ∈ IsLocalRing.maximalIdeal R, IsNilpotent x := fun x hx ↦
+    (((Ring.krullDimLE_zero_and_isLocalRing_tfae R).out 1 3 rfl rfl).mp ⟨‹_›, ‹_›⟩ x).mpr
+      ((IsLocalRing.mem_maximalIdeal x).mp hx)
+  let φ : R ⊗[k] R →ₐ[k] IsLocalRing.ResidueField R :=
+    Algebra.TensorProduct.productMap
+      (IsScalarTower.toAlgHom k R (IsLocalRing.ResidueField R))
+      (IsScalarTower.toAlgHom k R (IsLocalRing.ResidueField R))
+  have hφ_surj : Function.Surjective φ := fun y ↦ by
+    obtain ⟨r, rfl⟩ := IsLocalRing.residue_surjective y
+    exact ⟨r ⊗ₜ[k] 1, by simp [φ, IsLocalRing.ResidueField.algebraMap_eq]⟩
+  have hker_max : (RingHom.ker φ.toRingHom).IsMaximal :=
+    RingHom.ker_isMaximal_of_surjective φ.toRingHom hφ_surj
+  have hsplit : ∀ r : R, ∃ c : k, IsNilpotent (r - algebraMap k R c) := fun r ↦ by
+    obtain ⟨c, hc⟩ := h.surjective (IsLocalRing.residue R r)
+    refine ⟨c, hnil _ ?_⟩
+    rw [← IsLocalRing.residue_eq_zero_iff, map_sub, sub_eq_zero]
+    exact hc.symm.trans (IsScalarTower.algebraMap_apply k R (IsLocalRing.ResidueField R) c)
+  have hall : ∀ x : R ⊗[k] R, ∃ c : k, x - algebraMap k (R ⊗[k] R) c ∈ nilradical (R ⊗[k] R) := by
+    intro x
+    induction x using TensorProduct.inductionOn with
+    | tmul r s =>
+      obtain ⟨a, ha⟩ := hsplit r
+      obtain ⟨b, hb⟩ := hsplit s
+      refine ⟨a * b, ?_⟩
+      have h1 : (r - algebraMap k R a) ⊗ₜ[k] s ∈ nilradical (R ⊗[k] R) := by
+        obtain ⟨n, hn⟩ := ha
+        refine mem_nilradical.mpr ⟨n, ?_⟩
+        rw [Algebra.TensorProduct.tmul_pow, hn, TensorProduct.zero_tmul]
+      have h2 : (algebraMap k R a) ⊗ₜ[k] (s - algebraMap k R b) ∈ nilradical (R ⊗[k] R) := by
+        obtain ⟨n, hn⟩ := hb
+        refine mem_nilradical.mpr ⟨n, ?_⟩
+        rw [Algebra.TensorProduct.tmul_pow, hn, TensorProduct.tmul_zero]
+      have heq : r ⊗ₜ[k] s - algebraMap k (R ⊗[k] R) (a * b) =
+          (r - algebraMap k R a) ⊗ₜ[k] s +
+            (algebraMap k R a) ⊗ₜ[k] (s - algebraMap k R b) := by
+        rw [TensorProduct.sub_tmul, TensorProduct.tmul_sub, sub_add_sub_cancel]
+        congr 1
+        rw [Algebra.TensorProduct.algebraMap_apply, mul_comm, map_mul, ← Algebra.smul_def,
+          TensorProduct.smul_tmul, Algebra.smul_def, mul_one]
+      rw [heq]
+      exact Ideal.add_mem _ h1 h2
+    | add x y hx hy =>
+      obtain ⟨a, ha⟩ := hx
+      obtain ⟨b, hb⟩ := hy
+      refine ⟨a + b, ?_⟩
+      rw [map_add, show x + y - (algebraMap k (R ⊗[k] R) a + algebraMap k (R ⊗[k] R) b) =
+        (x - algebraMap k (R ⊗[k] R) a) + (y - algebraMap k (R ⊗[k] R) b) by ring]
+      exact Ideal.add_mem _ ha hb
+  have hker_le : RingHom.ker φ.toRingHom ≤ nilradical (R ⊗[k] R) := by
+    intro z hz
+    obtain ⟨c, hc⟩ := hall z
+    have hφc : algebraMap k (IsLocalRing.ResidueField R) c = 0 := by
+      obtain ⟨n, hn⟩ := hc
+      have hpow : (φ (z - algebraMap k (R ⊗[k] R) c)) ^ n = 0 := by
+        rw [← map_pow, hn, map_zero]
+      have hz0 : φ z = 0 := hz
+      rw [map_sub, hz0, zero_sub, AlgHom.commutes] at hpow
+      exact neg_eq_zero.mp (eq_zero_of_pow_eq_zero hpow)
+    have hc0 : c = 0 := h.injective (hφc.trans (map_zero _).symm)
+    simpa [hc0] using hc
+  have hnil_max : (nilradical (R ⊗[k] R)).IsMaximal := by
+    have hne : nilradical (R ⊗[k] R) ≠ ⊤ := fun htop ↦ by
+      obtain ⟨n, hn⟩ := (Ideal.eq_top_iff_one _).mp htop
+      have : (1 : IsLocalRing.ResidueField R) = 0 := by
+        simpa using congrArg φ hn
+      exact one_ne_zero this
+    rwa [← hker_max.eq_of_le hne hker_le]
+  exact ((Ring.krullDimLE_zero_and_isLocalRing_tfae (R ⊗[k] R)).out 4 1).mp hnil_max
+
 lemma isLocalRing_tensorProduct_of_krullDimLE_zero (k : Type*) [Field k] (R : Type*)
     [CommRing R] [IsLocalRing R] [Algebra k R] [IsLocalHom (algebraMap k R)] [Ring.KrullDimLE 0 R]
     (h : Function.Bijective (algebraMap k (IsLocalRing.ResidueField R))) :
     IsLocalRing (R ⊗[k] R) :=
-  sorry
+  (krullDimLE_zero_and_isLocalRing_tensorProduct k R h).2
 
 lemma krullDimLE_zero_tensorProduct_of_krullDimLE_zero (k : Type*) [Field k] (R : Type*)
     [CommRing R] [IsLocalRing R] [Algebra k R] [IsLocalHom (algebraMap k R)] [Ring.KrullDimLE 0 R]
     (h : Function.Bijective (algebraMap k (IsLocalRing.ResidueField R))) :
     Ring.KrullDimLE 0 (R ⊗[k] R) :=
-  sorry
+  (krullDimLE_zero_and_isLocalRing_tensorProduct k R h).1
 
 /-- If all residue field extensions are trivial and the map on prime spectra is
 bijective, the map `Spec S ⟶ Spec (S ⊗[R] S)` is bijective. -/
