@@ -47,13 +47,6 @@ topology. -/
 lemma continuous_of_forall_continuous_toZModPow {U : Type*} [TopologicalSpace U]
     (f : U → ℤ_[ℓ]) (hf : ∀ n, Continuous fun x ↦ PadicInt.toZModPow n (f x)) :
     Continuous f := by
-  -- Use the metric characterization: for `x₀` and `ε > 0` pick `n` with
-  -- `(ℓ : ℝ)⁻¹ ^ n < ε`; on the open set
-  -- `{x | toZModPow n (f x) = toZModPow n (f x₀)}` (open by `hf n`, discrete target)
-  -- one has `f x - f x₀ ∈ ker (toZModPow n) = span {ℓ^n}`, hence
-  -- `‖f x - f x₀‖ ≤ ℓ⁻ⁿ < ε` (`PadicInt.norm_le_pow_iff_mem_span_pow`,
-  -- `PadicInt.ker_toZModPow`). Conclude with `Metric.continuous_iff`
-  -- (mind `zpow` vs `pow` normalization for the radius).
   rw [continuous_iff_continuousAt]
   intro x₀
   rw [ContinuousAt, Metric.tendsto_nhds]
@@ -82,21 +75,6 @@ theorem existsUnique_continuousMap_padicInt {U : Type*} [TopologicalSpace U]
     (hg : ∀ n, (ZMod.castHom (pow_dvd_pow ℓ (Nat.le_succ n)) (ZMod (ℓ ^ n))) ∘
       (g (n + 1)) = g n) :
     ∃! f : C(U, ℤ_[ℓ]), ∀ n x, PadicInt.toZModPow n (f x) = g n x := by
-  -- Existence: upgrade `hg` from successive indices to all pairs `m ≤ n` (induction);
-  -- form the subring `R ≤ ∀ n, ZMod (ℓ ^ n)` of compatible families
-  -- (`Subring` with carrier `{s | ∀ m n (h : m ≤ n), ZMod.castHom (pow_dvd_pow ℓ h) _
-  -- (s n) = s m}`; closure under the ring operations is componentwise), with the
-  -- projections `R →+* ZMod (ℓ ^ n)`; `PadicInt.lift` (with
-  -- `PadicInt.lift_spec`) produces `R →+* ℤ_[ℓ]`. The map
-  -- `f := fun x ↦ lift ⟨fun n ↦ g n x, _⟩` satisfies `toZModPow n ∘ f = g n`
-  -- (`lift_spec` applied pointwise), and is continuous by
-  -- `continuous_of_forall_continuous_toZModPow` since
-  -- `toZModPow n ∘ f = g n` is continuous.
-  -- Uniqueness: two such `f f'` agree pointwise since `toZModPow n (f x) = toZModPow n
-  -- (f' x)` for all `n` implies `f x = f' x` (`PadicInt.ext_of_toZModPow` or
-  -- `PadicInt.eq_of_forall_toZModPow_eq` — grep for the exact name; it follows from
-  -- `PadicInt.dense_range_intCast`-style arguments or directly from
-  -- `norm_le_pow_iff_mem_span_pow`: `‖f x - f' x‖ ≤ ℓ⁻ⁿ` for all `n` forces equality).
   -- Upgrade the compatibility from successive indices to all pairs `m ≤ n`.
   have hg' : ∀ (x : U) (m n : ℕ) (h : m ≤ n),
       ZMod.castHom (pow_dvd_pow ℓ h) (ZMod (ℓ ^ m)) (g n x) = g m x := by
@@ -231,16 +209,12 @@ sectionwise, a continuous map to `ℤ_[ℓ]` is equivalent to a compatible famil
 to `ℤ/ℓⁿℤ`. -/
 private noncomputable def isLimitEllAdicContinuousCone :
     IsLimit (EllAdicEtaleComparison.ellAdicCone X ℓ) := by
-  apply isLimitOfReflects (sheafToPresheaf (ProEt.topology X) Ab.{u + 1})
-  refine evaluationJointlyReflectsLimits _ fun U ↦ ?_
-  apply isLimitOfReflects (CategoryTheory.forget Ab.{u + 1})
-  refine ((Types.isLimit_iff _).mpr ?_).some
-  intro s hs
-  let g : ∀ n : ℕ, C((unop U).left, ZMod (ℓ ^ n)) := fun n ↦ (s (op n)).down
+  refine Site.isLimitSheaf_of_sections_existsUnique (EllAdicEtaleComparison.ellAdicCone X ℓ)
+    fun U s hs ↦ ?_
+  let g : ∀ n : ℕ, C(U.left, ZMod (ℓ ^ n)) := fun n ↦ (s (op n)).down
   have hgfun : ∀ n : ℕ, (ZMod.castHom (pow_dvd_pow ℓ (Nat.le_succ n)) (ZMod (ℓ ^ n))) ∘
       g (n + 1) = g n := fun n ↦ by
     have htr := hs ((homOfLE (Nat.le_succ n)).op)
-    dsimp only [Functor.comp_map] at htr
     have hmap : (EllAdicEtaleComparison.zmodContinuousSystem X ℓ).map (homOfLE (Nat.le_succ n)).op =
         topologicalSheafLiftedMap X (ZMod (ℓ ^ (n + 1)))
           (ZMod.castHom (pow_dvd_pow ℓ (Nat.le_succ n)) (ZMod (ℓ ^ n))).toAddMonoidHom
