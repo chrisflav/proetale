@@ -332,14 +332,6 @@ lemma proAffineEtale_iff_appTop {X Y : Scheme.{u}} [IsAffine X] [IsAffine Y] {f 
     MorphismProperty.cancel_left_of_respectsIso (P := proAffineEtale.{u}),
     MorphismProperty.cancel_right_of_respectsIso (P := proAffineEtale.{u})]
 
-/-- Étale ring maps cancel from the left. -/
-instance : CommRingCat.etale.{u}.HasOfPrecompProperty CommRingCat.etale.{u} where
-  of_precomp {R S T} f g hf hfg := by
-    rw [CommRingCat.etale_iff] at hf hfg ⊢
-    rw [← HasRingHomProperty.Spec_iff (P := @Etale)] at hf hfg ⊢
-    rw [Spec.map_comp] at hfg
-    exact MorphismProperty.of_postcomp (W := @Etale) (W' := @Etale) _ _ hf hfg
-
 /-- Cancellation for ind-étale ring maps: if `f : R →+* S` and `g ∘ f : R →+* T` are
 ind-étale, then so is `g : S →+* T`. -/
 lemma _root_.RingHom.IndEtale.of_comp {R S T : Type u} [CommRing R] [CommRing S] [CommRing T]

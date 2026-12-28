@@ -49,8 +49,6 @@ lemma Pi.eqToEquivalence_rfl {I : Type*} (C : I → Type*) [∀ i, Category* (C 
     Pi.eqToEquivalence C (refl i) = .refl :=
   rfl
 
-attribute [-simp] Pi.equivalenceOfEquiv_functor Pi.equivalenceOfEquiv_inverse
-
 noncomputable
 def Pi.equivalenceOfEquivCompPiIso {I J : Type*} (C D : I → Type*) [∀ i, Category* (C i)]
     [∀ i, Category* (D i)]
@@ -61,7 +59,8 @@ def Pi.equivalenceOfEquivCompPiIso {I J : Type*} (C D : I → Type*) [∀ i, Cat
     (fun a ↦ isoMk fun i ↦ (Pi.eqToEquivalenceCompIso _ _ F _).app (a (e.symm i))) <| by
     intro a b f
     ext i
-    simp [Functor.pi, equivalenceOfEquiv]
+    simp [-Pi.equivalenceOfEquiv_functor, -Pi.equivalenceOfEquiv_inverse,
+      Functor.pi, equivalenceOfEquiv]
 
 @[simps!]
 def Functor.piCompIso {I : Type*} {C D E : I → Type*} [∀ i, Category* (C i)]

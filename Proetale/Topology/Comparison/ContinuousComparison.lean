@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Christian Merten
 -/
 import Definitions
-import Proetale.Mathlib.Algebra.Homology.DerivedCategory.Ext.RepleteLimit
+import Proetale.Replete.ExtLimit
 import Proetale.Topology.Comparison.CohomologyComparison
 import Proetale.Topology.Comparison.ProetConstantSheaf
 import Proetale.Topology.Comparison.RepleteExact
@@ -20,7 +20,7 @@ pro-étale cohomology of `lim ν^* Fₙ` (BS, Proposition 5.6.2; blueprint
 
 This file instantiates the general homological comparison
 `CategoryTheory.Abelian.Ext.nonempty_const_addEquiv_limit`
-(`Proetale.Mathlib.Algebra.Homology.DerivedCategory.Ext.RepleteLimit`) for the exact
+(`Proetale.Replete.ExtLimit`) for the exact
 pullback functor `ProEt.sheafPullback S Ab.{u + 1}` into the replete AB4* abelian
 category `Sheaf (ProEt.topology S) Ab.{u + 1}`.
 -/
@@ -75,13 +75,6 @@ namespace ProEt
 
 variable {S}
 
-/-- In degree zero, continuous cohomology is the sections of the limit sheaf:
-`Hom(Δℤ, F) ≅ Hom(ℤ, lim F) = H⁰(X_ét, lim Fₙ)`. -/
-noncomputable def continuousHZeroAddEquiv (F : ℕᵒᵖ ⥤ Sheaf S.smallEtaleTopology
-    Ab.{u + 1}) : continuousH S F 0 ≃+ Sheaf.H (limit F) 0 :=
-  Ext.addEquiv₀.trans ((constLimAdj.homAddEquiv (etaleConstantUnit S) F).trans
-    Ext.addEquiv₀.symm)
-
 /-- The pullback of an injective abelian sheaf along `ν` has vanishing positive
 cohomology, by the levelwise comparison `ProEt.mapExt_bijective_sheafPullback`. -/
 lemma subsingleton_H_sheafPullback_injective
@@ -98,15 +91,6 @@ lemma subsingleton_H_sheafPullback_injective
       (mapExt_bijective_sheafPullback (etaleConstantUnit S) K (m + 1))).symm.toEquiv.subsingleton
   exact Abelian.Ext.subsingleton_of_iso
     (sheafPullbackConstantIso S (AddCommGrpCat.of (ULift.{u + 1} ℤ))) (m + 1) h2
-
-/-- The limit of an inverse system of acyclic abelian pro-étale sheaves with split
-epimorphic transition maps is acyclic. -/
-lemma subsingleton_H_limit_of_isSplitEpi
-    (G : ℕᵒᵖ ⥤ Sheaf (ProEt.topology S) Ab.{u + 1})
-    (hsplit : ∀ n, IsSplitEpi (SequentialSystem.transition G n))
-    (hacyc : ∀ (k : ℕᵒᵖ) (q : ℕ), 0 < q → Subsingleton (Sheaf.H (G.obj k) q)) :
-    ∀ q, 0 < q → Subsingleton (Sheaf.H (limit G) q) :=
-  Ext.subsingleton_limit_of_isSplitEpi (proetaleConstantUnit S) G hsplit hacyc
 
 /-! ### The degree-zero comparison equivalence -/
 

@@ -135,9 +135,6 @@ noncomputable def residueFieldCocone (hc : IsColimit c) : Cocone (residueFieldFu
     }
   }
 
-instance : ReflectsFilteredColimits (forget CommRingCat.{u}) where
-  reflects_filtered_colimits _ := {reflectsColimit := reflectsColimit_of_reflectsIsomorphisms _ _}
-
 /-- For a filtered colimit cocone `c` of local homomorphisms between local rings, the
   `residueFieldCocone` constructed from `c` is also a colimit cocone, i.e. the residue field of
   colimit of local rings (and local homomorphisms) is a colimit of the residue field of these

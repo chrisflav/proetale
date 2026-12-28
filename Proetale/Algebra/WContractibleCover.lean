@@ -450,7 +450,7 @@ theorem isSepClosed_residueField_localization (hπ : π.IsHenselian)
 /-- If `π : H →+* ∏ K_i` is Henselian into a product of algebraically closed fields, then `H`
 is a **w-strictly local ring**. -/
 theorem isWStrictlyLocalRing (hπ : π.IsHenselian) : IsWStrictlyLocalRing H where
-  wLocalSpace_primeSepectrum := hπ.isZariskian.isWLocalRing.wLocalSpace_primeSepectrum
+  wLocalSpace_primeSpectrum := hπ.isZariskian.isWLocalRing.wLocalSpace_primeSpectrum
   isStrictlyHenselianLocalRing_localization m _ :=
     haveI := hπ.henselianLocalRing_localization m
     ⟨hπ.isSepClosed_residueField_localization m⟩

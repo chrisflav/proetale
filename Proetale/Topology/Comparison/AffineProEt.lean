@@ -11,7 +11,6 @@ import Mathlib.CategoryTheory.Sites.Hypercover.Zero
 import Proetale.Algebra.WeaklyEtaleIndEtale
 import Proetale.Mathlib.AlgebraicGeometry.Sites.AffineEtale
 import Proetale.Mathlib.AlgebraicGeometry.Sites.AffineRefinement
-import Proetale.Mathlib.CategoryTheory.Limits.Preserves.Limits
 import Proetale.Mathlib.CategoryTheory.MorphismProperty.Comma
 import Proetale.Mathlib.CategoryTheory.Sites.DenseSubsite.Basic
 import Proetale.Mathlib.CategoryTheory.Sites.Finite
@@ -65,17 +64,6 @@ def mk {X : Scheme.{u}} (f : X ⟶ S) (hf : proAffineEtale f) : S.AffineProEt :=
 
 lemma proAffineEtale_hom {X Y : S.AffineProEt} (f : X ⟶ Y) : proAffineEtale f.left :=
   MorphismProperty.of_postcomp _ _ Y.hom Y.prop <| by simpa using X.prop
-
-/-- A `proAffineEtale` morphism between affine schemes induces an ind-étale ring map
-on global sections. -/
-lemma indEtale_appTop_of_proAffineEtale {X Y : Scheme.{u}} [IsAffine X] [IsAffine Y]
-    {f : X ⟶ Y} (hf : proAffineEtale f) : f.appTop.hom.IndEtale := by
-  rw [← proAffineEtale_Spec_iff]
-  have heq : Spec.map f.appTop = X.isoSpec.inv ≫ f ≫ Y.isoSpec.hom := by
-    rw [← Scheme.isoSpec_hom_naturality, Iso.inv_hom_id_assoc]
-  rw [heq, proAffineEtale.cancel_left_of_respectsIso,
-    proAffineEtale.cancel_right_of_respectsIso]
-  exact hf
 
 instance {X Y : S.AffineProEt} (f : X ⟶ Y) : WeaklyEtale f.left :=
   proAffineEtale_le_weaklyEtale _ (proAffineEtale_hom f)
@@ -237,10 +225,6 @@ instance isCoverDense_toProEt : (toProEt S).IsCoverDense (ProEt.topology S) := b
     rw [WeaklyEtale.Spec_iff]
     exact h₁.weaklyEtale
 
-noncomputable
-def precoverage : Precoverage (AffineProEt S) :=
-  Precoverage.comap (toProEt S ⋙ ProEt.forget S ⋙ Over.forget S) Scheme.proetalePrecoverage
-
 /-- The forgetful functor from the affine pro-étale site to `Over S` creates pullbacks,
 since `proAffineEtale` structure maps are closed under cospan limits in `Over S`. -/
 noncomputable instance : CreatesLimitsOfShape WalkingCospan
@@ -343,12 +327,6 @@ noncomputable def topology : GrothendieckTopology S.AffineProEt :=
 noncomputable def zariskiTopology : GrothendieckTopology S.AffineProEt :=
   (toProEt S).restrictedTopology (ProEt.zariskiTopology S)
 
-lemma zariskiTopology_le_topology : zariskiTopology S ≤ topology S := by
-  intro X R hR
-  rw [topology, Functor.mem_inducedTopology_iff_of_isCoverDense]
-  rw [zariskiTopology, Functor.mem_restrictedTopology_iff] at hR
-  exact ProEt.zariskiTopology_le_topology _ _ hR
-
 lemma zariskiTopology_eq_toGrothendieck_zariskiPrecoverage :
     zariskiTopology S = (zariskiPrecoverage S).toGrothendieck := by
   refine le_antisymm (fun X T hT ↦ ?_) ?_
@@ -408,12 +386,6 @@ instance isEquivalence_sheafPushforwardContinuous_toProEt {A : Type*} [Category*
     ((toProEt.{u} S).sheafPushforwardContinuous A
       (topology S) (ProEt.topology S)).IsEquivalence :=
   inferInstance
-
-/-- The restriction of sheafs on the pro-étale site to sheaf on the affine pro-étale site. -/
-noncomputable
-def sheafPushforward :
-    Sheaf (ProEt.topology S) A ⥤ Sheaf (AffineProEt.topology S) A :=
-  (toProEt S).sheafPushforwardContinuous _ _ _
 
 lemma _root_.AlgebraicGeometry.Scheme.OpenCover.exists_finite_restrictIndex_mem {X : Scheme.{u}}
     [CompactSpace X] (𝒰 : X.OpenCover) :
@@ -498,14 +470,15 @@ lemma isPullback_left {P X Y Z : S.AffineProEt} {fst : P ⟶ X} {snd : P ⟶ Y}
   h.map (toProEt S ⋙ ProEt.forget S ⋙ Over.forget S)
 
 variable {S} in
-/-- Points of pullbacks in the affine pro-étale site surject onto compatible pairs
-of points. -/
-lemma exists_left_base_preimage {P X Y Z : S.AffineProEt} {fst : P ⟶ X} {snd : P ⟶ Y}
+/-- Points of pullbacks in the pro-étale site surject onto compatible pairs of points. -/
+lemma _root_.AlgebraicGeometry.Scheme.ProEt.exists_left_base_preimage
+    {P X Y Z : S.ProEt} {fst : P ⟶ X} {snd : P ⟶ Y}
     {f : X ⟶ Z} {g : Y ⟶ Z} (h : IsPullback fst snd f g) (x : X.left) (y : Y.left)
     (hxy : f.left.base x = g.left.base y) :
     ∃ p : P.left, fst.left.base p = x ∧ snd.left.base p = y := by
   obtain ⟨z, hz₁, hz₂⟩ := Scheme.Pullback.exists_preimage_pullback x y hxy
-  have hL := isPullback_left h
+  have hL : IsPullback fst.left snd.left f.left g.left :=
+    h.map (ProEt.forget S ⋙ Over.forget S)
   refine ⟨hL.isoPullback.inv.base z, ?_, ?_⟩
   · calc fst.left.base (hL.isoPullback.inv.base z)
         = (hL.isoPullback.inv ≫ fst.left).base z := rfl
@@ -515,6 +488,15 @@ lemma exists_left_base_preimage {P X Y Z : S.AffineProEt} {fst : P ⟶ X} {snd :
         = (hL.isoPullback.inv ≫ snd.left).base z := rfl
       _ = (pullback.snd f.left g.left).base z := by rw [hL.isoPullback_inv_snd]
       _ = y := hz₂
+
+variable {S} in
+/-- Points of pullbacks in the affine pro-étale site surject onto compatible pairs
+of points. -/
+lemma exists_left_base_preimage {P X Y Z : S.AffineProEt} {fst : P ⟶ X} {snd : P ⟶ Y}
+    {f : X ⟶ Z} {g : Y ⟶ Z} (h : IsPullback fst snd f g) (x : X.left) (y : Y.left)
+    (hxy : f.left.base x = g.left.base y) :
+    ∃ p : P.left, fst.left.base p = x ∧ snd.left.base p = y :=
+  ProEt.exists_left_base_preimage (h.map (toProEt S)) x y hxy
 
 set_option maxHeartbeats 1600000 in
 -- Disjoint union factorization over Spec (∏ Γ(Vᵢ)) elaborates many Spec/sigmaSpec steps.
@@ -535,7 +517,7 @@ lemma exists_surjective_factorization {X : S.AffineProEt} {ι : Type u} [Finite 
   let R : CommRingCat.{u} := .of (Π i, Γ((V i).left, ⊤))
   let φ : Γ(X.left, ⊤) ⟶ R := CommRingCat.ofHom (RingHom.pi fun i ↦ ((f i).left.appTop).hom)
   have hφ : φ.hom.IndEtale :=
-    RingHom.IndEtale.pi _ fun i ↦ indEtale_appTop_of_proAffineEtale (proAffineEtale_hom (f i))
+    RingHom.IndEtale.pi _ fun i ↦ proAffineEtale_iff_appTop.mp (proAffineEtale_hom (f i))
   let q₀ : Spec R ⟶ X.left := Spec.map φ ≫ X.left.isoSpec.inv
   have hq₀ : proAffineEtale q₀ :=
     (MorphismProperty.cancel_right_of_respectsIso _ _ _).mpr (proAffineEtale_Spec_iff.mpr hφ)
@@ -833,7 +815,7 @@ lemma generates_minimalPrecoverage :
         Over.forget_obj, Presieve.map_comp] at hR
       exact zariskiPrecoverage_le_propQCPrecoverage _ hR
     · rintro X R ⟨⟨Y, f, rfl⟩, hf⟩
-      simp only [MorphismProperty.singleton_mem_precoverage_iff] at hf
+      simp only [MorphismProperty.singleton_mem_precoverage] at hf
       simp only [topology, ProEt.topology, GrothendieckTopology.mem_toPrecoverage_iff,
         Functor.mem_inducedTopology_iff_of_isCoverDense]
       rw [← Sieve.generate_map_eq_functorPushforward]

@@ -9,6 +9,7 @@ import Mathlib.AlgebraicGeometry.Limits
 import Mathlib.AlgebraicGeometry.LimitsOver
 import Mathlib.AlgebraicGeometry.Morphisms.Etale
 import Mathlib.AlgebraicGeometry.Sites.Etale
+import Mathlib.AlgebraicGeometry.Sites.Fpqc
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Basic
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 import Mathlib.CategoryTheory.Limits.MorphismProperty
@@ -17,7 +18,6 @@ import Mathlib.CategoryTheory.Sites.Coherent.Comparison
 import Proetale.Mathlib.AlgebraicGeometry.Extensive
 import Proetale.Mathlib.CategoryTheory.Limits.Comma
 import Proetale.Mathlib.CategoryTheory.Limits.MorphismProperty
-import Proetale.Topology.Flat.Sheaf
 
 /-!
 # The small étale site is (pre)coherent
@@ -125,41 +125,6 @@ noncomputable instance : CreatesLimitsOfShape WalkingCospan (Scheme.Etale.forget
 instance Scheme.Etale.finitaryExtensive : FinitaryExtensive X.Etale := by
   dsimp [Scheme.Etale]
   infer_instance
-
-instance (X : Scheme) [Nonempty X] : Nontrivial Γ(X, ⊤) := by
-  have : Nonempty (⊤ : X.Opens) := ⟨⟨Nonempty.some ‹_›, trivial⟩⟩
-  apply Scheme.component_nontrivial
-
-lemma Scheme.exists_nontrivial_hom_of_nonempty (X : Scheme.{u}) [Nonempty X] :
-    ∃ (Y : Scheme.{u}), Nontrivial (X ⟶ Y) := by
-  refine ⟨𝔸(PUnit.{u + 1}; X), AffineSpace.homOfVector (𝟙 X) 0, AffineSpace.homOfVector (𝟙 X) 1, ?_⟩
-  rw [ne_eq, AffineSpace.hom_ext_iff]
-  simp
-
-instance {X Y : Scheme} (f : X ⟶ Y) [Epi f] [Nonempty Y] [Subsingleton Y] : Surjective f := by
-  by_contra h
-  have : IsEmpty X := ⟨fun x ↦ h ⟨fun y ↦ ⟨x, Subsingleton.elim _ _⟩⟩⟩
-  obtain ⟨Z, ⟨g₁, g₂, hne⟩⟩ := Y.exists_nontrivial_hom_of_nonempty
-  apply hne
-  rw [← cancel_epi f]
-  apply isInitialOfIsEmpty.hom_ext _ _
-
-@[simp]
-lemma Scheme.Hom.apply_fiberι {X Y : Scheme} (f : X ⟶ Y) (y : Y) (x : f.fiber y) :
-    f.base ((f.fiberι y).base x) = y := by
-  rw [← Set.mem_singleton_iff, ← Set.mem_preimage, ← Scheme.Hom.range_fiberι]
-  use x
-
-/-- Universal epimorphisms in the category of schemes are surjective. -/
-instance {X Y : Scheme} (f : X ⟶ Y) [Epi f]
-    [∀ {Z} (g : Z ⟶ Y), Epi (pullback.snd f g)] : Surjective f := by
-  constructor
-  intro y
-  let g := Y.fromSpecResidueField y
-  have h : Surjective (pullback.snd f g) := inferInstance
-  obtain ⟨x, hx⟩ := h.surj default
-  use (f.fiberι y).base x
-  simp
 
 lemma isIso_pushoutDesc_iff_epi {C : Type*} [Category C] {X Y : C} (f : X ⟶ Y) [HasPushout f f] :
     IsIso (pushout.desc (f := f) (g := f) (𝟙 _) (𝟙 _)) ↔ Epi f := by
@@ -278,10 +243,6 @@ lemma surjective_of_epi_of_isOpenMap {X Y : Scheme} (f : X ⟶ Y) [Epi f] (hf : 
   have : f = IsOpenImmersion.lift U.ι f (by simp [U]) ≫ U.ι := by simp
   rw [this, Category.assoc, heq, Category.assoc]
 
-instance {X Y : Scheme} (f : X ⟶ Y) [UniversallyOpen f] [Epi f] : Surjective f := by
-  apply surjective_of_epi_of_isOpenMap
-  exact f.isOpenMap
-
 @[simp]
 lemma Scheme.Etale.forget_map {S : Scheme} {X Y : S.Etale} (f : X ⟶ Y) :
     (Scheme.Etale.forget S).map f = f.hom :=
@@ -304,7 +265,7 @@ instance Scheme.Etale.effectiveEpi_of_surjective {S : Scheme} {X Y : S.Etale} (f
   infer_instance
 
 /-- A morphism in the small étale site is an epimorphism if and only if it is surjective. -/
-instance Scheme.Etale.surjective_of_epi {S : Scheme} {X Y : S.Etale} (f : X ⟶ Y)
+lemma Scheme.Etale.surjective_of_epi {S : Scheme} {X Y : S.Etale} (f : X ⟶ Y)
     [Epi f] : Surjective f.left :=
   Over.surjective_of_epi_of_isOpenMap f.left.isOpenMap
 
@@ -317,6 +278,7 @@ lemma Scheme.Etale.epi_iff_surjective {S : Scheme} {X Y : S.Etale} (f : X ⟶ Y)
 instance Scheme.Etale.preregular (S : Scheme.{u}) : Preregular S.Etale := by
   apply Preregular.of_hasPullbacks_of_effectiveEpi_fst
   intro X Y Z f g hg
+  have : Surjective g.left := Scheme.Etale.surjective_of_epi g
   have : Surjective (pullback.fst f g).left := by
     rw [← MorphismProperty.Over.forget_comp_forget_map, ← pullbackComparison_comp_fst]
     rw [MorphismProperty.cancel_left_of_respectsIso (P := @Surjective)]

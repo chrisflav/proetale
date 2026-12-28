@@ -170,7 +170,7 @@ noncomputable def isLimitMapConeToSchemeOfIsLimit {J : Type u} [SmallCategory J]
   -- The projection to `Dl.obj j₀` is ind-étale on global sections.
   have hπ₀ : (limit.π Φ j₀).unop.hom.IndEtale := by
     refine RingHom.IndEtale.of_isColimit _ (Over j₀)ᵒᵖ _ (t := t) hcolim fun k ↦ ⟨?_, ?_⟩
-    · exact indEtale_appTop_of_proAffineEtale (proAffineEtale_hom (D.map k.unop.hom))
+    · exact proAffineEtale_iff_appTop.mp (proAffineEtale_hom (D.map k.unop.hom))
     · dsimp [t]
       rw [← unop_comp, limit.w]
   -- Hence the projection to `Dl.obj j₀` is pro-affine-étale.
@@ -319,7 +319,7 @@ lemma singleton_inf_le_relativelyPresentable :
         (AffineEtale.toAffineProEt S) (AffineEtale.topology S) := by
   rintro X R ⟨⟨Y, f, rfl⟩, hf⟩
   obtain ⟨J, _, _, pY, pX, hom, rfl⟩ := exists_relativeLimitPresentation_hom _ f
-  simp only [MorphismProperty.singleton_mem_precoverage_iff] at hf
+  simp only [MorphismProperty.singleton_mem_precoverage] at hf
   -- Scheme-level diagrams, limit cones and the level-wise comparison map.
   let GX : J ⥤ Scheme.{u} := (pX.diag ⋙ AffineEtale.toAffineProEt S) ⋙ toScheme S
   let GY : J ⥤ Scheme.{u} := (pY.diag ⋙ AffineEtale.toAffineProEt S) ⋙ toScheme S

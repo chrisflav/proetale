@@ -733,7 +733,7 @@ theorem IsWContractibleRing.exists_retraction [IsWContractibleRing R]
   let I := vanishingIdeal (closedPoints (PrimeSpectrum R))
   have hI : zeroLocus I = closedPoints (PrimeSpectrum R) := by
     rw [zeroLocus_vanishingIdeal_eq_closure,
-      IsClosed.closure_eq IsWLocalRing.wLocalSpace_primeSepectrum.isClosed_closedPoints]
+      IsClosed.closure_eq IsWLocalRing.wLocalSpace_primeSpectrum.isClosed_closedPoints]
   let Z := { q : PrimeSpectrum S // q ∈ zeroLocus (I.map (algebraMap R S)) }
   let A := ∀ q : Z, q.val.asIdeal.ResidueField
   let S' := HenselizationAlong CommRingCat.isLocalIso.{u} S A

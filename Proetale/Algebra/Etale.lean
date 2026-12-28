@@ -9,7 +9,6 @@ import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Over
 import Mathlib.RingTheory.RingHom.Etale
 import Mathlib.RingTheory.Smooth.StandardSmoothCotangent
 import Mathlib.RingTheory.Smooth.NoetherianDescent
-import Proetale.Algebra.FaithfullyFlat
 import Proetale.Mathlib.CategoryTheory.MorphismProperty.Comma
 import Proetale.Mathlib.CategoryTheory.MorphismProperty.IndSpreads
 
@@ -20,11 +19,6 @@ import Proetale.Mathlib.CategoryTheory.MorphismProperty.IndSpreads
 universe w u
 
 open TensorProduct CategoryTheory Limits
-
-theorem Subalgebra.FG.finiteType {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
-    {A : Subalgebra R S} (h : A.FG) :
-    Algebra.FiniteType R A :=
-  A.fg_iff_finiteType.mp h
 
 lemma RingHom.Etale.smooth {R S : Type u} [CommRing R] [CommRing S]
     {f : R →+* S} (hf : f.Etale) :
@@ -56,6 +50,16 @@ instance : etale.IsMultiplicative where
     · exact hf
     · exact hg
 
+instance : etale.{u}.HasOfPrecompProperty etale.{u} where
+  of_precomp {X Y Z} f g hf hfg := by
+    change g.hom.Etale
+    algebraize [f.hom, g.hom, (f ≫ g).hom]
+    have : Algebra.Etale X Y := hf
+    have : Algebra.Etale X Z := hfg
+    have : IsScalarTower X Y Z := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+    have : Algebra.Etale Y Z := Algebra.Etale.of_restrictScalars X Y Z
+    rwa [← g.hom.algebraMap_toAlgebra, RingHom.etale_algebraMap]
+
 variable {J : Type*} [Category J] (D : J ⥤ CommRingCat.{u})
 
 attribute [local instance] Algebra.TensorProduct.rightAlgebra in
@@ -82,7 +86,7 @@ instance : MorphismProperty.PreIndSpreads.{u} etale.{u} := by
     rw [this]
     apply RingHom.FinitePresentation.comp
     · rw [RingHom.finitePresentation_algebraMap, ← Algebra.FinitePresentation.of_finiteType]
-      exact hfg.finiteType
+      exact R₀.fg_iff_finiteType.mp hfg
     · exact .of_bijective ULift.ringEquiv.bijective
   · simpa [RingHom.etale_algebraMap]
   · rw [hf_eq, ← RingHom.algebraMap_toAlgebra g, isPushout_iff_isPushout]
@@ -90,17 +94,5 @@ instance : MorphismProperty.PreIndSpreads.{u} etale.{u} := by
 
 instance (R : CommRingCat.{u}) : EssentiallySmall.{u} (MorphismProperty.Under etale ⊤ R) :=
   essentiallySmall_of_le (fun _ _ _ hf ↦ .of_finitePresentation hf.finitePresentation) _
-
-instance (R : CommRingCat.{u}) :
-    EssentiallySmall.{u} (MorphismProperty.Under (etale ⊓ faithfullyFlat) ⊤ R) :=
-  essentiallySmall_of_le (fun _ _ _ hf ↦ .of_finitePresentation hf.1.finitePresentation) _
-
-instance (R : CommRingCat.{u}ᵒᵖ) :
-    EssentiallySmall.{u} ((etale.op ⊓ faithfullyFlat.op).Over ⊤ R) := by
-  let e : ((etale.op ⊓ faithfullyFlat.op).Over ⊤ R) ≌
-      (MorphismProperty.Under (etale ⊓ faithfullyFlat) ⊤ R.unop)ᵒᵖ :=
-    .rightOp <| .symm <| MorphismProperty.Under.equivOpOverOp _ _ _
-  rw [essentiallySmall_congr e]
-  infer_instance
 
 end CommRingCat
