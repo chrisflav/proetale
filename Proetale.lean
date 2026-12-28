@@ -97,6 +97,7 @@ import Proetale.Pro.SiteComparison
 import Proetale.Replete.Abelian
 import Proetale.Replete.Basic
 import Proetale.Replete.ExtLimit
+import Proetale.Replete.Site
 import Proetale.Replete.WeaklyContractible
 import Proetale.Topology.Coherent.Affine
 import Proetale.Topology.Coherent.Etale
@@ -126,3 +127,4 @@ import Proetale.Topology.SpectralSpace.WLocal.Basic
 import Proetale.Topology.SpectralSpace.WLocal.ClosedPoints
 import Proetale.Topology.SpectralSpace.WLocal.ConnectedComponents
 import Proetale.Topology.SpectralSpace.WLocal.Pullback
+import Proetale.Topology.TopologicalSheaf
