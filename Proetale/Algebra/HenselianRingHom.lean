@@ -87,16 +87,6 @@ lemma isLocalIso_of_etale_of_surjective {X Y : CommRingCat.{u}} (f : X ⟶ Y)
   have : Algebra.IsLocalIso X Y := inferInstance
   rwa [← f.hom.algebraMap_toAlgebra, RingHom.isLocalIso_algebraMap]
 
-instance : etale.{u}.HasOfPrecompProperty etale.{u} where
-  of_precomp {X Y Z} f g hf hfg := by
-    change g.hom.Etale
-    algebraize [f.hom, g.hom, (f ≫ g).hom]
-    have : Algebra.Etale X Y := hf
-    have : Algebra.Etale X Z := hfg
-    have : IsScalarTower X Y Z := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-    have : Algebra.Etale Y Z := Algebra.Etale.of_restrictScalars X Y Z
-    rwa [← g.hom.algebraMap_toAlgebra, RingHom.etale_algebraMap]
-
 /-- For any étale morphism `f : X ⟶ Y`, the codiagonal `pushout f f ⟶ Y` is étale. -/
 lemma etale_codiag {X Y : CommRingCat.{u}} (f : X ⟶ Y) (hf : etale f) :
     etale (pushout.desc (𝟙 Y) (𝟙 Y) rfl : pushout f f ⟶ Y) :=

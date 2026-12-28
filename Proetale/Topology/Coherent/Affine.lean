@@ -10,7 +10,6 @@ import Proetale.Mathlib.AlgebraicGeometry.Extensive
 import Proetale.Mathlib.CategoryTheory.Limits.Comma
 import Proetale.Mathlib.CategoryTheory.Limits.MorphismProperty
 import Proetale.Topology.Coherent.Etale
-import Proetale.Topology.Flat.Sheaf
 
 /-!
 # Affine étale site

@@ -24,9 +24,9 @@ a w-local topological space.
 /-- A ring is w-local if it has a w-local prime spectrum. -/
 @[mk_iff]
 class IsWLocalRing (R : Type*) [CommSemiring R] : Prop where
-  wLocalSpace_primeSepectrum : WLocalSpace (PrimeSpectrum R)
+  wLocalSpace_primeSpectrum : WLocalSpace (PrimeSpectrum R)
 
-attribute [instance] IsWLocalRing.wLocalSpace_primeSepectrum
+attribute [instance] IsWLocalRing.wLocalSpace_primeSpectrum
 
 variable {R S : Type*} [CommRing R] [CommRing S]
 

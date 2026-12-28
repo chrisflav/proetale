@@ -53,12 +53,6 @@ lemma ellAdicSheaf_eq_topologicalSheaf (ℓ : ℕ) [Fact ℓ.Prime] :
     X.ellAdicSheaf ℓ = topologicalSheaf X ℤ_[ℓ] :=
   EllAdicEtaleComparison.ellAdicSheaf_eq_topologicalSheaf X ℓ
 
-/-- The sections of `topologicalSheaf X M` over `U` are the continuous maps
-`U.left → M`. -/
-lemma topologicalSheaf_obj (U : X.ProEt) :
-    (topologicalSheaf X M).obj.obj (op U) = AddCommGrpCat.of C(U.left, M) :=
-  rfl
-
 /-- The `ULift` of `topologicalSheaf X M` to `Ab.{u + 1}`. -/
 noncomputable abbrev topologicalSheafLifted : Sheaf (ProEt.topology X) Ab.{u + 1} :=
   EllAdicEtaleComparison.topologicalSheafLifted X M
@@ -258,34 +252,6 @@ noncomputable def sheafPullbackConstantTopologicalIso :
       topologicalSheafLifted X M :=
   sheafPullbackConstantIso X (AddCommGrpCat.of (ULift.{u + 1} M)) ≪≫
     asIso (constantToTopologicalSheafLifted X M)
-
-/-- Naturality of `constantToTopologicalSheafLifted` in the coefficient group: for an
-additive map `f : M →+ M'` of discrete groups, the square with the constant-sheaf
-functor on the left and postcomposition on the right commutes. -/
-lemma constantToTopologicalSheafLifted_naturality {M' : Type} [TopologicalSpace M']
-    [AddCommGroup M'] [IsTopologicalAddGroup M'] [DiscreteTopology M'] (f : M →+ M') :
-    constantToTopologicalSheafLifted X M ≫
-        topologicalSheafLiftedMap X M (f := f) (continuous_of_discreteTopology) =
-      (constantSheaf (ProEt.topology X) Ab.{u + 1}).map
-          (AddCommGrpCat.uliftFunctor.{u + 1}.map (AddCommGrpCat.ofHom f)) ≫
-        constantToTopologicalSheafLifted X M' := by
-  -- Both sides are adjoints (under `constantSheafAdj ... |>.homEquiv`) of the same map
-  -- `ULift M ⟶ (sections of topologicalSheafLifted X M' over the terminal object)`,
-  -- by naturality of the adjunction hom-equivalence
-  -- (`Adjunction.homEquiv_naturality_left_symm` / `_right_symm`); compute both
-  -- transposes on elements (`m ↦` constant function with value `f m`).
-  unfold constantToTopologicalSheafLifted
-  refine (((constantSheafAdj (ProEt.topology X) Ab.{u + 1}
-      (isTerminalMkIdProEt X)).homEquiv_naturality_right_symm _
-        (topologicalSheafLiftedMap X M (f := f)
-          continuous_of_discreteTopology)).symm.trans ?_).trans
-    ((constantSheafAdj (ProEt.topology X) Ab.{u + 1}
-      (isTerminalMkIdProEt X)).homEquiv_naturality_left_symm
-        (AddCommGrpCat.uliftFunctor.{u + 1}.map (AddCommGrpCat.ofHom f)) _)
-  refine congrArg _ ?_
-  apply ConcreteCategory.hom_ext
-  intro m
-  rfl
 
 end Discrete
 

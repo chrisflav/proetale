@@ -817,7 +817,7 @@ lemma exists_coboundary {W U₀ : S.AffineProEt} (q : W ⟶ U₀) (hq : Surjecti
   -- Step 1: a relative limit presentation of the singleton cover of `q`.
   have hsing : Presieve.singleton q ∈ (Precoverage.singleton S.AffineProEt ⊓
       MorphismProperty.precoverage fun _ _ f ↦ Surjective f.left) U₀ :=
-    ⟨⟨W, q, rfl⟩, by rwa [MorphismProperty.singleton_mem_precoverage_iff]⟩
+    ⟨⟨W, q, rfl⟩, by rwa [MorphismProperty.singleton_mem_precoverage]⟩
   obtain ⟨A, instA, instAcof, pack, -⟩ :=
     AffineProEt.singleton_inf_le_relativelyPresentable S U₀ hsing
   let i₀ : (Presieve.singleton q).preZeroHypercover.I₀ := ⟨⟨W, q⟩, Presieve.singleton.mk⟩

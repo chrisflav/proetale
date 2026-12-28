@@ -42,13 +42,6 @@ variable (A : Type*) [Category A] [HasWeakSheafify J A] [HasWeakSheafify K A]
   [∀ F : Cᵒᵖ ⥤ A, G.op.HasLeftKanExtension F]
   [(G.sheafPushforwardContinuous A J K).IsRightAdjoint]
 
-/-- The underlying presheaf of the pushforward of a sheaf is the restriction of its
-underlying presheaf, functorially. -/
-def sheafPushforwardContinuousCompSheafToPresheafIso :
-    G.sheafPushforwardContinuous A J K ⋙ sheafToPresheaf J A ≅
-      sheafToPresheaf K A ⋙ (Functor.whiskeringLeft Cᵒᵖ Dᵒᵖ A).obj G.op :=
-  NatIso.ofComponents fun _ ↦ Iso.refl _
-
 /-- Sheafification commutes with pullback of (pre)sheaves: sheafifying and then pulling
 back is the same as left Kan extending and then sheafifying. -/
 noncomputable def presheafToSheafCompSheafPullbackIso :
@@ -56,7 +49,7 @@ noncomputable def presheafToSheafCompSheafPullbackIso :
   ((conjugateIsoEquiv
       ((sheafificationAdjunction J A).comp (G.sheafAdjunctionContinuous A J K))
       ((G.op.lanAdjunction A).comp (sheafificationAdjunction K A))).symm
-    (sheafPushforwardContinuousCompSheafToPresheafIso G J K A)).symm
+    (G.sheafPushforwardContinuousCompSheafToPresheafIso A J K)).symm
 
 end Presheaf
 

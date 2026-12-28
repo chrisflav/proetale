@@ -188,25 +188,6 @@ lemma proAffineEtale_cechNerve_hom {W U₀ : S.AffineProEt} (q : W ⟶ U₀) (n 
       ((Arrow.mk ((AffineProEt.toProEt S).map q)).cechNerve.obj (op ⦋n⦌)).hom :=
   proAffineEtale_widePullback_hom q n
 
-/-- Points of pullbacks in the pro-étale site surject onto compatible pairs of points. -/
-lemma _root_.AlgebraicGeometry.Scheme.ProEt.exists_left_base_preimage
-    {P X Y Z : S.ProEt} {fst : P ⟶ X} {snd : P ⟶ Y}
-    {f : X ⟶ Z} {g : Y ⟶ Z} (h : IsPullback fst snd f g) (x : X.left) (y : Y.left)
-    (hxy : f.left.base x = g.left.base y) :
-    ∃ p : P.left, fst.left.base p = x ∧ snd.left.base p = y := by
-  obtain ⟨z, hz₁, hz₂⟩ := Scheme.Pullback.exists_preimage_pullback x y hxy
-  have hL : IsPullback fst.left snd.left f.left g.left :=
-    h.map (ProEt.forget S ⋙ Over.forget S)
-  refine ⟨hL.isoPullback.inv.base z, ?_, ?_⟩
-  · calc fst.left.base (hL.isoPullback.inv.base z)
-        = (hL.isoPullback.inv ≫ fst.left).base z := rfl
-      _ = (pullback.fst f.left g.left).base z := by rw [hL.isoPullback_inv_fst]
-      _ = x := hz₁
-  · calc snd.left.base (hL.isoPullback.inv.base z)
-        = (hL.isoPullback.inv ≫ snd.left).base z := rfl
-      _ = (pullback.snd f.left g.left).base z := by rw [hL.isoPullback_inv_snd]
-      _ = y := hz₂
-
 /-- A jointly surjective family of open immersions in the pro-étale site generates a
 covering sieve for the pro-étale topology. -/
 lemma _root_.AlgebraicGeometry.Scheme.ProEt.generate_ofArrows_mem_topology

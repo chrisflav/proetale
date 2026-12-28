@@ -10,8 +10,6 @@ import Mathlib.CategoryTheory.Limits.Preserves.Ulift
 import Mathlib.CategoryTheory.Limits.Shapes.Countable
 import Mathlib.CategoryTheory.Limits.Shapes.DisjointCoproduct
 import Mathlib.CategoryTheory.Sites.LeftExact
-import Proetale.Mathlib.AlgebraicGeometry.Sites.BigZariski
-import Proetale.Mathlib.CategoryTheory.Sites.Canonical
 
 universe v u
 

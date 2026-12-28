@@ -57,9 +57,6 @@ end ObjectProperty
 
 namespace MorphismProperty
 
-instance [P.ContainsIdentities] : (ind.{w} P).ContainsIdentities where
-  id_mem X := le_ind _ _ (P.id_mem X)
-
 lemma ind_of_univLE [UnivLE.{w', w}] : ind.{w'} P ≤ ind.{w} P := by
   intro X Y f hf
   rw [MorphismProperty.ind_iff_ind_underMk] at hf ⊢

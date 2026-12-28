@@ -209,14 +209,6 @@ lemma epi_transition_zmodSystem (n : ℕ) :
   SequentialSystem.epi_transition_whisker (constantSheaf X.smallEtaleTopology Ab.{u + 1})
     (epi_transition_zmodAbSystem ℓ) n
 
-/-- The transition maps of the pulled-back system are epimorphisms. -/
-lemma epi_transition_zmodSystem_sheafPullback (n : ℕ) :
-    Epi (SequentialSystem.transition
-      (zmodSystem X ℓ ⋙ ProEt.sheafPullback X Ab.{u + 1}) n) := by
-  have : (ProEt.sheafPullback X Ab.{u + 1}).PreservesEpimorphisms :=
-    Functor.preservesEpimorphisms_of_adjunction (ProEt.sheafAdjunction X Ab.{u + 1})
-  exact SequentialSystem.epi_transition_whisker _ (epi_transition_zmodSystem X ℓ) n
-
 variable [Fact ℓ.Prime]
 
 section LimitCone

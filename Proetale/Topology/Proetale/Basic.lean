@@ -6,7 +6,6 @@ Authors: Jiedong Jiang, Christian Merten
 import Mathlib.AlgebraicGeometry.Sites.Proetale
 import Mathlib.AlgebraicGeometry.Sites.Small
 import Proetale.Morphisms.WeaklyEtale
-import Proetale.Topology.Flat.QuasiCompactTopology
 
 /-!
 # The pro-étale site of a scheme

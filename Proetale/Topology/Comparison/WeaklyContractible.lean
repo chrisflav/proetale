@@ -55,7 +55,7 @@ theorem isWeaklyContractible_of_forall_exists_retraction {W : S.AffineProEt}
     W.IsWeaklyContractible := by
   intro V q hq
   have hρInd : (q.left.appTop).hom.IndEtale :=
-    indEtale_appTop_of_proAffineEtale (proAffineEtale_hom q)
+    proAffineEtale_iff_appTop.mp (proAffineEtale_hom q)
   -- `q.left.appTop` is flat, being ind-étale.
   have hρFlat : (q.left.appTop).hom.Flat := by
     let := (q.left.appTop).hom.toAlgebra

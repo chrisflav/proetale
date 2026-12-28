@@ -20,12 +20,6 @@ it is a standard open immersion.
 
 variable (R S : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S]
 
-namespace Algebra.IsLocalIso
-
-instance refl : IsLocalIso R R := inferInstance
-
-end Algebra.IsLocalIso
-
 section Flat
 
 universe v w

@@ -8,7 +8,6 @@ import Mathlib.RingTheory.PolynomialAlgebra
 import Proetale.Algebra.IndEtale
 import Proetale.Algebra.WeakDimension
 import Proetale.Algebra.WeaklyEtale
-import Proetale.Mathlib.RingTheory.TensorProduct.Maps
 import Proetale.Mathlib.RingTheory.WeaklyEtale.Localization
 
 /-!
@@ -26,11 +25,9 @@ of fields is separable algebraic).
   if `K → L` is weakly étale and `L` is absolutely flat (in particular,
   a field), then `L ⊗[K] L` is absolutely flat. Reducedness follows
   automatically from the general `Ring.AbsolutelyFlat ⇒ IsReduced` instance.
-
-We also introduce the `L`-algebra evaluation map
-`tensorEvalRight : L[X] →ₐ[L] L ⊗[K] L`, `X ↦ 1 ⊗ a`, and check its basic
-properties (`X`, `C`, and `X - C a` evaluations, plus that composing with
-multiplication recovers `Polynomial.aeval a`).
+* `Algebra.WeaklyEtale.isAlgebraic_of_field` and
+  `Algebra.WeaklyEtale.isSeparable_of_field` — a weakly étale extension of
+  fields is algebraic and separable ([Stacks 092P](https://stacks.math.columbia.edu/tag/092P)).
 -/
 
 universe u
@@ -170,7 +167,7 @@ private lemma isMaximal_isSeparable_of_mem_minimalPrimes [WeaklyEtale k R]
 /-- Any finitely-generated subalgebra of a weakly étale algebra is étale. -/
 lemma etale_of_fg [WeaklyEtale k R] (A : Subalgebra k R) (hA : A.FG) : Etale k A := by
   have : Ring.AbsolutelyFlat R := .of_flat_lmul' k R (flat_lmul' k R)
-  have : Algebra.FiniteType k A := hA.finiteType
+  have : Algebra.FiniteType k A := A.fg_iff_finiteType.mp hA
   have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing k A
   have : IsReduced A := isReduced_of_injective A.val Subtype.val_injective
   -- Every prime of `A` contains a minimal prime, which is maximal by the key lemma.

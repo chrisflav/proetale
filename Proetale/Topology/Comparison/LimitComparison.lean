@@ -15,7 +15,7 @@ is bijective whenever the degree-`i` level system satisfies the Mittag-Leffler c
 
 This file instantiates the general homological comparison
 `CategoryTheory.Abelian.Ext.bijective_extLimitToLimit_of_isMittagLeffler`
-(`Proetale.Mathlib.Algebra.Homology.DerivedCategory.Ext.RepleteLimit`) for the pullback
+(`Proetale.Replete.ExtLimit`) for the pullback
 functor `ProEt.sheafPullback S Ab.{u + 1}`.
 -/
 
