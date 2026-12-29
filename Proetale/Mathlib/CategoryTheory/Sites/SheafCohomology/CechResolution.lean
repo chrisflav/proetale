@@ -619,4 +619,102 @@ theorem cechFree_exact_succ [HasSheafify J AddCommGrpCat.{max w v}] (n : ℕ) :
     (ShortComplex.exact_iff_evaluation _).mpr fun ⟨W⟩ ↦ cechFreeEval_exact_succ.{w} f W n
   exact hpsh.map (presheafToSheaf J AddCommGrpCat.{max w v})
 
+omit [HasFiniteWidePullbacks C] in
+/-- On any site `(C, J)`, if a family `j k : V k ⟶ W` consists of monomorphisms that are
+universally `J`-covering (every morphism `s : T ⟶ W` admits a `J`-covering sieve of arrows
+factoring through some `j k`) and pairwise disjoint (any object mapping simultaneously to `V k₁`
+and `V k₂` over `W` with `k₁ ≠ k₂` is covered by the empty sieve `⊥`), then the canonical map
+`∐ ℤ[V k] ⟶ ℤ[W]` of free abelian sheaves is an isomorphism. -/
+lemma Sheaf.isIso_sigmaDesc_freeAbelianSheafFunctor_map
+    [J.WEqualsLocallyBijective (Type (max w v))]
+    {ι : Type*} [Small.{max w v} ι] {W : C} {V : ι → C} (j : ∀ k, V k ⟶ W)
+    [HasColimitsOfShape (Discrete ι) (Sheaf J AddCommGrpCat.{max w v})]
+    [HasColimitsOfShape (Discrete ι) (Cᵒᵖ ⥤ Type (max w v))]
+    [HasColimitsOfShape (Discrete ι) (Cᵒᵖ ⥤ AddCommGrpCat.{max w v})]
+    (hmono : ∀ k, Mono (j k))
+    (hcov : ∀ (T : C) (s : T ⟶ W),
+      ∃ R : Sieve T, R ∈ J T ∧ ∀ ⦃T' : C⦄ (h : T' ⟶ T), R.arrows h →
+        ∃ (k : ι) (l : T' ⟶ V k), l ≫ j k = h ≫ s)
+    (hdisj : ∀ ⦃k₁ k₂ : ι⦄, k₁ ≠ k₂ → ∀ ⦃T : C⦄ (z₁ : T ⟶ V k₁) (z₂ : T ⟶ V k₂),
+      z₁ ≫ j k₁ = z₂ ≫ j k₂ → (⊥ : Sieve T) ∈ J T) :
+    IsIso (Sigma.desc fun k ↦ (freeAbelianSheafFunctor.{w} J).map (j k)) := by
+  classical
+  let y : ι → (Cᵒᵖ ⥤ Type (max w v)) := fun k ↦ uliftYoneda.{w}.obj (V k)
+  let φ : (∐ y) ⟶ uliftYoneda.{w}.obj W := Sigma.desc fun k ↦ uliftYoneda.{w}.map (j k)
+  have jointly_surj : ∀ (T : Cᵒᵖ) (x : ToType ((∐ y).obj T)),
+      ∃ (k : ι) (z : ToType ((y k).obj T)), (Sigma.ι y k).app T z = x := by
+    intro T x
+    obtain ⟨⟨k⟩, z, hz⟩ := Types.jointly_surjective
+      (Discrete.functor y ⋙ (CategoryTheory.evaluation Cᵒᵖ (Type (max w v))).obj T)
+      (isColimitOfPreserves ((CategoryTheory.evaluation Cᵒᵖ (Type (max w v))).obj T)
+        (colimit.isColimit (Discrete.functor y))) x
+    exact ⟨k, z, hz⟩
+  have happ : ∀ (k : ι) (T : Cᵒᵖ) (z : ToType ((y k).obj T)),
+      φ.app T ((Sigma.ι y k).app T z) = (uliftYoneda.{w}.map (j k)).app T z := by
+    intro k T z
+    have h := NatTrans.congr_app (Sigma.ι_comp_desc
+      (f := y) (fun k ↦ uliftYoneda.{w}.map (j k)) k) T
+    calc φ.app T ((Sigma.ι y k).app T z)
+        = ((Sigma.ι y k).app T ≫ φ.app T) z := rfl
+      _ = ((Sigma.ι y k ≫ φ).app T) z := by rw [NatTrans.comp_app]
+      _ = (uliftYoneda.{w}.map (j k)).app T z := ConcreteCategory.congr_hom h z
+  have : Presheaf.IsLocallySurjective J φ := by
+    constructor
+    intro T s
+    obtain ⟨R, hR, hfac⟩ := hcov T s.down
+    refine J.superset_covering ?_ hR
+    rintro T' h hh
+    obtain ⟨k, l, hl⟩ := hfac h hh
+    refine ⟨(Sigma.ι y k).app (op T') (ULift.up l), ?_⟩
+    rw [happ]
+    exact congrArg ULift.up hl
+  have : Presheaf.IsLocallyInjective J φ := by
+    constructor
+    intro T x₁ x₂ hx
+    obtain ⟨k₁, z₁, hz₁⟩ := jointly_surj T x₁
+    obtain ⟨k₂, z₂, hz₂⟩ := jointly_surj T x₂
+    have heq : z₁.down ≫ j k₁ = z₂.down ≫ j k₂ := by
+      have e₁ : φ.app T x₁ = ULift.up (z₁.down ≫ j k₁) := by rw [← hz₁, happ]; rfl
+      have e₂ : φ.app T x₂ = ULift.up (z₂.down ≫ j k₂) := by rw [← hz₂, happ]; rfl
+      exact congrArg ULift.down (e₁.symm.trans (hx.trans e₂))
+    by_cases hk : k₁ = k₂
+    · subst hk
+      have := hmono k₁
+      have hzz : z₁ = z₂ := ULift.ext ((cancel_mono (j k₁)).mp heq)
+      rw [← hz₁, ← hz₂, hzz, Presheaf.equalizerSieve_self_eq_top]
+      exact J.top_mem _
+    · exact J.superset_covering bot_le (hdisj hk z₁.down z₂.down heq)
+  have hWφ : J.W φ := J.W_of_isLocallyBijective φ
+  have hW2 : J.W (Functor.whiskerRight φ AddCommGrpCat.free.{max w v}) :=
+    hWφ.whiskerRight_free
+  have hiso : IsIso ((presheafToSheaf J AddCommGrpCat.{max w v}).map
+      (Functor.whiskerRight φ AddCommGrpCat.free.{max w v})) := by
+    rw [← GrothendieckTopology.W_iff]
+    exact hW2
+  let L₁ := (Functor.whiskeringRight Cᵒᵖ (Type (max w v)) AddCommGrpCat.{max w v}).obj
+    AddCommGrpCat.free.{max w v}
+  have : L₁.IsLeftAdjoint :=
+    (Adjunction.whiskerRight Cᵒᵖ AddCommGrpCat.adj.{max w v}).isLeftAdjoint
+  have : IsIso ((presheafToSheaf J AddCommGrpCat.{max w v}).map (L₁.map φ)) := hiso
+  have hceq : (Sigma.desc fun k ↦ (freeAbelianSheafFunctor.{w} J).map (j k)) =
+      sigmaComparison (presheafToSheaf J AddCommGrpCat.{max w v}) (fun k ↦ L₁.obj (y k)) ≫
+      (presheafToSheaf J AddCommGrpCat.{max w v}).map (sigmaComparison L₁ y) ≫
+      (presheafToSheaf J AddCommGrpCat.{max w v}).map (L₁.map φ) := by
+    refine colimit.hom_ext fun ⟨k⟩ ↦ ?_
+    change Sigma.ι _ k ≫ _ = Sigma.ι _ k ≫ _
+    rw [Sigma.ι_comp_desc]
+    have hk : Sigma.ι (fun k ↦ (presheafToSheaf J AddCommGrpCat.{max w v}).obj
+          (L₁.obj (y k))) k ≫
+        sigmaComparison (presheafToSheaf J AddCommGrpCat.{max w v}) (fun k ↦ L₁.obj (y k)) ≫
+        (presheafToSheaf J AddCommGrpCat.{max w v}).map (sigmaComparison L₁ y) ≫
+        (presheafToSheaf J AddCommGrpCat.{max w v}).map (L₁.map φ) =
+        (presheafToSheaf J AddCommGrpCat.{max w v}).map (L₁.map (Sigma.ι y k ≫ φ)) := by
+      rw [ι_comp_sigmaComparison_assoc, ← Functor.map_comp_assoc, ι_comp_sigmaComparison,
+        ← Functor.map_comp, ← Functor.map_comp]
+    have hφk : Sigma.ι y k ≫ φ = uliftYoneda.{w}.map (j k) := Sigma.ι_comp_desc _ k
+    exact (hk.trans (congrArg (fun t ↦ (presheafToSheaf J AddCommGrpCat.{max w v}).map
+      (L₁.map t)) hφk)).symm
+  rw [hceq]
+  infer_instance
+
 end CategoryTheory

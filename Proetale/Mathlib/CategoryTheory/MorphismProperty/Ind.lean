@@ -179,6 +179,15 @@ lemma pro_coneπ {J : Type w} [SmallCategory J] [IsCofiltered J]
   rw [pro_eq_unop_ind_op]
   exact ind_coconeι P.op hc.op _ (fun _ ↦ H _)
 
+/-- If `P` is stable under composition, then `pro P` morphisms compose with `P`-morphisms. -/
+lemma pro_comp_mem_of_mem [P.IsStableUnderComposition] {X Y Z : C} {f : X ⟶ Y} {g : Y ⟶ Z}
+    (hf : pro.{w} P f) (hg : P g) : pro.{w} P (f ≫ g) := by
+  obtain ⟨J, _, _, D, t, s, hs, hts⟩ := hf
+  refine ⟨J, ‹_›, ‹_›, D, t ≫ (Functor.const J).map g, s, hs, fun j ↦ ⟨?_, ?_⟩⟩
+  · exact P.comp_mem _ _ (hts j).1 hg
+  · dsimp
+    rw [← Category.assoc, (hts j).2]
+
 instance {X Y : C} (f : X ⟶ Y) [HasPullbacksAlong f] [P.IsStableUnderBaseChangeAlong f] :
     (pro.{w} P).IsStableUnderBaseChangeAlong f where
   of_isPullback {Z W f' g' g} pb hg := by

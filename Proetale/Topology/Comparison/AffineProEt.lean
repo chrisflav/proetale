@@ -19,7 +19,6 @@ import Proetale.Mathlib.CategoryTheory.Sites.MorphismProperty
 import Proetale.Mathlib.CategoryTheory.Sites.Pullback
 import Proetale.Morphisms.ProAffineEtale
 import Proetale.Topology.Coherent.Affine
-import Proetale.Topology.LocalProperties
 import Proetale.Topology.Proetale.Sheafification
 
 /-!
@@ -403,48 +402,6 @@ def minimalPrecoverage : Precoverage (AffineProEt S) :=
 lemma minimalPrecoverage_le_finite : minimalPrecoverage S ≤ .finite _ := by
   rw [minimalPrecoverage, sup_le_iff]
   exact ⟨inf_le_left, le_trans inf_le_left (Precoverage.singleton_le_finite _)⟩
-
-lemma _root_.CategoryTheory.Presieve.IsSheafFor.of_le {C : Type*} [Category* C]
-    {F : Cᵒᵖ ⥤ Type*}
-    {X : C} {R S : Presieve X} (hle : R ≤ S)
-    (h₁ : Presieve.IsSheafFor F R)
-    (h₂ : ∀ ⦃Y : C⦄ ⦃f : Y ⟶ X⦄, S f →
-      Presieve.IsSeparatedFor F (Sieve.pullback f (.generate R)).arrows) :
-    Presieve.IsSheafFor F S := by
-  rw [← Presieve.isSeparatedFor_and_exists_isAmalgamation_iff_isSheafFor]
-  refine ⟨fun x t₁ t₂ ht₁ ht₂ ↦ ?_, ?_⟩
-  · exact h₁.isSeparatedFor _ _ _ (Presieve.isAmalgamation_restrict hle x t₁ ht₁)
-      (Presieve.isAmalgamation_restrict hle x t₂ ht₂)
-  · intro x hx
-    use h₁.amalgamate _ (hx.restrict hle)
-    intro W j hj
-    apply (h₂ hj).ext
-    intro Y f ⟨U, v, v', hv', heq⟩
-    rw [← comp_apply, ← F.map_comp, ← op_comp, ← heq, op_comp, F.map_comp, comp_apply,
-      h₁.valid_glue _ _ hv', Presieve.FamilyOfElements.restrict,
-      hx _ _ (hle _ _ hv') hj heq]
-
-lemma _root_.CategoryTheory.Presieve.IsSeparatedFor.of_le {C : Type*} [Category* C]
-    {F : Cᵒᵖ ⥤ Type*} {X : C} {R R' : Presieve X} (h : Presieve.IsSeparatedFor F R)
-    (hle : R ≤ R') :
-    Presieve.IsSeparatedFor F R' := fun x t₁ t₂ ht₁ ht₂ ↦
-  h (x.restrict hle) t₁ t₂ (Presieve.isAmalgamation_restrict hle x t₁ ht₁)
-    (Presieve.isAmalgamation_restrict hle x t₂ ht₂)
-
-/-- A finite product of ind-étale ring homomorphisms is ind-étale. -/
-lemma _root_.RingHom.IndEtale.pi {R : Type u} [CommRing R] {I : Type u} [Finite I]
-    {A : I → Type u} [∀ i, CommRing (A i)] (f : ∀ i, R →+* A i)
-    (hf : ∀ i, (f i).IndEtale) :
-    (RingHom.pi f).IndEtale := by
-  let : ∀ i, Algebra R (A i) := fun i ↦ (f i).toAlgebra
-  have : ∀ i, Algebra.IndEtale R (A i) := hf
-  have h : (RingHom.pi f).toAlgebra = Pi.algebra I A := by
-    apply Algebra.algebra_ext
-    intro r
-    rfl
-  change @Algebra.IndEtale R (∀ i, A i) _ _ (RingHom.pi f).toAlgebra
-  rw [h]
-  infer_instance
 
 variable {S} in
 /-- A jointly surjective family of open immersions in the affine pro-étale site

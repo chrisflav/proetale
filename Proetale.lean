@@ -116,7 +116,6 @@ import Proetale.Topology.Comparison.ProetConstantSheaf
 import Proetale.Topology.Comparison.RepleteExact
 import Proetale.Topology.Comparison.SectionsColimit
 import Proetale.Topology.Comparison.WeaklyContractible
-import Proetale.Topology.LocalProperties
 import Proetale.Topology.Preliminaries.Closure
 import Proetale.Topology.Preliminaries.Profinite
 import Proetale.Topology.Preliminaries.Pullback
