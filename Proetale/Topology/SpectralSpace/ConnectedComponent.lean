@@ -206,8 +206,6 @@ theorem isClosed_and_iUnion_connectedComponent_eq_iff {T : Set X} :
       simpa [hJ] using hzInter
     · exact Set.mem_iUnion₂.mpr ⟨z, hz, mem_connectedComponent⟩
 
-  -- uses `ConnectedComponents.injective_lift`
-
 instance compactSpace_connectedComponent {X : Type u} [TopologicalSpace X] [CompactSpace X] :
     CompactSpace (ConnectedComponents X) where
   isCompact_univ := by

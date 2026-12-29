@@ -175,7 +175,6 @@ lemma exists_relativeLimitPresentation [P.RespectsIso] (X : (proAffine P).Over �
       simp [Scheme.isoSpec_hom_naturality]
     · refine Cone.ext (Iso.refl _) (by cat_disch)
 
-set_option backward.isDefEq.respectTransparency false in
 /-- Every morphism in `(proAffine P).Over ⊤ S` lifts to a morphism of relative limit
 presentations by affine `P`-schemes over `S`, whenever `P ≤ LocallyOfFinitePresentation` and
 `toScheme P S` preserves cofiltered limits (cancellation-free). -/
@@ -440,7 +439,6 @@ lemma generate_mem_zariskiTopology {X : (proAffine P).Over ⊤ S} {ι : Type*}
     Scheme.ofArrows_mem_precoverage_iff]
   exact ⟨hsurj, hoi⟩
 
-set_option backward.isDefEq.respectTransparency false in
 /-- If a sieve on `(changeProp ...).obj X` is a covering sieve for the small Zariski topology on
 `W.Over ⊤ S`, it contains for every point `x : X.left` a basic open immersion lying in
 `(proAffine P).Over ⊤ S`. -/
@@ -1036,7 +1034,6 @@ lemma generates_minimalPrecoverage
 
 /-! #### Relative presentability of `minimalPrecoverage P S` along `toAffinePro P S` -/
 
-set_option backward.isDefEq.respectTransparency false in
 set_option maxHeartbeats 1600000 in
 -- The arrow-refinement construction elaborates many large pullback presentations.
 /-- Single surjective morphisms in `(proAffine P).Over ⊤ S` are relatively presentable by
@@ -1160,7 +1157,6 @@ lemma singleton_inf_le_relativelyPresentable
       (Presieve.singleton t).preZeroHypercover.I₀),
     (Category.id_comp _).symm⟩
 
-set_option backward.isDefEq.respectTransparency false in
 /-- The coverings in `minimalPrecoverage P S` can be written as cofiltered limits of coverings
 in `affineOverTopology P S`. -/
 lemma minimalPrecoverage_le_relativelyPresentable

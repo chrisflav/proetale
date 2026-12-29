@@ -35,9 +35,8 @@ section
 
 -- `F` is a presheaf
 -- `L` is a continuous functor
-variable {C D E A : Type*} [Category* C] [Category* D] [Category* A] [Category* E]
+variable {C D A : Type*} [Category* C] [Category* D] [Category* A]
     (L : C ⥤ D) (F : C ⥤ A) [∀ (F : C ⥤ A), L.HasPointwiseLeftKanExtension F]
-    (R : E ⥤ D)
 
 variable {J : Type w} [SmallCategory J] (K : J ⥤ C) [IsFiltered J]
 variable {c : Cocone (K ⋙ L)} (hc : IsColimit c)

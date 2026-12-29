@@ -27,7 +27,7 @@ a finite product of Henselian local rings, each finite over $`R`.
 (Stacks Project, [Tag 04GH](https://stacks.math.columbia.edu/tag/04GH), (1))
 :::
 
-:::lemma_ "lemma:colimit-local" (parent := "more-on-local-structure") (lean := "CommRingCat.FilteredColimits.isLocalRing_of_isColimit")
+:::lemma_ "lemma:colimit-local" (parent := "more-on-local-structure") (lean := "CommRingCat.FilteredColimit.isLocalRing_of_isColimit") (tags := "mathlib")
 A filtered colimit of local rings along local homomorphisms is local.
 :::
 

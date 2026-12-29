@@ -6,62 +6,6 @@ universe w
 
 namespace CategoryTheory
 
-variable {I J : Type*} (C D : I → Type*) [∀ i, Category* (C i)]
-    [∀ i, Category* (D i)]
-
-def Pi.eqToEquivalenceCompIso {I : Type*} (C D : I → Type*) [∀ i, Category* (C i)]
-    [∀ i, Category* (D i)]
-    (F : ∀ i, C i ⥤ D i) {i j : I} (h : i = j) :
-    (eqToEquivalence C h).functor ⋙ F j ≅ F i ⋙ (eqToEquivalence D h).functor := by
-  subst h
-  exact Iso.refl _
-
-@[reassoc (attr := simp)]
-lemma Pi.eqToEquivalenceCompIso_naturality {I : Type*} (C D : I → Type*) [∀ i, Category* (C i)]
-    [∀ i, Category* (D i)] (F : ∀ i, C i ⥤ D i) {i j : I} (h : j = i) (a b : C j)
-    (f : a ⟶ b) :
-    (F i).map ((eqToEquivalence C h).functor.map f) ≫
-      (eqToEquivalenceCompIso C D F h).hom.app b =
-    (eqToEquivalenceCompIso C D F h).hom.app a ≫
-      (eqToEquivalence D h).functor.map ((F j).map f) :=
-  (eqToEquivalenceCompIso _ _ _ h).hom.naturality _
-
-def Functor.piCompEval {I : Type*} {C D : I → Type*} [∀ i, Category* (C i)]
-    [∀ i, Category* (D i)] (F : ∀ i, C i ⥤ D i) (i : I) :
-    Functor.pi F ⋙ Pi.eval _ i ≅ Pi.eval _ i ⋙ F i :=
-  Iso.refl _
-
-noncomputable def Pi.equivalenceOfEquivCompEvalIso {I J : Type*} (C : I → Type*)
-    [∀ i, Category* (C i)] (e : J ≃ I) (j : J) :
-    (Pi.equivalenceOfEquiv C e).functor ⋙ Pi.eval C (e j) ≅ Pi.eval _ j :=
-  (Functor.pi'CompEval _ _) ≪≫
-    Functor.isoWhiskerLeft _ (Pi.eqToEquivalenceFunctorIso _ _ _) ≪≫
-    Pi.evalCompEqToEquivalenceFunctor (fun j ↦ C (e j)) (show e.symm (e j) = j by simp)
-
-noncomputable def Pi.equivalenceOfEquivCompEvalIso' {I J : Type*} (C : I → Type*)
-    [∀ i, Category* (C i)] (e : J ≃ I) (i : I) :
-    (Pi.equivalenceOfEquiv C e).functor ⋙ Pi.eval C i ≅
-      Pi.eval _ (e.symm i) ⋙ (Pi.eqToEquivalence _ <| by simp).functor :=
-  Iso.refl _
-
-@[simp]
-lemma Pi.eqToEquivalence_rfl {I : Type*} (C : I → Type*) [∀ i, Category* (C i)] (i : I) :
-    Pi.eqToEquivalence C (refl i) = .refl :=
-  rfl
-
-noncomputable
-def Pi.equivalenceOfEquivCompPiIso {I J : Type*} (C D : I → Type*) [∀ i, Category* (C i)]
-    [∀ i, Category* (D i)]
-    (e : J ≃ I) (F : ∀ i, C i ⥤ D i) :
-    (Pi.equivalenceOfEquiv C e).functor ⋙ Functor.pi F ≅
-      Functor.pi (fun j ↦ F (e j)) ⋙ (Pi.equivalenceOfEquiv D e).functor :=
-  NatIso.ofComponents
-    (fun a ↦ isoMk fun i ↦ (Pi.eqToEquivalenceCompIso _ _ F _).app (a (e.symm i))) <| by
-    intro a b f
-    ext i
-    simp [-Pi.equivalenceOfEquiv_functor, -Pi.equivalenceOfEquiv_inverse,
-      Functor.pi, equivalenceOfEquiv]
-
 @[simps!]
 def Functor.piCompIso {I : Type*} {C D E : I → Type*} [∀ i, Category* (C i)]
     [∀ i, Category* (D i)] [∀ i, Category* (E i)] (F : ∀ i, C i ⥤ D i) (G : ∀ i, D i ⥤ E i) :

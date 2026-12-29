@@ -1,7 +1,6 @@
 import Proetale.Algebra.Bijective
 import Proetale.Algebra.Etale
 import Proetale.Algebra.FaithfullyFlat
-import Proetale.Algebra.FilteredLocalColimit
 import Proetale.Algebra.HenselianFiniteDecomp
 import Proetale.Algebra.HenselianLocalRing
 import Proetale.Algebra.HenselianRingHom
@@ -106,7 +105,6 @@ import Proetale.Topology.Coherent.Etale
 import Proetale.Topology.Comparison.Acyclicity
 import Proetale.Topology.Comparison.Affine
 import Proetale.Topology.Comparison.AffineProEt
-import Proetale.Topology.Comparison.CechColimit
 import Proetale.Topology.Comparison.CohomologyComparison
 import Proetale.Topology.Comparison.ContinuousComparison
 import Proetale.Topology.Comparison.EllAdicCanonical

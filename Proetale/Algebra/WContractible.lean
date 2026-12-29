@@ -284,8 +284,6 @@ instance indZariski : Algebra.IndZariski A (Pullback S f) :=
 theorem bijectiveOnStalks_algebraMap : (algebraMap A (Pullback S f)).BijectiveOnStalks :=
   Algebra.IndZariski.bijectiveOnStalks_algebraMap _ _
 
--- Mathlib.CategoryTheory.Limits.Shapes.Pullback.Pasting for 1.123
-
 end Pullback
 
 end Pullback
