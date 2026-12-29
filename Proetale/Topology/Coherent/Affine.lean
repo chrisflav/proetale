@@ -130,18 +130,27 @@ instance : FinitaryExtensive (P.CostructuredArrow ⊤ Scheme.Spec S) :=
   CategoryTheory.finitaryExtensive_of_preserves_and_reflects_isomorphism
     (MorphismProperty.CostructuredArrow.toOver P Scheme.Spec S)
 
-noncomputable
-def Cover.etaleAffineRefinement (𝒰 : S.Cover (precoverage @Etale)) :
-    S.AffineCover @Etale where
-  I₀ := (𝒰.bind fun j ↦ (𝒰.X j).affineCover.changeProp (fun _ ↦ inferInstance)).I₀
+/-- Any `P`-cover of a scheme admits an affine `P`-refinement whenever `P` is Zariski-local at
+the source and multiplicative (Regime-2-compatible: requires no cancellation). -/
+noncomputable def Cover.affineRefinement {P : MorphismProperty Scheme.{u}}
+    [IsZariskiLocalAtSource P] [P.IsMultiplicative] (𝒰 : S.Cover (precoverage P)) :
+    S.AffineCover P where
+  I₀ := (𝒰.bind fun j ↦ (𝒰.X j).affineCover.changeProp
+    (fun _ ↦ IsZariskiLocalAtSource.of_isOpenImmersion _)).I₀
   X _ := _
-  f := (𝒰.bind fun j => (𝒰.X j).affineCover.changeProp fun _ ↦ inferInstance).f
-  idx := Cover.idx (𝒰.bind fun j => (𝒰.X j).affineCover.changeProp fun _ ↦ inferInstance)
-  covers := Cover.covers (𝒰.bind fun j => (𝒰.X j).affineCover.changeProp fun _ ↦ inferInstance)
+  f := (𝒰.bind fun j ↦ (𝒰.X j).affineCover.changeProp
+    (fun _ ↦ IsZariskiLocalAtSource.of_isOpenImmersion _)).f
+  idx := Cover.idx (𝒰.bind fun j ↦ (𝒰.X j).affineCover.changeProp
+    (fun _ ↦ IsZariskiLocalAtSource.of_isOpenImmersion _))
+  covers := Cover.covers (𝒰.bind fun j ↦ (𝒰.X j).affineCover.changeProp
+    (fun _ ↦ IsZariskiLocalAtSource.of_isOpenImmersion _))
   map_prop j := by
     simp only [Cover.changeProp]
-    have : Etale (𝒰.f j.fst) := 𝒰.map_prop _
-    infer_instance
+    exact IsZariskiLocalAtSource.comp (𝒰.map_prop _) _
+
+noncomputable abbrev Cover.etaleAffineRefinement (𝒰 : S.Cover (precoverage @Etale)) :
+    S.AffineCover @Etale :=
+  𝒰.affineRefinement
 
 namespace AffineEtale
 

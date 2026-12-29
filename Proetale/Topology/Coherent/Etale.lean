@@ -243,6 +243,63 @@ lemma surjective_of_epi_of_isOpenMap {X Y : Scheme} (f : X ⟶ Y) [Epi f] (hf : 
   have : f = IsOpenImmersion.lift U.ι f (by simp [U]) ≫ U.ι := by simp
   rw [this, Category.assoc, heq, Category.assoc]
 
+/-- For any Zariski-local, base-change- and composition-stable property `P` with right cancellation
+whose morphisms are flat and locally of finite presentation, every surjective morphism in
+`P.Over ⊤ S` is an effective epimorphism. -/
+lemma Over.effectiveEpi_of_surjective_of_flat_of_lfp {P : MorphismProperty Scheme.{u}}
+    [IsZariskiLocalAtSource P] [P.IsStableUnderBaseChange] [P.IsStableUnderComposition]
+    [P.HasOfPostcompProperty P]
+    (hFlat : P ≤ @Flat) (hLfp : P ≤ @LocallyOfFinitePresentation)
+    {S : Scheme.{u}} {X Y : P.Over ⊤ S} (f : X ⟶ Y) [Surjective f.left] :
+    EffectiveEpi f := by
+  have hPf : P f.left := MorphismProperty.of_postcomp P f.left Y.hom Y.prop (by simp [X.prop])
+  have : Flat f.left := hFlat _ hPf
+  have : LocallyOfFinitePresentation f.left := hLfp _ hPf
+  have : CreatesLimitsOfShape WalkingCospan (MorphismProperty.Over.forget P ⊤ S) :=
+    MorphismProperty.Over.createsLimitsOfShape_walkingCospan _ _
+  have : HasPullbacks (P.Over ⊤ S) :=
+    hasLimitsOfShape_of_hasLimitsOfShape_createsLimitsOfShape (MorphismProperty.Over.forget P ⊤ S)
+  apply (MorphismProperty.Over.forget P ⊤ S ⋙ CategoryTheory.Over.forget S).effectiveEpi_of_map
+  dsimp
+  infer_instance
+
+/-- For any Zariski-local, base-change- and composition-stable property `P` with right cancellation
+whose morphisms are flat and locally of finite presentation, epimorphisms in `P.Over ⊤ S` are
+precisely surjective morphisms. -/
+lemma Over.epi_iff_surjective_of_flat_of_lfp {P : MorphismProperty Scheme.{u}}
+    [IsZariskiLocalAtSource P] [P.IsStableUnderBaseChange] [P.IsStableUnderComposition]
+    [P.HasOfPostcompProperty P]
+    (hFlat : P ≤ @Flat) (hLfp : P ≤ @LocallyOfFinitePresentation)
+    {S : Scheme.{u}} {X Y : P.Over ⊤ S} (f : X ⟶ Y) :
+    Epi f ↔ Surjective f.left := by
+  refine ⟨fun _ ↦ ?_, fun _ ↦ ?_⟩
+  · have hP : P f.left := MorphismProperty.of_postcomp P f.left Y.hom Y.prop (by simp [X.prop])
+    have : Flat f.left := hFlat _ hP
+    have : LocallyOfFinitePresentation f.left := hLfp _ hP
+    exact Over.surjective_of_epi_of_isOpenMap
+      (isOpenMap_of_generalizingMap _ (Flat.generalizingMap _))
+  · have := Over.effectiveEpi_of_surjective_of_flat_of_lfp hFlat hLfp f
+    infer_instance
+
+/-- For any Zariski-local, base-change- and composition-stable property `P` with right cancellation
+whose morphisms are flat and locally of finite presentation, `P.Over ⊤ S` is preregular. -/
+lemma Over.preregular_of_flat_of_lfp {P : MorphismProperty Scheme.{u}}
+    [IsZariskiLocalAtSource P] [P.IsStableUnderBaseChange] [P.IsStableUnderComposition]
+    [P.HasOfPostcompProperty P]
+    (hFlat : P ≤ @Flat) (hLfp : P ≤ @LocallyOfFinitePresentation) (S : Scheme.{u}) :
+    Preregular (P.Over ⊤ S) := by
+  have : CreatesLimitsOfShape WalkingCospan (MorphismProperty.Over.forget P ⊤ S) :=
+    MorphismProperty.Over.createsLimitsOfShape_walkingCospan _ _
+  apply Preregular.of_hasPullbacks_of_effectiveEpi_fst
+  intro X Y Z f g hg
+  have : Surjective g.left := (Over.epi_iff_surjective_of_flat_of_lfp hFlat hLfp g).mp inferInstance
+  have : Surjective (pullback.fst f g).left := by
+    rw [← MorphismProperty.Over.forget_comp_forget_map, ← pullbackComparison_comp_fst]
+    rw [MorphismProperty.cancel_left_of_respectsIso (P := @Surjective)]
+    dsimp
+    infer_instance
+  exact Over.effectiveEpi_of_surjective_of_flat_of_lfp hFlat hLfp _
+
 @[simp]
 lemma Scheme.Etale.forget_map {S : Scheme} {X Y : S.Etale} (f : X ⟶ Y) :
     (Scheme.Etale.forget S).map f = f.hom :=
@@ -259,32 +316,26 @@ instance (S : Scheme) : (Scheme.Etale.forget S).Faithful :=
 
 /-- A morphism in the small étale site is an epimorphism if and only if it is surjective. -/
 instance Scheme.Etale.effectiveEpi_of_surjective {S : Scheme} {X Y : S.Etale} (f : X ⟶ Y)
-    [Surjective f.left] : EffectiveEpi f := by
-  apply (Scheme.Etale.forget S ⋙ Over.forget S).effectiveEpi_of_map
-  dsimp
-  infer_instance
+    [Surjective f.left] : EffectiveEpi f :=
+  Over.effectiveEpi_of_surjective_of_flat_of_lfp (P := @Etale)
+    (fun _ _ _ _ ↦ inferInstance) (fun _ _ _ _ ↦ inferInstance) f
 
 /-- A morphism in the small étale site is an epimorphism if and only if it is surjective. -/
 lemma Scheme.Etale.surjective_of_epi {S : Scheme} {X Y : S.Etale} (f : X ⟶ Y)
     [Epi f] : Surjective f.left :=
-  Over.surjective_of_epi_of_isOpenMap f.left.isOpenMap
+  (Over.epi_iff_surjective_of_flat_of_lfp (P := @Etale)
+    (fun _ _ _ _ ↦ inferInstance) (fun _ _ _ _ ↦ inferInstance) f).mp ‹_›
 
 /-- A morphism in the small étale site is an epimorphism if and only if it is surjective. -/
 lemma Scheme.Etale.epi_iff_surjective {S : Scheme} {X Y : S.Etale} (f : X ⟶ Y) :
     Epi f ↔ Surjective f.left :=
-  ⟨fun _ ↦ Over.surjective_of_epi_of_isOpenMap f.left.isOpenMap, fun _ ↦ inferInstance⟩
+  Over.epi_iff_surjective_of_flat_of_lfp (P := @Etale)
+    (fun _ _ _ _ ↦ inferInstance) (fun _ _ _ _ ↦ inferInstance) f
 
 /-- The small étale site of a scheme is preregular. -/
-instance Scheme.Etale.preregular (S : Scheme.{u}) : Preregular S.Etale := by
-  apply Preregular.of_hasPullbacks_of_effectiveEpi_fst
-  intro X Y Z f g hg
-  have : Surjective g.left := Scheme.Etale.surjective_of_epi g
-  have : Surjective (pullback.fst f g).left := by
-    rw [← MorphismProperty.Over.forget_comp_forget_map, ← pullbackComparison_comp_fst]
-    rw [MorphismProperty.cancel_left_of_respectsIso (P := @Surjective)]
-    dsimp
-    infer_instance
-  infer_instance
+instance Scheme.Etale.preregular (S : Scheme.{u}) : Preregular S.Etale :=
+  Over.preregular_of_flat_of_lfp (P := @Etale)
+    (fun _ _ _ _ ↦ inferInstance) (fun _ _ _ _ ↦ inferInstance) S
 
 /-- The small étale site of a scheme is precoherent. -/
 lemma Scheme.Etale.precoherent (S : Scheme.{u}) : Precoherent S.Etale :=
