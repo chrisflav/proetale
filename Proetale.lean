@@ -87,6 +87,7 @@ import Proetale.Mathlib.Topology.Separation.Basic
 import Proetale.Mathlib.Topology.Sober
 import Proetale.Mathlib.Topology.Spectral.Basic
 import Proetale.Mathlib.Topology.Spectral.Prespectral
+import Proetale.Morphisms.ProAffine
 import Proetale.Morphisms.ProAffineEtale
 import Proetale.Morphisms.WeaklyEtale
 import Proetale.Pro.Basic
