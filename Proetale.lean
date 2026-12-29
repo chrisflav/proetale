@@ -120,6 +120,7 @@ import Proetale.Topology.Comparison.WeaklyContractible
 import Proetale.Topology.Preliminaries.Closure
 import Proetale.Topology.Preliminaries.Profinite
 import Proetale.Topology.Preliminaries.Pullback
+import Proetale.Topology.ProSite
 import Proetale.Topology.Proetale.Basic
 import Proetale.Topology.Proetale.Sheafification
 import Proetale.Topology.SpectralSpace.ConnectedComponent
