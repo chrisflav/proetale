@@ -279,28 +279,9 @@ theorem isSepClosed_residueField_localization (hπ : π.IsHenselian)
       rw [← Polynomial.derivative_map, hu, hv, hf_map, huv₀, sub_self]
     rw [hrmap, Polynomial.coeff_zero]
   let N := r.natDegree + 1
-  let eCoeff (k : Fin N) : H :=
-    (hπ.isZariskian.exists_idempotent_mul_mem_jacobson (r.coeff k.val)).choose
-  have heCoeff_spec (k : Fin N) :=
-    (hπ.isZariskian.exists_idempotent_mul_mem_jacobson (r.coeff k.val)).choose_spec
-  let e₂ : H := ∏ k : Fin N, (1 - eCoeff k)
-  have he₂_idem : IsIdempotentElem e₂ := by
-    have : ∀ (s : Finset (Fin N)), IsIdempotentElem (∏ k ∈ s, (1 - eCoeff k)) := by
-      intro s
-      induction s using Finset.cons_induction with
-      | empty => simp [IsIdempotentElem]
-      | cons a s ha ih =>
-        rw [Finset.prod_cons]
-        exact (heCoeff_spec a).1.one_sub.mul ih
-    exact this Finset.univ
-  have he₂_not : e₂ ∉ m := by
-    intro hmem
-    obtain ⟨k, -, hk⟩ := ‹m.IsMaximal›.isPrime.prod_mem_iff.mp hmem
-    have hek : eCoeff k ∈ m :=
-      (RingHom.IsZariskian.mem_maximal_iff_idempotent
-        (heCoeff_spec k).2.1 (heCoeff_spec k).2.2).mp (hr_mem k.val)
-    exact ‹m.IsMaximal›.ne_top
-      (Ideal.eq_top_of_isUnit_mem _ (by simpa using m.add_mem hk hek) isUnit_one)
+  obtain ⟨e₂, he₂_idem, he₂_not, he₂_jac⟩ :=
+    hπ.isZariskian.exists_idempotent_notMem_maximal_finset (Finset.univ : Finset (Fin N))
+      (fun k ↦ r.coeff k.val) (fun k _ ↦ hr_mem k.val)
   have hroot_coord : ∀ i : I, π e₂ i ≠ 0 →
       ∃ α : K i, Polynomial.eval α (f.map ((Pi.evalRingHom K i).comp π)) = 0 ∧
         Polynomial.eval α (f.derivative.map ((Pi.evalRingHom K i).comp π)) ≠ 0 := by
@@ -310,12 +291,8 @@ theorem isSepClosed_residueField_localization (hπ : π.IsHenselian)
       ext k
       rw [Polynomial.coeff_map, Polynomial.coeff_zero]
       by_cases hk : k < N
-      · have hprod : e₂ * r.coeff k ∈ Ideal.jacobson (⊥ : Ideal H) := by
-          have hdvd : (1 - eCoeff ⟨k, hk⟩) ∣ e₂ :=
-            Finset.dvd_prod_of_mem _ (Finset.mem_univ (⟨k, hk⟩ : Fin N))
-          obtain ⟨d, hd⟩ := hdvd
-          rw [hd, mul_right_comm]
-          exact Ideal.mul_mem_right d _ (heCoeff_spec ⟨k, hk⟩).2.2
+      · have hprod : e₂ * r.coeff k ∈ Ideal.jacobson (⊥ : Ideal H) :=
+          he₂_jac ⟨k, hk⟩ (Finset.mem_univ _)
         have hker0 : π (e₂ * r.coeff k) = 0 :=
           RingHom.mem_ker.mp (hπ.isZariskian.jacobson_eq_ker ▸ hprod)
         have h0 : π e₂ i * πi (r.coeff k) = 0 := by

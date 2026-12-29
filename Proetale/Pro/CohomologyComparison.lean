@@ -3,6 +3,7 @@ Copyright (c) 2026 Christian Merten. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Christian Merten
 -/
+import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 import Proetale.Mathlib.Algebra.Homology.DerivedCategory.Ext.Coproduct
 import Proetale.Mathlib.Algebra.Homology.DerivedCategory.Ext.MapBijective
 import Proetale.Mathlib.CategoryTheory.Sites.SheafCohomology.Cartan
@@ -257,6 +258,35 @@ theorem mapExt_bijective_sheafPullback
     (fun idx q hq _ ↦ ?_) (k + 1) k.succ_pos le_rfl
   obtain ⟨m, rfl⟩ : ∃ m, q = m + 1 := ⟨q - 1, (Nat.succ_pred_eq_of_pos hq).symm⟩
   exact hacyc idx.1 I hI m
+
+/-- **Abstract sheaf cohomology comparison** ([BS15, Corollary 5.1.6]): whenever `u^*` induces
+bijections on all `Ext`-groups and preserves the constant sheaf `ℤ`, the sheaf cohomology of
+`u^* K` agrees with the sheaf cohomology of `K`. -/
+noncomputable def sheafHAddEquiv
+    [u.IsContinuous J K]
+    [HasSheafify J AddCommGrpCat.{max w v₂ v₃}]
+    [HasSheafify K AddCommGrpCat.{max w v₂ v₃}]
+    [HasExt.{wExt} (Sheaf J AddCommGrpCat.{max w v₂ v₃})]
+    [HasExt.{wExt} (Sheaf K AddCommGrpCat.{max w v₂ v₃})]
+    [(u.sheafPushforwardContinuous AddCommGrpCat.{max w v₂ v₃} J K).IsRightAdjoint]
+    [(u.sheafPullback AddCommGrpCat.{max w v₂ v₃} J K).Additive]
+    [PreservesFiniteLimits (u.sheafPullback AddCommGrpCat.{max w v₂ v₃} J K)]
+    [PreservesFiniteColimits (u.sheafPullback AddCommGrpCat.{max w v₂ v₃} J K)]
+    (eConst : (u.sheafPullback AddCommGrpCat.{max w v₂ v₃} J K).obj
+        ((constantSheaf J AddCommGrpCat.{max w v₂ v₃}).obj
+          (AddCommGrpCat.of (ULift.{max w v₂ v₃} ℤ))) ≅
+      (constantSheaf K AddCommGrpCat.{max w v₂ v₃}).obj
+        (AddCommGrpCat.of (ULift.{max w v₂ v₃} ℤ)))
+    (hbij : ∀ (F G : Sheaf J AddCommGrpCat.{max w v₂ v₃}) (n : ℕ),
+      Function.Bijective
+        ((u.sheafPullback AddCommGrpCat.{max w v₂ v₃} J K).mapExtAddHom F G n))
+    (G : Sheaf J AddCommGrpCat.{max w v₂ v₃}) (n : ℕ) :
+    Sheaf.H ((u.sheafPullback AddCommGrpCat.{max w v₂ v₃} J K).obj G) n ≃+ Sheaf.H G n :=
+  (Abelian.Ext.precompAddEquiv eConst
+      ((u.sheafPullback AddCommGrpCat.{max w v₂ v₃} J K).obj G) n).trans
+    (AddEquiv.ofBijective _ (hbij
+      ((constantSheaf J AddCommGrpCat.{max w v₂ v₃}).obj
+        (AddCommGrpCat.of (ULift.{max w v₂ v₃} ℤ))) G n)).symm
 
 end Site
 

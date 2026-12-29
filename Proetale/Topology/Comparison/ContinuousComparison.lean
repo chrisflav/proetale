@@ -18,14 +18,12 @@ compare the *continuous étale cohomology* of `(Fₙ)ₙ` in the sense of Jannse
 pro-étale cohomology of `lim ν^* Fₙ` (BS, Proposition 5.6.2; blueprint
 `thm:comparison-continuous`).
 
-This file instantiates the general homological comparison
-`CategoryTheory.Abelian.Ext.nonempty_const_addEquiv_limit`
-(`Proetale.Replete.ExtLimit`) for the exact
-pullback functor `ProEt.sheafPullback S Ab.{u + 1}` into the replete AB4* abelian
-category `Sheaf (ProEt.topology S) Ab.{u + 1}`.
+This file instantiates `CategoryTheory.Abelian.Ext.nonempty_const_addEquiv_limit_of_fullyFaithful`
+(`Proetale.Replete.ExtLimit`) for the fully faithful exact pullback functor
+`ProEt.sheafPullback S Ab.{u + 1}`.
 -/
 
-universe v₁ u₁ u
+universe u
 
 open CategoryTheory Limits Opposite Abelian
 
@@ -82,88 +80,32 @@ lemma subsingleton_H_sheafPullback_injective
     ∀ q, 0 < q → Subsingleton (Sheaf.H ((ProEt.sheafPullback S Ab.{u + 1}).obj K) q) := by
   intro q hq
   obtain ⟨m, rfl⟩ : ∃ m, q = m + 1 := ⟨q - 1, (Nat.succ_pred_eq_of_pos hq).symm⟩
+  have h1 : Subsingleton (Ext (etaleConstantUnit S) K (m + 1)) :=
+    Ext.subsingleton_of_injective _ _ m
   have h2 : Subsingleton (Ext ((ProEt.sheafPullback S Ab.{u + 1}).obj (etaleConstantUnit S))
       ((ProEt.sheafPullback S Ab.{u + 1}).obj K) (m + 1)) :=
-    haveI h1 : Subsingleton (Ext (etaleConstantUnit S) K (m + 1)) :=
-      Ext.subsingleton_of_injective _ _ m
     (AddEquiv.ofBijective ((ProEt.sheafPullback S Ab.{u + 1}).mapExtAddHom
       (etaleConstantUnit S) K (m + 1))
       (mapExt_bijective_sheafPullback (etaleConstantUnit S) K (m + 1))).symm.toEquiv.subsingleton
   exact Abelian.Ext.subsingleton_of_iso
     (sheafPullbackConstantIso S (AddCommGrpCat.of (ULift.{u + 1} ℤ))) (m + 1) h2
 
-/-! ### The degree-zero comparison equivalence -/
-
-private def precompAddEquivOfIso {C : Type u₁} [Category.{v₁} C] [Preadditive C]
-    {X X' W : C} (e : X ≅ X') : (X ⟶ W) ≃+ (X' ⟶ W) where
-  toFun f := e.inv ≫ f
-  invFun g := e.hom ≫ g
-  left_inv f := Iso.hom_inv_id_assoc e f
-  right_inv g := Iso.inv_hom_id_assoc e g
-  map_add' _ _ := Preadditive.comp_add _ _ _ _ _ _
-
-private lemma precompAddEquivOfIso_comp {C : Type u₁} [Category.{v₁} C] [Preadditive C]
-    {X X' W W' : C} (e : X ≅ X') (f : X ⟶ W) (w : W ⟶ W') :
-    precompAddEquivOfIso e (f ≫ w) = precompAddEquivOfIso e f ≫ w :=
-  (Category.assoc _ _ _).symm
-
-private noncomputable def whiskerAddEquiv
-    (F G : ℕᵒᵖ ⥤ Sheaf S.smallEtaleTopology Ab.{u + 1}) :
-    (F ⟶ G) ≃+ (F ⋙ ProEt.sheafPullback S Ab.{u + 1} ⟶
-      G ⋙ ProEt.sheafPullback S Ab.{u + 1}) :=
-  AddEquiv.mk'
-    ((((ProEt.sheafAdjunction S Ab.{u + 1}).fullyFaithfulLOfIsIsoUnit).whiskeringRight
-      ℕᵒᵖ).homEquiv)
-    fun _ _ ↦ ((Functor.whiskeringRight ℕᵒᵖ (Sheaf S.smallEtaleTopology Ab.{u + 1})
-      (Sheaf (ProEt.topology S) Ab.{u + 1})).obj (ProEt.sheafPullback S Ab.{u + 1})).map_add
-
-private noncomputable def constUnitIso :
-    (Functor.const ℕᵒᵖ).obj (etaleConstantUnit S) ⋙ ProEt.sheafPullback S Ab.{u + 1} ≅
-      (Functor.const ℕᵒᵖ).obj (proetaleConstantUnit S) :=
-  Functor.constComp ℕᵒᵖ (etaleConstantUnit S) (ProEt.sheafPullback S Ab.{u + 1}) ≪≫
-    (Functor.const ℕᵒᵖ).mapIso
-      (sheafPullbackConstantIso S (AddCommGrpCat.of (ULift.{u + 1} ℤ)))
-
 /-- The natural identification `Hom(Δℤ_ét, F) ≃+ Hom(ℤ_proét, lim ν^* Fₙ)`. -/
 noncomputable def homEquivZero (F : ℕᵒᵖ ⥤ Sheaf S.smallEtaleTopology Ab.{u + 1}) :
     ((Functor.const ℕᵒᵖ).obj (etaleConstantUnit S) ⟶ F) ≃+
       (proetaleConstantUnit S ⟶ limit (F ⋙ ProEt.sheafPullback S Ab.{u + 1})) :=
-  (whiskerAddEquiv ((Functor.const ℕᵒᵖ).obj (etaleConstantUnit S)) F).trans
-    ((precompAddEquivOfIso (constUnitIso (S := S))).trans
-      (constLimAdj.homAddEquiv (proetaleConstantUnit S)
-        (F ⋙ ProEt.sheafPullback S Ab.{u + 1})))
+  Ext.homEquivLimOfFullyFaithful (ProEt.sheafPullback S Ab.{u + 1})
+    (ProEt.sheafAdjunction S Ab.{u + 1}).fullyFaithfulLOfIsIsoUnit
+    (sheafPullbackConstantIso S (AddCommGrpCat.of (ULift.{u + 1} ℤ))) F
 
 /-- Naturality of `homEquivZero`. -/
 lemma homEquivZero_naturality {F G : ℕᵒᵖ ⥤ Sheaf S.smallEtaleTopology Ab.{u + 1}}
     (τ : F ⟶ G) (φ : (Functor.const ℕᵒᵖ).obj (etaleConstantUnit S) ⟶ F) :
     homEquivZero G (φ ≫ τ) = homEquivZero F φ ≫
-      limMap (Functor.whiskerRight τ (ProEt.sheafPullback S Ab.{u + 1})) := by
-  have h1 : whiskerAddEquiv ((Functor.const ℕᵒᵖ).obj (etaleConstantUnit S)) G (φ ≫ τ) =
-      whiskerAddEquiv ((Functor.const ℕᵒᵖ).obj (etaleConstantUnit S)) F φ ≫
-        Functor.whiskerRight τ (ProEt.sheafPullback S Ab.{u + 1}) :=
-    ((Functor.whiskeringRight ℕᵒᵖ (Sheaf S.smallEtaleTopology Ab.{u + 1})
-      (Sheaf (ProEt.topology S) Ab.{u + 1})).obj
-        (ProEt.sheafPullback S Ab.{u + 1})).map_comp φ τ
-  calc homEquivZero G (φ ≫ τ)
-      = constLimAdj.homAddEquiv (proetaleConstantUnit S)
-          (G ⋙ ProEt.sheafPullback S Ab.{u + 1})
-          (precompAddEquivOfIso (constUnitIso (S := S))
-            (whiskerAddEquiv ((Functor.const ℕᵒᵖ).obj (etaleConstantUnit S)) G
-              (φ ≫ τ))) := rfl
-    _ = constLimAdj.homAddEquiv (proetaleConstantUnit S)
-          (G ⋙ ProEt.sheafPullback S Ab.{u + 1})
-          (precompAddEquivOfIso (constUnitIso (S := S))
-            (whiskerAddEquiv ((Functor.const ℕᵒᵖ).obj (etaleConstantUnit S)) F φ) ≫
-              Functor.whiskerRight τ (ProEt.sheafPullback S Ab.{u + 1})) := by
-        rw [h1, precompAddEquivOfIso_comp]
-    _ = constLimAdj.homAddEquiv (proetaleConstantUnit S)
-          (F ⋙ ProEt.sheafPullback S Ab.{u + 1})
-          (precompAddEquivOfIso (constUnitIso (S := S))
-            (whiskerAddEquiv ((Functor.const ℕᵒᵖ).obj (etaleConstantUnit S)) F φ)) ≫
-          lim.map (Functor.whiskerRight τ (ProEt.sheafPullback S Ab.{u + 1})) :=
-        constLimAdj.homEquiv_naturality_right _ _
-    _ = homEquivZero F φ ≫
-          limMap (Functor.whiskerRight τ (ProEt.sheafPullback S Ab.{u + 1})) := rfl
+      limMap (Functor.whiskerRight τ (ProEt.sheafPullback S Ab.{u + 1})) :=
+  Ext.homEquivLimOfFullyFaithful_naturality (ProEt.sheafPullback S Ab.{u + 1})
+    (ProEt.sheafAdjunction S Ab.{u + 1}).fullyFaithfulLOfIsIsoUnit
+    (sheafPullbackConstantIso S (AddCommGrpCat.of (ULift.{u + 1} ℤ))) τ φ
 
 /-- **Comparison of continuous étale and pro-étale cohomology** (BS, Proposition 5.6.2;
 blueprint `thm:comparison-continuous`): for an inverse system `(Fₙ)ₙ` of abelian sheaves
@@ -175,10 +117,10 @@ theorem nonempty_continuousH_addEquiv_H_limit
     (hF : ∀ n, Epi (SequentialSystem.transition F n)) (i : ℕ) :
     Nonempty (continuousH S F i ≃+
       Sheaf.H (limit (F ⋙ ProEt.sheafPullback S Ab.{u + 1})) i) :=
-  Ext.nonempty_const_addEquiv_limit (ProEt.sheafPullback S Ab.{u + 1})
-    (etaleConstantUnit S) (proetaleConstantUnit S)
-    homEquivZero (fun τ φ ↦ homEquivZero_naturality τ φ)
-    (fun K _ q hq ↦ subsingleton_H_sheafPullback_injective K q hq) F hF i
+  Ext.nonempty_const_addEquiv_limit_of_fullyFaithful (ProEt.sheafPullback S Ab.{u + 1})
+    (ProEt.sheafAdjunction S Ab.{u + 1}).fullyFaithfulLOfIsIsoUnit
+    (sheafPullbackConstantIso S (AddCommGrpCat.of (ULift.{u + 1} ℤ)))
+    (fun K q ↦ mapExt_bijective_sheafPullback (etaleConstantUnit S) K (q + 1)) F hF i
 
 end ProEt
 

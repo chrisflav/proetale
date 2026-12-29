@@ -63,6 +63,7 @@ import Proetale.Mathlib.CategoryTheory.Sites.SheafCohomology.LocallyVanish
 import Proetale.Mathlib.CategoryTheory.Sites.Sheafification
 import Proetale.Mathlib.CategoryTheory.Sites.Sieves
 import Proetale.Mathlib.FieldTheory.IsSepClosed
+import Proetale.Mathlib.NumberTheory.Padics.PadicIntegers
 import Proetale.Mathlib.Order.BooleanAlgebra.Set
 import Proetale.Mathlib.RingTheory.Etale.Field
 import Proetale.Mathlib.RingTheory.Etale.Prod
@@ -119,6 +120,7 @@ import Proetale.Topology.Preliminaries.Closure
 import Proetale.Topology.Preliminaries.Profinite
 import Proetale.Topology.Preliminaries.Pullback
 import Proetale.Topology.ProSite
+import Proetale.Topology.ProSiteAcyclicity
 import Proetale.Topology.Proetale.Basic
 import Proetale.Topology.Proetale.Sheafification
 import Proetale.Topology.SpectralSpace.ConnectedComponent
