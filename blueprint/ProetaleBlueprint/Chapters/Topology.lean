@@ -25,10 +25,10 @@ the étale site that we will need in the sequel. Let $`X` be a scheme. By
 $`\et{X}` we denote the étale site of $`X` and by $`\affet{X}` the affine étale
 site. $`\affet{X}` consists of affine schemes étale over $`X`.
 
-:::lemma_ "lemma:affet-gen-et" (parent := "proetale-topology")
-The inclusion functor $`\affet{X} \to \et{X}` is cover dense, i.e. for every
-$`Y` in $`\et{X}` there exists a cover $`\{U_i \to Y\}` with $`U_i` in
-$`\affet{X}`.
+:::lemma_ "lemma:affet-gen-et" (parent := "proetale-topology") (tags := "mathlib")
+The inclusion functor $`\affet{X} \to \et{X}` (`AffineEtale.Spec X`) is cover
+dense, i.e. for every $`Y` in $`\et{X}` there exists a cover $`\{U_i \to Y\}`
+with $`U_i` in $`\affet{X}`.
 :::
 
 :::proof "lemma:affet-gen-et"
@@ -38,7 +38,7 @@ composition.
 
 # Weakly étale morphisms of schemes
 
-:::definition "def:weakly-etale-morphism" (parent := "proetale-topology") (lean := "AlgebraicGeometry.WeaklyEtale")
+:::definition "def:weakly-etale-morphism" (parent := "proetale-topology") (lean := "AlgebraicGeometry.WeaklyEtale") (tags := "mathlib")
 A map $`f \colon Y \to X` is *weakly étale* if $`f` is flat and
 $`\Delta_f\colon Y \to Y \times_{X} Y` is flat.
 (Bhatt–Scholze, Definition 4.1.1)
@@ -86,7 +86,7 @@ quasi-compact opens $`V_i` in $`Y_i` such that
 $`U = \bigcup_{i \in I} f_i(V_i)`.
 :::
 
-:::lemma_ "lemma:qc-cover-of-flat-fp" (parent := "proetale-topology") (uses := "def:qc-cover") (lean := "AlgebraicGeometry.QuasiCompactCover.of_flat_locallyOfFinitePresentation") (tags := "mathlib")
+:::lemma_ "lemma:qc-cover-of-flat-fp" (parent := "proetale-topology") (uses := "def:qc-cover") (lean := "AlgebraicGeometry.QuasiCompactCover.of_flat_locallyOfFinitePresentation")
 Let $`(f_i \colon Y_i \to X)_{i \in I}` be a jointly-surjective family of
 morphisms of schemes. If $`f_i` is flat and locally of finite presentation for
 every $`i \in I`, the family is quasi-compact.
@@ -153,24 +153,34 @@ an fpqc-sheaf.
 
 ## Affine covers
 
-:::definition "def:affproet" (parent := "proetale-topology") (lean := "AlgebraicGeometry.Scheme.AffineProEt")
-An object $`U` of $`\proet{X}` is called a *pro-étale affine* if it can be
-written as $`U = \lim U_i` over a small cofiltered diagram $`i \mapsto U_i` of
-affine schemes étale over $`X`. The subcategory of pro-étale affines in
-$`\proet{X}` is denoted by $`\affproet{X}`.
+In the formalisation, the affine pro-étale site is an instance of a general
+pro-affine site construction `proAffine P` / `AffinePro`
+(`Proetale.Morphisms.ProAffine`, `Proetale.Topology.ProSite`,
+`Proetale.Topology.ProSiteAcyclicity`) defined for any morphism property $`P`
+implying `LocallyOfFinitePresentation`, specialised to $`P = \mathrm{Etale}`.
+
+:::definition "def:affproet" (parent := "proetale-topology") (lean := "AlgebraicGeometry.proAffine, AlgebraicGeometry.Scheme.AffineProEt")
+An object $`U` of $`\proet{X}` is called a *pro-étale affine* if $`U` is affine
+and its structure map $`U \to X` is `proAffineEtale`, meaning it factors
+through an affine open $`\spec{A} \subseteq X` via an ind-étale ring map
+$`A \to \Gamma(U, \mathcal{O}_U)` (equivalently, $`U = \lim U_i` over a small
+cofiltered diagram of affine schemes étale over $`X`). The subcategory of
+pro-étale affines over an arbitrary base scheme $`X` is denoted by
+$`\affproet{X}`.
 (Bhatt–Scholze, Definition 4.2.1)
 :::
 
-:::lemma_ "lemma:affproet-limits" (parent := "proetale-topology") (uses := "def:affproet")
-The category $`\affproet{X}` admits limits indexed by a connected diagram and
-the forgetful functor to $`\mathrm{Sch} / X` preserves them. If $`X` is affine,
-$`\affproet{X}` has all small limits.
+:::lemma_ "lemma:affproet-limits" (parent := "proetale-topology") (uses := "def:affproet") (lean := "AlgebraicGeometry.Scheme.AffineProEt.isLimitMapConeToSchemeOfIsLimit, AlgebraicGeometry.Scheme.AffinePro.hasPullbacks, AlgebraicGeometry.Scheme.AffinePro.preservesCofilteredLimitsOfSize_toScheme")
+The category $`\affproet{X}` admits pullbacks and cofiltered limits (in fact
+limits indexed by any connected diagram, and all small limits when $`X` is
+affine), and the forgetful functor to $`\mathrm{Sch} / X` preserves them.
 (Bhatt–Scholze, Remark 4.2.3)
 :::
 
-:::definition "def:affproet-site" (parent := "proetale-topology") (uses := "lemma:affproet-limits, def:affproet") (lean := "AlgebraicGeometry.Scheme.AffineProEt")
-Let $`X` be affine. The *affine pro-étale site* of $`X` is the category
-$`\affproet{X}`. The covering families are the quasi-compact covers.
+:::definition "def:affproet-site" (parent := "proetale-topology") (uses := "lemma:affproet-limits, def:affproet") (lean := "AlgebraicGeometry.Scheme.AffineProEt.topology")
+For any scheme $`X`, the *affine pro-étale site* of $`X` is the category
+$`\affproet{X}` equipped with the Grothendieck topology induced from
+$`\proet{X}` (whose covers are the quasi-compact covers).
 :::
 
 In other words, $`\affproet{X}` carries the topology induced by the inclusion
@@ -213,7 +223,7 @@ $`\affproet{X}` a dense subsite of $`\proet{X}` by
 comparison lemma for sites.
 :::
 
-:::corollary "cor:affproet-sheafification-commute" (parent := "proetale-topology") (uses := "def:affproet-site") (lean := "AlgebraicGeometry.Scheme.ProEt.sheafPullbackCompIso")
+:::corollary "cor:affproet-sheafification-commute" (parent := "proetale-topology") (uses := "def:affproet-site") (lean := "CategoryTheory.Functor.IsDenseSubsite.sheafEquivSheafificationCompatibility") (tags := "mathlib")
 Restriction along the inclusion $`\affproet{X} \to \proet{X}` commutes with
 sheafification.
 :::
@@ -224,33 +234,44 @@ This follows immediately from {bpref "cor:affproet-equivalence"}[].
 
 We can also compare $`\affproet{X}` to $`\affet{X}`.
 
-:::proposition "prop:pro-affet-equiv-affproet" (parent := "proetale-topology") (uses := "def:affproet-site")
-The canonical functor $`\affet{X} \to \affproet{X}` induces an equivalence of
-categories $`\pro{\affet{X}} \to \affproet{X}`.
+:::proposition "prop:pro-affet-equiv-affproet" (parent := "proetale-topology") (uses := "def:affproet-site, def:relative-limit-presentation") (lean := "AlgebraicGeometry.Scheme.AffineEtale.toAffineProEt, AlgebraicGeometry.Scheme.AffinePro.isPro_toAffinePro")
+The canonical functor $`\affet{X} \to \affproet{X}` is a pro-functor
+(`Functor.IsPro`), i.e. every object of $`\affproet{X}` is a cofiltered limit
+of objects of $`\affet{X}` and every object of $`\affet{X}` is cocompact in
+$`\affproet{X}` (inducing an equivalence $`\pro{\affet{X}} \simeq \affproet{X}`).
 :::
 
 :::proof "prop:pro-affet-equiv-affproet" (uses := "prop:pro-equiv-pro")
-By {bpref "prop:pro-equiv-pro"}[], it suffices to show that for every $`U` in
-$`\affet{X}`, the image of $`U` in $`\affproet{X}` is co-finitely-presentable.
-This follows from the fact that étale morphisms are finitely presented.
+Every object of $`\affproet{X}` is a cofiltered limit of affine étale schemes
+over $`X` by definition, and every object of $`\affet{X}` is cocompact because
+étale morphisms are locally of finite presentation.
 :::
 
 ## Repleteness
 
 An important property of the pro-étale site is the following:
 
-:::proposition "prop:proet-wc" (parent := "proetale-topology") (uses := "def:weakly-contractible, def:proetale-site") (lean := "AlgebraicGeometry.Scheme.AffineProEt.exists_isWeaklyContractible_cover")
-The category of sheaves on $`\proet{X}` has enough weakly contractible
-objects.
+:::proposition "prop:proet-wc" (parent := "proetale-topology") (uses := "def:weakly-contractible, def:proetale-site") (lean := "AlgebraicGeometry.Scheme.AffineProEt.exists_isWeaklyContractible_cover, AlgebraicGeometry.Scheme.ProEt.enoughProjectives")
+The category of abelian sheaves on $`\proet{X}` has enough projectives (weakly
+contractible objects).
 (Bhatt–Scholze, Proposition 4.2.8)
 :::
 
-:::proof "prop:proet-wc" (uses := "cor:ind-etale-retraction-cover-exists")
-TBA.
+:::proof "prop:proet-wc" (uses := "cor:ind-etale-retraction-cover-exists, lemma:affproet-gen-proet, prop:site-enough-projectives")
+For any $`U = \spec{A} \in \affproet{X}`,
+{bpref "cor:ind-etale-retraction-cover-exists"}[] produces an ind-étale
+faithfully flat cover $`W = \spec{B} \to U` in $`\affproet{X}` such that every
+quasi-compact cover of $`W` splits (`AffineProEt.IsWeaklyContractible W`).
+Consequently, the free abelian sheaf $`\mathbb{Z}[W]` is projective. Since
+$`\affproet{X} \to \proet{X}` is cover dense
+({bpref "lemma:affproet-gen-proet"}[]),
+{bpref "prop:site-enough-projectives"}[] yields `EnoughProjectives` on
+$`\mathrm{Shv}(\proet{X}, \mathrm{Ab})`.
 :::
 
-:::corollary "prop:proet-replete" (parent := "proetale-topology") (uses := "prop:proet-wc, prop:wc-replete") (lean := "AlgebraicGeometry.Scheme.ProEt.isReplete")
-The category of sheaves on $`\proet{X}` is replete.
+:::corollary "prop:proet-replete" (parent := "proetale-topology") (uses := "prop:proet-wc, prop:wc-replete") (lean := "AlgebraicGeometry.Scheme.ProEt.isReplete, AlgebraicGeometry.Scheme.ProEt.hasExactLimitsOfShape_discrete")
+The category of abelian sheaves on $`\proet{X}` is replete and has exact
+products (AB4*).
 :::
 
 # Comparison with étale cohomology
@@ -297,16 +318,20 @@ that the $`U_{\lambda}` lie cofinal in all $`V_{\mu}`, so we obtain
 $$`\colim_{\mu} F(V_{\mu}) = \colim_{\lambda} F(U_{\lambda}) = \colim_{\lambda} (\nu^p F)|_{\affproet{X}}(U_{\lambda}).`
 :::
 
-:::lemma_ "lemma:affproet-relatively-pro-prepresentable" (parent := "proetale-topology") (uses := "def:one-cover-relatively-pro-prepresentable") (lean := "AlgebraicGeometry.Scheme.AffineProEt.minimalPrecoverage_le_relativelyPresentable")
-The topology on $`\affproet{X}` is generated by relatively pro-representable
-one-hypercovers with respect to the inclusion $`\affet{X} \to \affproet{X}`.
+:::lemma_ "lemma:affproet-relatively-pro-prepresentable" (parent := "proetale-topology") (uses := "def:relative-limit-presentation") (lean := "AlgebraicGeometry.Scheme.AffineProEt.generates_minimalPrecoverage, AlgebraicGeometry.Scheme.AffineProEt.minimalPrecoverage_le_relativelyPresentable")
+The topology on $`\affproet{X}` is generated by a minimal precoverage
+consisting of singleton surjective covers and finite Zariski basic open covers,
+and every cover in this generating precoverage is relatively presentable with
+respect to $`\affet{X} \to \affproet{X}`.
 :::
 
-:::proof "lemma:affproet-relatively-pro-prepresentable" (uses := "prop:finite-diag-pro")
-The topology on $`\affproet{X}` is generated by surjections $`V \to U` in
-$`\affproet{X}` and finite standard Zariski coverings. Both of these can be
-relatively pro-represented by {bpref "prop:finite-diag-pro"}[] (see also
-{bpref "ex:finite-diag-pro"}[]).
+:::proof "lemma:affproet-relatively-pro-prepresentable"
+Both parts are proved in full generality for any `AffinePro P` site with
+$`P \le \mathrm{LocallyOfFinitePresentation}` in `Proetale.Topology.ProSite`
+(`AffinePro.generates_minimalPrecoverage` and
+`AffinePro.minimalPrecoverage_le_relativelyPresentable`), using spreading of
+finite morphisms and surjectivity of morphisms between affine schemes along
+cofiltered limits.
 :::
 
 Further denote by $`\nu_{*} \colon \shv{\proet{X}} \to \shv{\et{X}}` and
@@ -389,65 +414,129 @@ Then again by {bpref "lemma:pullback-section-affproet"}[]
 $$`\nu^* \nu_{*} F (U) = \colim \nu_{*} F(U_i) = \colim F(U_i) = F(U).`
 :::
 
-:::lemma_ "lemma:derived-pullback-section-affproet" (parent := "proetale-topology") (uses := "lemma:forget-proet-continuous") (lean := "AlgebraicGeometry.Scheme.ProEt.mapExt_bijective_sheafPullback")
-Let $`K` be in $`D^+(\et{X})` and $`U = \lim_i U_i` in $`\affproet{X}`. Then
-$`R \Gamma(U, \nu^*K) = \colim_i R\Gamma(U_i, K)`.
-(Bhatt–Scholze, Lemma 5.1.6)
+:::lemma_ "lemma:derived-pullback-section-affproet" (parent := "proetale-topology") (uses := "lemma:forget-proet-continuous, thm:prosite-cohomology-comparison") (lean := "AlgebraicGeometry.Scheme.ProEt.subsingleton_ext_sheafPullback_injective")
+Let $`I` be an injective abelian sheaf on $`\et{X}` and $`U_0 \in \affproet{X}`.
+Then $`\nu^* I` is acyclic over $`U_0`: for all $`n > 0`,
+$`\mathrm{Ext}^n(\mathbb{Z}[U_0], \nu^* I) = 0`.
+(The key acyclicity input for Bhatt–Scholze, Lemma 5.1.6 / Lemma 5.1.8.)
 :::
 
-:::proof "lemma:derived-pullback-section-affproet" (uses := "lemma:pullback-section-affproet")
-TBA.
+:::proof "lemma:derived-pullback-section-affproet" (uses := "lemma:pullback-section-affproet, thm:prosite-cohomology-comparison")
+Every cover of $`U_0` in $`\affproet{X}` can be refined by a singleton cover
+$`W \to U_0` in $`\affproet{X}` (`AffinePro.exists_singleton_refinement` in
+`Proetale.Topology.ProSiteAcyclicity`). Applying
+`ProSite.subsingleton_ext_sheafPullback_injective`
+({bpref "thm:prosite-cohomology-comparison"}[]) yields the vanishing of
+$`\mathrm{Ext}^n(\mathbb{Z}[U_0], \nu^* I)` for all $`n > 0`.
 :::
 
-:::proposition "prop:proetale-etale-iso" (parent := "proetale-topology") (uses := "lemma:forget-proet-continuous")
-For any $`K` in $`D^{+}(\et{X})` the unit $`K \to R \nu_{*} \nu^* K` is an
-isomorphism.
-(Bhatt–Scholze, Corollary 5.1.6)
+:::proposition "prop:proetale-etale-iso" (parent := "proetale-topology") (uses := "lemma:forget-proet-continuous") (lean := "AlgebraicGeometry.Scheme.ProEt.mapExt_bijective_sheafPullback")
+For any abelian sheaves $`F, K` on $`\et{X}` and every $`n \ge 0`, pullback
+along $`\nu` induces an isomorphism
+$$`\mathrm{Ext}^n_{\et{X}}(F, K) \xrightarrow{\;\sim\;} \mathrm{Ext}^n_{\proet{X}}(\nu^* F, \nu^* K).`
+(Bhatt–Scholze, Corollary 5.1.6 / Lemma 5.1.8, abelian sheaf version)
 :::
 
-:::proof "prop:proetale-etale-iso" (uses := "lemma:derived-pullback-section-affproet, lemma:affproet-gen-proet")
-TBA.
+:::proof "prop:proetale-etale-iso" (uses := "lemma:derived-pullback-section-affproet, lemma:pullback-fully-faithful, thm:prosite-cohomology-comparison")
+This is an immediate instantiation of `Site.mapExt_bijective_sheafPullback`
+({bpref "thm:prosite-cohomology-comparison"}[]) using
+{bpref "lemma:derived-pullback-section-affproet"}[] and full faithfulness of
+$`\nu^*` ({bpref "lemma:pullback-fully-faithful"}[]).
 :::
 
-:::corollary "cor:derived-sections-proetale-etale-iso" (parent := "proetale-topology") (uses := "lemma:forget-proet-continuous") (lean := "AlgebraicGeometry.Scheme.ProEt.sheafHAddEquiv")
-Let $`K` be in $`D^{+}(\et{X})`. Then
-$$`R \Gamma(\et{X}, K) \cong R \Gamma(\proet{X}, \nu^{*} K).`
+:::corollary "cor:derived-sections-proetale-etale-iso" (parent := "proetale-topology") (uses := "lemma:forget-proet-continuous") (lean := "AlgebraicGeometry.Scheme.ProEt.sheafHAddEquiv, AlgebraicGeometry.Scheme.ProEt.bijective_etaleToProetaleCohomology")
+Let $`K` be an abelian sheaf on $`\et{X}` and $`n \ge 0`. Then pullback along
+$`\nu` induces an isomorphism of sheaf cohomology groups
+$$`H^n(\et{X}, K) \xrightarrow{\;\sim\;} H^n(\proet{X}, \nu^* K).`
 :::
 
-:::proof "cor:derived-sections-proetale-etale-iso" (uses := "prop:proetale-etale-iso")
-By {bpref "prop:proetale-etale-iso"}[], we have
-$`R \Gamma(\et{X}, K) \cong R \Gamma(\et{X}, R \nu_{*}\nu^*K)`. Since
-$`\nu_*` maps injective sheaves to acyclic ones by general theory, we have
-$`R \Gamma(\et{X}, -) \circ R\nu_{*} = R (\Gamma(\et{X}, -) \circ \nu_*) = R \Gamma(\proet{X}, -)`.
-So the claim follows.
+:::proof "cor:derived-sections-proetale-etale-iso" (uses := "prop:proetale-etale-iso, thm:prosite-cohomology-comparison")
+Specialise {bpref "prop:proetale-etale-iso"}[] to $`F = \mathbb{Z}` (the
+constant sheaf on the terminal object), via `Site.sheafHAddEquiv`
+({bpref "thm:prosite-cohomology-comparison"}[]).
 :::
 
 :::definition "def:continuous-etale-cohomology" (parent := "proetale-topology") (lean := "AlgebraicGeometry.Scheme.continuousH")
-Denote by
-$`\gammacont(X, -)\colon \mathrm{Ab}(\et{X})^{\N} \to \mathrm{Ab}` the functor
-$$`\left( F_n \right)_{n \in \N} \mapsto \Gamma\left(X, \lim F_n\right).`
-For an inverse system $`(F_n)_{n \in \N}`, we call the cohomology groups
-$`H^i \mathrm{R} \gammacont\left(X, -\right)\left( \left( F_{n} \right)_{n \in \N} \right)`,
-denoted by $`H^i_{\mathrm{cont}}(\et{X}, (F_{n})_{n \in \N})`, the
-*continuous étale cohomology* of $`X` with coefficients in
-$`\left( F_n \right)_{n \in \N}`.
+For an inverse system $`(F_n)_{n \in \N}` of abelian sheaves on $`\et{X}`, we
+define its *continuous étale cohomology* in degree $`i \ge 0` by
+$$`H^i_{\mathrm{cont}}(\et{X}, (F_n)_{n \in \N}) := \mathrm{Ext}^i_{\mathrm{Shv}(\et{X}, \mathrm{Ab})^{\N^{\mathrm{op}}}}\!\bigl(\Delta \mathbb{Z}, (F_n)_{n \in \N}\bigr),`
+which computes the derived functor of
+$`(F_n)_{n \in \N} \mapsto \Gamma(X, \lim_n F_n)`.
 (Jannsen, §3)
 :::
 
 :::theorem "thm:comparison-continuous" (parent := "proetale-topology") (uses := "def:continuous-etale-cohomology, lemma:forget-proet-continuous") (lean := "AlgebraicGeometry.Scheme.ProEt.nonempty_continuousH_addEquiv_H_limit")
 Let $`(F_n)_{n \in \N}` be an inverse system of abelian sheaves on $`\et{X}`
-with epimorphic transition maps. Then there exists a canonical identification
-$$`R \gammacont(X, (F_n)_n) \cong R \Gamma(\proet{X}, \lim \nu^* F_n).`
-In particular, for every $`i \ge 0` we have
-$$`H^i_{\mathrm{cont}}(\et{X}, (F_n)_n) \cong H^i(\proet{X}, \lim \nu^* F_n).`
+with epimorphic transition maps. Then for every $`i \ge 0` there is an
+isomorphism of abelian groups
+$$`H^i_{\mathrm{cont}}(\et{X}, (F_n)_n) \cong H^i(\proet{X}, \lim_n \nu^* F_n).`
 (Bhatt–Scholze, Proposition 5.6.2)
 :::
 
-:::proof "thm:comparison-continuous" (uses := "prop:proet-replete, prop:lim-exact-replete, cor:derived-sections-proetale-etale-iso")
-We repeatedly use the fact that $`\Gamma` commutes with inverse limits both on
-$`\et{X}` and $`\proet{X}`. Then we have
-$$`\begin{aligned} R \gammacont(X, (F_n)_n) &\cong R \left( \Gamma(\et{X}, -) \circ \lim \right) ( (F_n)_n ) \\ &\cong R \left( \lim \circ \Gamma(\et{X}, -) \right) ( (F_n)_n ) \\ &\cong R \lim ( R \Gamma(\et{X}, F_n)) \\ &\cong R \lim ( R \Gamma(\proet{X}, \nu^{*} F_n)) \\ &\cong R \left( \lim \circ \Gamma(\proet{X}, -) \right) ( (\nu^* F_n)_n ) \\ &\cong R \left( \Gamma(\proet{X}, -) \circ \lim \right) ( (\nu^* F_n)_n ) \\ &\cong R \Gamma(\proet{X}, R \lim \nu^* F_n) \\ &\cong R \Gamma(\proet{X}, \lim \nu^* F_n) \end{aligned}`
-The fourth isomorphism is
-{bpref "cor:derived-sections-proetale-etale-iso"}[] and the last is
-{bpref "prop:lim-exact-replete"}[].
+:::proof "thm:comparison-continuous" (uses := "prop:proet-replete, cor:derived-sections-proetale-etale-iso, thm:abstract-ext-limit")
+Instantiate `Ext.nonempty_const_addEquiv_limit_of_fullyFaithful`
+({bpref "thm:abstract-ext-limit"}[]) with $`L = \nu^*`, using full faithfulness
+of $`\nu^*` ({bpref "lemma:pullback-fully-faithful"}[]), the
+$`\mathrm{Ext}`-bijectivity ({bpref "prop:proetale-etale-iso"}[]), and
+repleteness + AB4* of $`\mathrm{Shv}(\proet{X}, \mathrm{Ab})`
+({bpref "prop:proet-replete"}[]).
+:::
+
+# $`\mathbb{Z}_\ell`-adic sheaves and cohomology comparison
+
+Finally, we connect the topological $`\mathbb{Z}_\ell`-sheaf on $`\proet{X}`
+to the inverse limit of finite mod-$`\ell^n` constant sheaves and derive the
+comparison with the inverse limit of mod-$`\ell^n` étale cohomology groups.
+
+:::lemma_ "lemma:proet-constant-sheaf-continuous" (parent := "proetale-topology") (uses := "def:proetale-site") (lean := "AlgebraicGeometry.Scheme.ProEt.isIso_constantToTopologicalSheafLifted, AlgebraicGeometry.Scheme.ProEt.ellAdicSheaf_eq_topologicalSheaf")
+For any discrete abelian group $`M`, the constant sheaf $`\underline{M}` on
+$`\proet{X}` is canonically isomorphic to the sheaf $`U \mapsto C(U, M)` of
+locally constant functions on $`U`. In particular, the topological
+$`\mathbb{Z}_\ell`-sheaf $`\widehat{\mathbb{Z}}_\ell(U) = C(U, \mathbb{Z}_\ell)`
+is the inverse limit
+$$`\widehat{\mathbb{Z}}_\ell \;\cong\; \lim_n \nu^* (\underline{\mathbb{Z}/\ell^n\mathbb{Z}})`
+in $`\mathrm{Shv}(\proet{X}, \mathrm{Ab})`.
+(Bhatt–Scholze, Lemma 4.2.12)
+:::
+
+:::proof "lemma:proet-constant-sheaf-continuous"
+The first claim is `ProEt.isIso_constantToTopologicalSheafLifted`, proved by
+checking sections on connected opens and locally constant partitions. The
+second claim (`ProEt.ellAdicSheafLimitIso`) follows because a map
+$`U \to \mathbb{Z}_\ell` is continuous if and only if every composition
+$`U \to \mathbb{Z}_\ell \to \mathbb{Z}/\ell^n\mathbb{Z}` is continuous
+(`PadicInt.existsUnique_continuousMap_padicInt`).
+:::
+
+:::proposition "prop:proet-limit-mittag-leffler" (parent := "proetale-topology") (uses := "prop:proet-replete, thm:abstract-ext-limit") (lean := "AlgebraicGeometry.Scheme.ProEt.bijective_extLimitToLimit_of_isMittagLeffler, AlgebraicGeometry.Scheme.ProEt.ellAdicSheafLimitIso")
+Let $`(F_n)_{n \in \N}` be an inverse system of abelian sheaves on $`\et{X}`
+with epimorphic transition maps. If the inverse system
+$`(H^{i-1}(\et{X}, F_n))_n` satisfies the Mittag–Leffler condition, then the
+canonical map
+$$`H^i(\proet{X}, \lim_n \nu^* F_n) \longrightarrow \lim_n H^i(\proet{X}, \nu^* F_n) \;\cong\; \lim_n H^i(\et{X}, F_n)`
+is bijective.
+:::
+
+:::proof "prop:proet-limit-mittag-leffler" (uses := "thm:abstract-ext-limit, prop:proet-replete, cor:derived-sections-proetale-etale-iso")
+Apply `Ext.bijective_extLimitToLimit_of_isMittagLeffler`
+({bpref "thm:abstract-ext-limit"}[]) to $`L = \nu^*` and $`Z = \mathbb{Z}`.
+:::
+
+:::theorem "thm:ell-adic-cohomology-comparison" (parent := "proetale-topology") (uses := "lemma:proet-constant-sheaf-continuous, prop:proet-limit-mittag-leffler, cor:derived-sections-proetale-etale-iso") (lean := "AlgebraicGeometry.Scheme.ProEt.bijective_ellAdicCohomologyToLimit_of_finite, AlgebraicGeometry.Scheme.ProEt.existsUnique_ellAdicCohomology_addEquiv_limit_of_finite")
+Let $`X` be a scheme, $`\ell` a prime, and $`i \ge 0`. Suppose that
+$`H^{i-1}(\et{X}, \underline{\mathbb{Z}/\ell^n\mathbb{Z}})` is finite for every
+$`n` (automatic when $`i = 0`, and whenever $`X` is e.g. of finite type over a
+separably closed field). Then the canonical homomorphism
+$$`H^i(\proet{X}, \widehat{\mathbb{Z}}_\ell) \longrightarrow \lim_n H^i(\et{X}, \underline{\mathbb{Z}/\ell^n\mathbb{Z}})`
+is an isomorphism of abelian groups (and is the unique isomorphism compatible
+with the projections to each mod-$`\ell^n` étale cohomology group).
+:::
+
+:::proof "thm:ell-adic-cohomology-comparison"
+Finiteness of the transition system in degree $`i - 1` implies the
+Mittag–Leffler condition, so combining
+{bpref "lemma:proet-constant-sheaf-continuous"}[],
+{bpref "prop:proet-limit-mittag-leffler"}[], and
+{bpref "cor:derived-sections-proetale-etale-iso"}[] yields bijectivity of the
+canonical map.
 :::

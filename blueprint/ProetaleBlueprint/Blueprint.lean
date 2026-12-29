@@ -15,11 +15,15 @@ open Informal
 
 #doc (Manual) "Pro-étale cohomology" =>
 
-This blueprint tracks the formalisation of (pro)étale cohomology in Lean,
+This blueprint tracks the formalisation of (pro-)étale cohomology in Lean,
 following the paper *The pro-étale topology for schemes* by Bhatt and Scholze.
-A long-term goal of the project is Theorem 5.6.2 of that paper, comparing
-étale and pro-étale cohomology with $`\overline{\mathbb{Q}}_\ell`-coefficients
-for varieties over an algebraically closed field.
+The formalisation covers the commutative-algebraic local structure (including
+generalised Henselisations, w-contractible covers, and the weakly étale
+factorisation theorem), replete categories, pro-sites, the comparison between
+étale, continuous étale, and pro-étale cohomology (Bhatt–Scholze, Corollary
+5.1.6 / Lemma 5.1.8 and Proposition 5.6.2), and the comparison of
+$`\mathbb{Z}_\ell`-adic cohomology on the pro-étale site with the inverse limit
+of mod-$`\ell^n` étale cohomology groups.
 
 {include 0 ProetaleBlueprint.Chapters.LocalStructure}
 
