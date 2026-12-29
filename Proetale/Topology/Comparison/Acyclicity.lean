@@ -107,127 +107,32 @@ lemma isIso_sigmaDesc_freeAbelianSheafFunctor_map {W : S.AffineProEt}
       (Set.range ((j l).left.base))) :
     IsIso (Sigma.desc fun k ↦ (freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).map
       ((AffineProEt.toProEt S).map (j k))) := by
-  classical
-  let y : ι → ((S.ProEt)ᵒᵖ ⥤ Type (u + 1)) :=
-    fun k ↦ uliftYoneda.{u + 1}.obj ((AffineProEt.toProEt S).obj (V k))
-  let φ : (∐ y) ⟶ uliftYoneda.{u + 1}.obj ((AffineProEt.toProEt S).obj W) :=
-    Sigma.desc fun k ↦ uliftYoneda.{u + 1}.map ((AffineProEt.toProEt S).map (j k))
-  have jointly_surj : ∀ (T : (S.ProEt)ᵒᵖ) (x : ToType ((∐ y).obj T)),
-      ∃ (k : ι) (z : ToType ((y k).obj T)), (Sigma.ι y k).app T z = x := by
-    intro T x
-    obtain ⟨⟨k⟩, z, hz⟩ := Types.jointly_surjective
-      (Discrete.functor y ⋙ (CategoryTheory.evaluation (S.ProEt)ᵒᵖ (Type (u + 1))).obj T)
-      (isColimitOfPreserves ((CategoryTheory.evaluation (S.ProEt)ᵒᵖ (Type (u + 1))).obj T)
-        (colimit.isColimit (Discrete.functor y))) x
-    exact ⟨k, z, hz⟩
-  have happ : ∀ (k : ι) (T : (S.ProEt)ᵒᵖ) (z : ToType ((y k).obj T)),
-      φ.app T ((Sigma.ι y k).app T z) =
-        (uliftYoneda.{u + 1}.map ((AffineProEt.toProEt S).map (j k))).app T z := by
-    intro k T z
-    have h := NatTrans.congr_app (Sigma.ι_comp_desc
-      (f := y) (fun k ↦ uliftYoneda.{u + 1}.map ((AffineProEt.toProEt S).map (j k))) k) T
-    calc φ.app T ((Sigma.ι y k).app T z)
-        = ((Sigma.ι y k).app T ≫ φ.app T) z := (ConcreteCategory.comp_apply _ _ _).symm
-      _ = ((Sigma.ι y k ≫ φ).app T) z := by rw [NatTrans.comp_app]
-      _ = (uliftYoneda.{u + 1}.map ((AffineProEt.toProEt S).map (j k))).app T z :=
-          ConcreteCategory.congr_hom h z
-  have : Presheaf.IsLocallySurjective (ProEt.topology S) φ := by
-    constructor
-    intro T s
-    have hpboi : ∀ k, IsOpenImmersion
-        (pullback.fst s.down ((AffineProEt.toProEt S).map (j k))).left := by
-      intro k
-      exact MorphismProperty.of_isPullback
-        (((IsPullback.of_hasPullback s.down ((AffineProEt.toProEt S).map (j k))).flip).map
+  refine Sheaf.isIso_sigmaDesc_freeAbelianSheafFunctor_map.{u + 1} (J := ProEt.topology S)
+    (fun k ↦ (AffineProEt.toProEt S).map (j k)) (fun k ↦ ?_) (fun T s ↦ ?_)
+    (fun k₁ k₂ hk T z₁ z₂ heq ↦ ?_)
+  · have hm : Mono (j k).left := inferInstance
+    exact Functor.mono_of_mono_map (F := ProEt.forget S ⋙ Over.forget S) hm
+  · have hpboi : ∀ k, IsOpenImmersion
+        (pullback.fst s ((AffineProEt.toProEt S).map (j k))).left := fun k ↦
+      MorphismProperty.of_isPullback
+        (((IsPullback.of_hasPullback s ((AffineProEt.toProEt S).map (j k))).flip).map
           (ProEt.forget S ⋙ Over.forget S)) (hoi k)
     have hpbsurj : ∀ x : T.left, ∃ k, x ∈ Set.range
-        ((pullback.fst s.down ((AffineProEt.toProEt S).map (j k))).left.base) := by
-      intro x
-      obtain ⟨k, v, hv⟩ := hcov (s.down.left.base x)
+        ((pullback.fst s ((AffineProEt.toProEt S).map (j k))).left.base) := fun x ↦ by
+      obtain ⟨k, v, hv⟩ := hcov (s.left.base x)
       obtain ⟨pt, hp₁, -⟩ := ProEt.exists_left_base_preimage
-        (IsPullback.of_hasPullback s.down ((AffineProEt.toProEt S).map (j k))) x v hv.symm
+        (IsPullback.of_hasPullback s ((AffineProEt.toProEt S).map (j k))) x v hv.symm
       exact ⟨k, pt, hp₁⟩
-    refine (ProEt.topology S).superset_covering ?_
-      (ProEt.generate_ofArrows_mem_topology
-        (fun k ↦ pullback.fst s.down ((AffineProEt.toProEt S).map (j k))) hpboi hpbsurj)
+    refine ⟨_, ProEt.generate_ofArrows_mem_topology
+        (fun k ↦ pullback.fst s ((AffineProEt.toProEt S).map (j k))) hpboi hpbsurj, ?_⟩
     rintro T' h ⟨Z, h', l, ⟨k⟩, rfl⟩
-    refine ⟨(Sigma.ι y k).app (op T')
-      (ULift.up (h' ≫ pullback.snd s.down ((AffineProEt.toProEt S).map (j k)))), ?_⟩
-    rw [happ]
-    change ULift.up ((h' ≫ pullback.snd s.down ((AffineProEt.toProEt S).map (j k))) ≫
-        (AffineProEt.toProEt S).map (j k)) =
-      ULift.up ((h' ≫ pullback.fst s.down ((AffineProEt.toProEt S).map (j k))) ≫ s.down)
-    refine congrArg ULift.up ?_
-    rw [Category.assoc, Category.assoc, ← pullback.condition]
-  have : Presheaf.IsLocallyInjective (ProEt.topology S) φ := by
-    constructor
-    intro T x₁ x₂ hx
-    obtain ⟨k₁, z₁, hz₁⟩ := jointly_surj T x₁
-    obtain ⟨k₂, z₂, hz₂⟩ := jointly_surj T x₂
-    have heq : z₁.down ≫ (AffineProEt.toProEt S).map (j k₁) =
-        z₂.down ≫ (AffineProEt.toProEt S).map (j k₂) := by
-      have e₁ : φ.app T x₁ =
-          ULift.up (z₁.down ≫ (AffineProEt.toProEt S).map (j k₁)) := by
-        rw [← hz₁, happ]; rfl
-      have e₂ : φ.app T x₂ =
-          ULift.up (z₂.down ≫ (AffineProEt.toProEt S).map (j k₂)) := by
-        rw [← hz₂, happ]; rfl
-      exact congrArg ULift.down (e₁.symm.trans (hx.trans e₂))
-    by_cases hk : k₁ = k₂
-    · subst hk
-      have hm : Mono ((j k₁).left) := inferInstance
-      have : Mono ((AffineProEt.toProEt S).map (j k₁)) :=
-        Functor.mono_of_mono_map (F := ProEt.forget S ⋙ Over.forget S)
-          (f := (AffineProEt.toProEt S).map (j k₁)) hm
-      have hzz : z₁ = z₂ := ULift.ext ((cancel_mono _).mp heq)
-      rw [← hz₁, ← hz₂, hzz, Presheaf.equalizerSieve_self_eq_top]
-      exact (ProEt.topology S).top_mem _
-    · have : IsEmpty T.unop.left := by
-        constructor
-        intro t
-        have h1 : (j k₁).left.base (z₁.down.left.base t) =
-            (j k₂).left.base (z₂.down.left.base t) :=
-          congrArg (fun (m : T.unop ⟶ (AffineProEt.toProEt S).obj W) ↦ m.left.base t) heq
-        exact Set.disjoint_left.mp (hdisj hk) ⟨_, rfl⟩ ⟨_, h1.symm⟩
-      exact (ProEt.topology S).superset_covering bot_le (ProEt.bot_mem_topology T.unop)
-  have hWφ : (ProEt.topology S).W φ := (ProEt.topology S).W_of_isLocallyBijective φ
-  have hW2 : (ProEt.topology S).W (Functor.whiskerRight φ AddCommGrpCat.free.{u + 1}) :=
-    hWφ.whiskerRight_free
-  have hiso : IsIso ((presheafToSheaf (ProEt.topology S) Ab.{u + 1}).map
-      (Functor.whiskerRight φ AddCommGrpCat.free.{u + 1})) := by
-    rw [← GrothendieckTopology.W_iff]
-    exact hW2
-  let L₁ := (Functor.whiskeringRight (S.ProEt)ᵒᵖ (Type (u + 1)) Ab.{u + 1}).obj
-    AddCommGrpCat.free.{u + 1}
-  have : L₁.IsLeftAdjoint :=
-    (Adjunction.whiskerRight (S.ProEt)ᵒᵖ AddCommGrpCat.adj.{u + 1}).isLeftAdjoint
-  have : IsIso ((presheafToSheaf (ProEt.topology S) Ab.{u + 1}).map (L₁.map φ)) := hiso
-  have hceq : (Sigma.desc fun k ↦ (freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).map
-        ((AffineProEt.toProEt S).map (j k))) =
-      sigmaComparison (presheafToSheaf (ProEt.topology S) Ab.{u + 1})
-        (fun k ↦ L₁.obj (y k)) ≫
-      (presheafToSheaf (ProEt.topology S) Ab.{u + 1}).map (sigmaComparison L₁ y) ≫
-      (presheafToSheaf (ProEt.topology S) Ab.{u + 1}).map (L₁.map φ) := by
-    refine colimit.hom_ext fun ⟨k⟩ ↦ ?_
-    change Sigma.ι _ k ≫ _ = Sigma.ι _ k ≫ _
-    rw [Sigma.ι_comp_desc]
-    have hk : Sigma.ι (fun k ↦ (presheafToSheaf (ProEt.topology S) Ab.{u + 1}).obj
-          (L₁.obj (y k))) k ≫
-        sigmaComparison (presheafToSheaf (ProEt.topology S) Ab.{u + 1})
-          (fun k ↦ L₁.obj (y k)) ≫
-        (presheafToSheaf (ProEt.topology S) Ab.{u + 1}).map (sigmaComparison L₁ y) ≫
-        (presheafToSheaf (ProEt.topology S) Ab.{u + 1}).map (L₁.map φ) =
-        (presheafToSheaf (ProEt.topology S) Ab.{u + 1}).map
-          (L₁.map (Sigma.ι y k ≫ φ)) := by
-      rw [ι_comp_sigmaComparison_assoc, ← Functor.map_comp_assoc, ι_comp_sigmaComparison,
-        ← Functor.map_comp, ← Functor.map_comp]
-    have hφk : Sigma.ι y k ≫ φ =
-        uliftYoneda.{u + 1}.map ((AffineProEt.toProEt S).map (j k)) :=
-      Sigma.ι_comp_desc _ k
-    exact (hk.trans (congrArg (fun t ↦ (presheafToSheaf (ProEt.topology S)
-      Ab.{u + 1}).map (L₁.map t)) hφk)).symm
-  rw [hceq]
-  infer_instance
+    exact ⟨k, h' ≫ pullback.snd s ((AffineProEt.toProEt S).map (j k)), by
+      rw [Category.assoc, Category.assoc, ← pullback.condition]⟩
+  · have : IsEmpty T.left := ⟨fun t ↦ by
+      have h1 : (j k₁).left.base (z₁.left.base t) = (j k₂).left.base (z₂.left.base t) :=
+        congrArg (fun (m : T ⟶ (AffineProEt.toProEt S).obj W) ↦ m.left.base t) heq
+      exact Set.disjoint_left.mp (hdisj hk) ⟨_, rfl⟩ ⟨_, h1.symm⟩⟩
+    exact ProEt.bot_mem_topology T
 
 end AffineProEt
 

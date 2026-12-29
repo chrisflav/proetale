@@ -55,6 +55,18 @@ noncomputable def precompAddEquiv {X X' : C} (e : X ≅ X') (Y : C) (n : ℕ) :
   right_inv ξ := by dsimp only; rw [mk₀_comp_mk₀_assoc, Iso.hom_inv_id, mk₀_id_comp]
   map_add' ξ ξ' := comp_add _ _ _ _
 
+/-- Postcomposition with (the degree zero class of) an isomorphism is a bijection on
+`Ext`-groups. -/
+lemma bijective_comp_mk₀ {Z B B' : C} (w : B ⟶ B') [IsIso w] (m : ℕ) :
+    Function.Bijective (fun x : Ext Z B m ↦ x.comp (mk₀ w) (add_zero m)) := by
+  constructor
+  · intro x y hxy
+    have h := congrArg (fun t : Ext Z B' m ↦ t.comp (mk₀ (inv w)) (add_zero m)) hxy
+    simpa only [comp_assoc_of_third_deg_zero, mk₀_comp_mk₀, IsIso.hom_inv_id, comp_mk₀_id] using h
+  · intro y
+    refine ⟨y.comp (mk₀ (inv w)) (add_zero m), ?_⟩
+    simp only [comp_assoc_of_third_deg_zero, mk₀_comp_mk₀, IsIso.inv_hom_id, comp_mk₀_id]
+
 /-- If a finite family `j k : A k ⟶ W` induces an isomorphism `∐ A ≅ W` and an `Ext`-class
 `ξ : Ext U Y n` vanishes after precomposition with every `j k ≫ q`, then it vanishes after
 precomposition with `q : W ⟶ U`. -/

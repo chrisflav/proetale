@@ -49,21 +49,6 @@ variable (X : Scheme.{u})
 
 /-! ### The levelwise comparison of étale and pro-étale cohomology -/
 
-/-- Postcomposition with (the degree zero class of) an isomorphism is a bijection on
-`Ext`-groups. -/
-lemma bijective_comp_mk₀ {A : Type*} [Category A] [Abelian A] [HasExt.{u + 1} A]
-    {Z B B' : A} (w : B ⟶ B') [IsIso w] (m : ℕ) :
-    Function.Bijective (fun x : Ext Z B m ↦ x.comp (Ext.mk₀ w) (add_zero m)) := by
-  constructor
-  · intro x y hxy
-    have h := congrArg (fun t : Ext Z B' m ↦ t.comp (Ext.mk₀ (inv w)) (add_zero m)) hxy
-    simpa only [Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀, IsIso.hom_inv_id,
-      Ext.comp_mk₀_id] using h
-  · intro y
-    refine ⟨y.comp (Ext.mk₀ (inv w)) (add_zero m), ?_⟩
-    simp only [Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀, IsIso.inv_hom_id,
-      Ext.comp_mk₀_id]
-
 /-- **Étale and pro-étale cohomology with `ℤ/ℓⁿℤ`-coefficients agree**: the canonical
 comparison map of `Definitions.lean` is bijective in every degree
 (BS, Corollary 5.1.6). -/
@@ -85,7 +70,7 @@ theorem bijective_etaleToProetaleCohomology (ℓ m n : ℕ) :
       ((EllAdicEtaleComparison.pullbackConstantToTopologicalSystemHom X ℓ).app (op n)) :=
     inferInstanceAs (IsIso
       (EllAdicEtaleComparison.pullbackConstantToTopological X (ZMod (ℓ ^ n))))
-  have h3 := bijective_comp_mk₀
+  have h3 := Ext.bijective_comp_mk₀
     (Z := EllAdicEtaleComparison.proetaleConstantInt X)
     ((EllAdicEtaleComparison.pullbackConstantToTopologicalSystemHom X ℓ).app (op n)) m
   exact h3.comp (h2.comp h1)

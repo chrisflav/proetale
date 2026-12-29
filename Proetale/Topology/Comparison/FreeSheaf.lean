@@ -25,84 +25,9 @@ All isomorphisms are obtained from uniqueness of left adjoints, via
 `CategoryTheory.conjugateIsoEquiv`.
 -/
 
-universe w v₁ v₂ u₁ u₂
+universe u₁
 
 open CategoryTheory Limits Opposite
-
-namespace CategoryTheory
-
-variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
-
-variable (G : C ⥤ D) (J : GrothendieckTopology C) (K : GrothendieckTopology D)
-  [G.IsContinuous J K]
-
-section Presheaf
-
-variable (A : Type*) [Category A] [HasWeakSheafify J A] [HasWeakSheafify K A]
-  [∀ F : Cᵒᵖ ⥤ A, G.op.HasLeftKanExtension F]
-  [(G.sheafPushforwardContinuous A J K).IsRightAdjoint]
-
-/-- Sheafification commutes with pullback of (pre)sheaves: sheafifying and then pulling
-back is the same as left Kan extending and then sheafifying. -/
-noncomputable def presheafToSheafCompSheafPullbackIso :
-    presheafToSheaf J A ⋙ G.sheafPullback A J K ≅ G.op.lan ⋙ presheafToSheaf K A :=
-  ((conjugateIsoEquiv
-      ((sheafificationAdjunction J A).comp (G.sheafAdjunctionContinuous A J K))
-      ((G.op.lanAdjunction A).comp (sheafificationAdjunction K A))).symm
-    (G.sheafPushforwardContinuousCompSheafToPresheafIso A J K)).symm
-
-end Presheaf
-
-section Free
-
-variable [∀ F : Cᵒᵖ ⥤ Type (max w v₁ v₂), G.op.HasLeftKanExtension F]
-  [∀ F : Cᵒᵖ ⥤ AddCommGrpCat.{max w v₁ v₂}, G.op.HasLeftKanExtension F]
-
-/-- Forming free abelian group presheaves commutes with left Kan extension. -/
-noncomputable def whiskeringFreeCompLanIso :
-    (Functor.whiskeringRight Cᵒᵖ _ _).obj AddCommGrpCat.free.{max w v₁ v₂} ⋙ G.op.lan ≅
-      G.op.lan ⋙ (Functor.whiskeringRight Dᵒᵖ _ _).obj AddCommGrpCat.free.{max w v₁ v₂} :=
-  ((conjugateIsoEquiv
-      ((Adjunction.whiskerRight Cᵒᵖ AddCommGrpCat.adj).comp (G.op.lanAdjunction _))
-      ((G.op.lanAdjunction _).comp (Adjunction.whiskerRight Dᵒᵖ AddCommGrpCat.adj))).symm
-    (NatIso.ofComponents fun _ ↦ Iso.refl _)).symm
-
-variable [HasWeakSheafify J AddCommGrpCat.{max w v₁ v₂}]
-  [HasWeakSheafify K AddCommGrpCat.{max w v₁ v₂}]
-  [(G.sheafPushforwardContinuous AddCommGrpCat.{max w v₁ v₂} J K).IsRightAdjoint]
-
-/-- The free abelian sheaf functor commutes with sheaf pullback. -/
-noncomputable def freeAbelianSheafFunctorCompSheafPullbackIso :
-    freeAbelianSheafFunctor.{max w v₂} J ⋙ G.sheafPullback AddCommGrpCat.{max w v₁ v₂} J K ≅
-      G ⋙ freeAbelianSheafFunctor.{max w v₁} K :=
-  Functor.isoWhiskerLeft
-      (uliftYoneda.{max w v₂} ⋙ (Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free)
-      (presheafToSheafCompSheafPullbackIso G J K _) ≪≫
-    Functor.isoWhiskerLeft uliftYoneda.{max w v₂}
-      (Functor.isoWhiskerRight (whiskeringFreeCompLanIso.{w} G) (presheafToSheaf K _)) ≪≫
-    Functor.isoWhiskerRight (Presheaf.compULiftYonedaIsoULiftYonedaCompLan.{w} G).symm
-      ((Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free ⋙ presheafToSheaf K _)
-
-end Free
-
-section Constant
-
-variable (A : Type*) [Category A] [HasWeakSheafify J A] [HasWeakSheafify K A]
-  [(G.sheafPushforwardContinuous A J K).IsRightAdjoint]
-  {T : C} (hT : IsTerminal T) (hT' : IsTerminal (G.obj T))
-
-/-- If `G` preserves the terminal object, the constant sheaf functor commutes with
-sheaf pullback along `G`. -/
-noncomputable def constantSheafCompSheafPullbackIso :
-    constantSheaf J A ⋙ G.sheafPullback A J K ≅ constantSheaf K A :=
-  ((conjugateIsoEquiv
-      ((constantSheafAdj J A hT).comp (G.sheafAdjunctionContinuous A J K))
-      (constantSheafAdj K A hT')).symm
-    (NatIso.ofComponents fun _ ↦ Iso.refl _)).symm
-
-end Constant
-
-end CategoryTheory
 
 namespace AlgebraicGeometry.Scheme
 

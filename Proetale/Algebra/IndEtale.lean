@@ -392,6 +392,20 @@ lemma _root_.RingHom.IndZariski.indEtale {f : R →+* S}
   algebraize [f]
   exact .of_indZariski R S
 
+/-- A finite product of ind-étale ring homomorphisms is ind-étale. -/
+lemma pi {I : Type u} [_root_.Finite I] {A : I → Type u} [∀ i, CommRing (A i)]
+    (f : ∀ i, R →+* A i) (hf : ∀ i, (f i).IndEtale) :
+    (RingHom.pi f).IndEtale := by
+  let : ∀ i, Algebra R (A i) := fun i ↦ (f i).toAlgebra
+  have : ∀ i, Algebra.IndEtale R (A i) := hf
+  have h : (RingHom.pi f).toAlgebra = Pi.algebra I A := by
+    apply Algebra.algebra_ext
+    intro r
+    rfl
+  change @Algebra.IndEtale R (∀ i, A i) _ _ (RingHom.pi f).toAlgebra
+  rw [h]
+  infer_instance
+
 end RingHom.IndEtale
 
 namespace Algebra.IndEtale
