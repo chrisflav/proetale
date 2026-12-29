@@ -3,6 +3,9 @@ import VersoManual
 import VersoBlueprint
 import Proetale.Replete.Basic
 import Proetale.Replete.WeaklyContractible
+import Proetale.Replete.Abelian
+import Proetale.Replete.Site
+import Proetale.Replete.ExtLimit
 
 open Verso.Genre
 open Verso.Genre.Manual
@@ -49,15 +52,24 @@ $`n \in \mathbb{N}`, then $`\lim F_n \to \lim G_n` is an epimorphism.
 (Bhatt–Scholze, Lemma 3.1.8)
 :::
 
-:::proposition "prop:replete-products-exact" (parent := "replete") (uses := "lemma:replete-lim-lim-epi")
-If $`\mathcal{C}` is replete, countable products are exact.
+:::proposition "prop:replete-products-exact" (parent := "replete") (uses := "lemma:replete-lim-lim-epi") (lean := "CategoryTheory.EnoughProjectives.hasExactLimitsOfShape_discrete")
+If $`\mathcal{C}` is replete, countable products are exact (AB4*). In the
+formalisation, exactness of products in abelian categories is established
+directly from `EnoughProjectives` (which applies to abelian pro-étale sheaves).
 (Bhatt–Scholze, Proposition 3.1.9)
 :::
 
-:::proposition "prop:lim-exact-replete" (parent := "replete") (uses := "prop:replete-products-exact, lemma:replete-lim-lim-epi")
-Let $`\mathcal{C}` be replete. If $`(F_n)_{n \in \mathbb{N}}` is an inverse
-system in $`\mathrm{Ab}(\mathcal{C})` with epimorphic transition maps, then
-$`\lim F_n \cong \mathrm{R}\lim F_n`.
+:::proposition "prop:lim-exact-replete" (parent := "replete") (uses := "prop:replete-products-exact, lemma:replete-lim-lim-epi") (lean := "CategoryTheory.IsReplete.shortExact_limMap, CategoryTheory.IsReplete.shortExact_telescope")
+Let $`\mathcal{B}` be a replete abelian category with exact countable products.
+If $`0 \to (F_n) \to (G_n) \to (H_n) \to 0` is a levelwise short exact sequence
+of inverse systems in $`\mathcal{B}` such that $`(F_n)` has epimorphic
+transition maps, then
+$$`0 \to \lim F_n \to \lim G_n \to \lim H_n \to 0`
+is short exact (`IsReplete.shortExact_limMap`). Likewise, for any inverse
+system $`(G_n)` with epimorphic transition maps, the Milnor telescope sequence
+$$`0 \to \lim G_n \to \prod_n G_n \xrightarrow{\mathrm{id} - \mathrm{shift}} \prod_n G_n \to 0`
+is short exact (`IsReplete.shortExact_telescope`), expressing
+$`\lim G_n \cong \mathrm{R}\lim G_n`.
 (Bhatt–Scholze, Proposition 3.1.10)
 :::
 
@@ -117,7 +129,7 @@ Choose an epimorphism $`e \colon P \to G` where $`P` is weakly contractible
 and lift that to $`P \to F`.
 :::
 
-:::proposition "prop:wc-replete" (parent := "replete") (uses := "def:weakly-contractible, def:replete")
+:::proposition "prop:wc-replete" (parent := "replete") (uses := "def:weakly-contractible, def:replete") (lean := "CategoryTheory.EnoughProjectives.isReplete")
 If $`\mathcal{C}` has enough weakly contractible objects, it is replete.
 :::
 
@@ -125,4 +137,46 @@ If $`\mathcal{C}` has enough weakly contractible objects, it is replete.
 This follows from {uses "lemma:wc-epi-criterion"}[], the fact that
 $`\mathrm{Hom}(Y, -)` commutes with limits and the corresponding statement in
 the category of sets.
+:::
+
+# Enough projectives on sites and abstract $`\mathrm{Ext}` limits
+
+The formalisation isolates two general categorical theorems in `Proetale.Replete`
+that apply to arbitrary sites and abelian categories (and are compatible with
+general pro-sites beyond the étale case):
+
+:::proposition "prop:site-enough-projectives" (parent := "replete") (uses := "def:weakly-contractible") (lean := "CategoryTheory.Sheaf.projective_freeAbelianSheaf_iff, CategoryTheory.Sheaf.enoughProjectives_of_coverDense")
+Let $`\iota \colon \mathcal{D}_0 \to \mathcal{D}` be a cover-dense functor into
+a site $`(\mathcal{D}, K)` such that every object of $`\mathcal{D}_0` admits a
+cover by an object $`W` whose free abelian sheaf $`\mathbb{Z}[W]` is projective
+(equivalently, every epimorphism of abelian sheaves is surjective on sections
+over $`W`). Then the category of abelian sheaves on $`(\mathcal{D}, K)` has
+enough projectives, and is therefore replete and AB4*.
+:::
+
+:::theorem "thm:abstract-ext-limit" (parent := "replete") (uses := "prop:lim-exact-replete") (lean := "CategoryTheory.Abelian.Ext.nonempty_const_addEquiv_limit, CategoryTheory.Abelian.Ext.nonempty_const_addEquiv_limit_of_fullyFaithful, CategoryTheory.Abelian.Ext.bijective_extLimitToLimit_of_isMittagLeffler")
+Let $`L \colon \mathcal{A} \to \mathcal{B}` be an exact functor between abelian
+categories where $`\mathcal{A}` and $`\mathcal{B}` have enough injectives and
+$`\mathcal{B}` is replete with exact countable products. Assume that $`L` is
+fully faithful with $`L(Z) \cong Z'` and induces bijections on positive
+$`\mathrm{Ext}` groups out of $`Z`. Then for every inverse system
+$`F \colon \mathbb{N}^{\mathrm{op}} \to \mathcal{A}` with epimorphic transition
+maps and every $`i \ge 0`:
+
+1. there is an isomorphism of abelian groups
+   $`\mathrm{Ext}^i(\Delta Z, F) \cong \mathrm{Ext}^i(Z', \lim_n L(F_n))`
+   (`Ext.nonempty_const_addEquiv_limit_of_fullyFaithful`);
+2. if the inverse systems $`(\mathrm{Ext}^m(Z', L(F_n)))_n` satisfy the
+   Mittag–Leffler condition for $`m = i - 1` (and $`m = i`), then the canonical
+   map $`\mathrm{Ext}^i(Z', \lim_n L(F_n)) \to \lim_n \mathrm{Ext}^i(Z', L(F_n))`
+   is bijective (`Ext.bijective_extLimitToLimit_of_isMittagLeffler`).
+:::
+
+:::proof "thm:abstract-ext-limit"
+Embed $`F \hookrightarrow I` into an injective inverse system in
+$`\mathcal{A}^{\mathbb{N}^{\mathrm{op}}}`. The transition maps of $`I` are
+split epimorphisms and each level $`I_n` is injective in $`\mathcal{A}`, so
+$`L(I_n)` and $`\lim_n L(I_n)` are $`Z'`-acyclic via the Milnor telescope
+sequence ({bpref "prop:lim-exact-replete"}[]). Dimension shifting along
+$`0 \to \lim L(F) \to \lim L(I) \to \lim L(Q) \to 0` proves both (1) and (2).
 :::

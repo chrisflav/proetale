@@ -96,7 +96,7 @@ $`\mathrm{CRing}^{\mathrm{op}} / R`.
 
 Recall the following definition:
 
-:::definition "def:precoherent" (parent := "pro-categories")
+:::definition "def:precoherent" (parent := "pro-categories") (lean := "CategoryTheory.Precoherent") (tags := "mathlib")
 A category $`\mathcal{C}` is *precoherent* if given a finite effective
 epimorphism family $`f\colon X_i \to X` and a morphism $`p\colon Y \to X`,
 there exists a finite effective epimorphism family $`g\colon Y_j \to Y` that
@@ -265,4 +265,84 @@ colimits, one computes that the sheaf condition for $`\mathcal{U}` is the
 filtered colimit of the sheaf conditions for $`\mathcal{V}_i`. But
 $`P \circ F^{\mathrm{op}}` is a sheaf and filtered colimits preserve the
 equalizers because $`\mathcal{U}` is exact.
+:::
+
+# Relative limit presentations and abstract pro-sites
+
+In the Lean formalisation (`Proetale.Pro`), rather than explicitly constructing
+$`\pro{\mathcal{C}}` and invoking Kashiwara–Schapira Theorem 6.4.3
+({bpref "prop:finite-diag-pro"}[]), we work directly with *relative limit
+presentations* (`CategoryTheory.Limits.RelativeLimitPresentation`) along a
+functor $`F \colon \mathcal{C}_0 \to \mathcal{D}_0`. This works in full
+generality for any pro-style pair of sites (without needing cancellation on the
+underlying morphism property).
+
+:::definition "def:relative-limit-presentation" (parent := "pro-categories") (lean := "CategoryTheory.Limits.RelativeLimitPresentation, CategoryTheory.Functor.IsPro, CategoryTheory.Functor.PreservesRelativeFilteredColimits, CategoryTheory.Precoverage.relativelyPresentable")
+Let $`F \colon \mathcal{C}_0 \to \mathcal{D}_0` be a functor.
+
+1. A *relative limit presentation* of $`X \in \mathcal{D}_0` is a diagram
+   $`D \colon J \to \mathcal{C}_0` together with a limit cone
+   $`X \cong \lim_{j \in J} F(D(j))` in $`\mathcal{D}_0`.
+2. We say $`F` is *pro* (`Functor.IsPro F`) if every object of $`\mathcal{D}_0`
+   admits a cofiltered relative limit presentation and every object in the
+   image of $`F` is cocompact relative to cofiltered limits from $`\mathcal{C}_0`.
+3. A presheaf $`P \colon \mathcal{D}_0^{\mathrm{op}} \to \mathcal{A}`
+   *preserves relative filtered colimits* (`PreservesRelativeFilteredColimits`)
+   if it sends cofiltered relative limit presentations to colimit cocones.
+4. A precoverage $`B` on $`\mathcal{D}_0` is *relatively presentable*
+   (`Precoverage.relativelyPresentable`) if every covering family in $`B` is
+   a finite 0-hypercover admitting a cofiltered relative limit presentation by
+   covering families in $`\mathcal{C}_0`.
+:::
+
+:::proposition "prop:prosite-sheaf-and-pullback" (parent := "pro-categories") (uses := "def:relative-limit-presentation, prop:sheaf-relatively-representable-generated") (lean := "CategoryTheory.Presheaf.isSheaf_of_generates_of_isRelativelyPresentable, CategoryTheory.ProSite.isSheaf_lan_comp, CategoryTheory.ProSite.sheafPullbackCompIso, CategoryTheory.ProSite.isIso_unit_sheafAdjunction, CategoryTheory.ProSite.isColimitSheafPullbackSectionsCocone")
+Suppose $`u \colon (\mathcal{C}, J) \to (\mathcal{D}, K)` is a continuous
+morphism of sites restricting to $`i \colon \mathcal{C}_0 \to \mathcal{D}_0`
+on dense subsites with pullbacks, such that $`K|_{\mathcal{D}_0}` is generated
+by a relatively presentable precoverage and the pointwise left Kan extension
+$`(\mathrm{Lan}_{u^{\mathrm{op}}} F)|_{\mathcal{D}_0}` preserves relative
+filtered colimits for every sheaf $`F` on $`(\mathcal{C}, J)`. Then:
+
+1. $`(\mathrm{Lan}_{u^{\mathrm{op}}} F)|_{\mathcal{D}_0}` is already a sheaf
+   (`ProSite.isSheaf_lan_comp`), so $`(u^* F)|_{\mathcal{D}_0} \cong (\mathrm{Lan}_{u^{\mathrm{op}}} F)|_{\mathcal{D}_0}`
+   (`ProSite.sheafPullbackCompIso`);
+2. for every cofiltered relative limit presentation $`U = \lim_j i(U_j)` in
+   $`\mathcal{D}_0`, $`(u^* F)(U) \cong \colim_j F(U_j)`
+   (`ProSite.isColimitSheafPullbackSectionsCocone`);
+3. the adjunction unit $`F \to u_* u^* F` is an isomorphism
+   (`ProSite.isIso_unit_sheafAdjunction`), so $`u^*` is fully faithful.
+:::
+
+:::theorem "thm:prosite-cohomology-comparison" (parent := "pro-categories") (uses := "prop:prosite-sheaf-and-pullback") (lean := "CategoryTheory.ProSite.exists_coboundary, CategoryTheory.ProSite.subsingleton_ext_sheafPullback_injective, CategoryTheory.Site.mapExt_bijective_sheafPullback, CategoryTheory.Site.sheafHAddEquiv")
+In the setting of {bpref "prop:prosite-sheaf-and-pullback"}[], for abelian
+sheaves:
+
+1. (**Čech coboundary vanishing**, `ProSite.exists_coboundary`): for any
+   injective abelian sheaf $`I` on $`(\mathcal{C}, J)` and any covering
+   morphism $`q \colon W \to U_0` in $`\mathcal{D}_0`, the Čech complex of
+   $`u^* I` along $`q` is acyclic in positive degrees, because it is the
+   filtered colimit of Čech complexes of $`I` along stagewise covers in
+   $`\mathcal{C}_0`.
+2. (**Cartan acyclicity**, `ProSite.subsingleton_ext_sheafPullback_injective`):
+   when coverings in $`\mathcal{D}_0` can be refined by singletons,
+   $`\mathrm{Ext}^n(\mathbb{Z}[U_0], u^* I) = 0` for all $`n > 0` and all
+   injective $`I`.
+3. (**$`\mathrm{Ext}` and cohomology comparison**,
+   `Site.mapExt_bijective_sheafPullback`, `Site.sheafHAddEquiv`): for all
+   abelian sheaves $`F, K` on $`(\mathcal{C}, J)` and all $`n \ge 0`, the
+   pullback induces bijections
+   $$`\mathrm{Ext}^n(F, K) \xrightarrow{\;\sim\;} \mathrm{Ext}^n(u^* F, u^* K)`
+   and in particular $`H^n(\mathcal{C}, K) \xrightarrow{\;\sim\;} H^n(\mathcal{D}, u^* K)`.
+:::
+
+:::proof "thm:prosite-cohomology-comparison"
+Part (1) constructs a cofiltered Čech tower (`ProSite.CechTower`) presenting
+the iterated fibre products $`W \times_{U_0} \dots \times_{U_0} W` as limits
+of stagewise fibre products and applies exactness of filtered colimits of
+acyclic Čech complexes. Part (2) follows by Cartan's criterion (induction on
+$`n` using refinement by singleton covers). Part (3) deduces bijectivity on
+$`\mathrm{Ext}^n(\mathbb{Z}[U], -)` by dimension shifting on injective
+resolutions of $`K`, then extends to arbitrary $`F` by resolving $`F` by
+coproducts of free abelian sheaves $`\mathbb{Z}[U]` over the dense subsite
+$`\mathcal{C}_0`.
 :::
