@@ -29,7 +29,6 @@ noncomputable def affineOverZariskiTopology :
     GrothendieckTopology (P.CostructuredArrow ⊤ Scheme.Spec S) :=
   (Precoverage.comap (affineOverToScheme P S) zariskiPrecoverage).toGrothendieck
 
-set_option backward.isDefEq.respectTransparency false in
 lemma mem_affineOverTopology_iff [P.IsMultiplicative] [IsZariskiLocalAtSource P]
     [P.IsStableUnderBaseChange] [P.HasOfPostcompProperty P]
     {X : P.CostructuredArrow ⊤ Scheme.Spec S} (R : Sieve X) :

@@ -18,11 +18,7 @@ import Mathlib.CategoryTheory.Filtered.Final
 Given a morphism property `P`, we define a morphism property `ind P` that is satisfied for
 `f : X ⟶ Y` if `Y` is a filtered colimit of `Yᵢ` and `fᵢ : X ⟶ Yᵢ` satisfy `P`.
 
-We show that `ind P` inherits stability properties from `P`.
-
-## TODOs:
-
-- Show `ind P` is stable under composition if `P` spreads out (Christian).
+We show that `ind P` and `pro P` inherit stability properties from `P`.
 -/
 
 universe s t w' w v u
@@ -42,11 +38,6 @@ open Opposite
 
 namespace ObjectProperty
 
-lemma ind_of_univLE (P : ObjectProperty C) [UnivLE.{w', w}] :
-    ind.{w'} P ≤ ind.{w} P := by
-  intro X ⟨J, _, _, pres, H⟩
-  exact of_essentiallySmall_index pres H
-
 @[gcongr]
 lemma ind_mono {P Q : ObjectProperty C} (h : P ≤ Q) :
     ind.{w} P ≤ ind.{w} Q := by
@@ -56,11 +47,6 @@ lemma ind_mono {P Q : ObjectProperty C} (h : P ≤ Q) :
 end ObjectProperty
 
 namespace MorphismProperty
-
-lemma ind_of_univLE [UnivLE.{w', w}] : ind.{w'} P ≤ ind.{w} P := by
-  intro X Y f hf
-  rw [MorphismProperty.ind_iff_ind_underMk] at hf ⊢
-  exact ObjectProperty.ind_of_univLE P.underObj _ hf
 
 @[gcongr]
 lemma underObj_mono {P Q : MorphismProperty C} (h : P ≤ Q) (X : C) :
@@ -113,21 +99,8 @@ lemma pro_eq_unop_ind_op : pro.{w} P = (ind.{w} P.op).unop := by
       NatTrans.leftOp s, isLimitOfCoconeRightOpOfCone D.leftOp hs, fun j ↦ ⟨(hst _).1,
       op_injective (hst _).2⟩⟩
 
-lemma ind_eq_unop_pro_op : ind.{w} P = (pro.{w} P.op).unop := by
-  ext X Y f
-  refine ⟨fun ⟨J, _, _, D, t, s, hs, hst⟩ ↦ ?_, fun ⟨J, _, _, D, t, s, hs, hst⟩ ↦ ?_⟩
-  · exact ⟨Jᵒᵖ, inferInstance, inferInstance, D.op, NatTrans.op t,
-      NatTrans.op s, hs.op, fun j ↦ ⟨(hst j.unop).1, by simp [← (hst j.unop).2]⟩⟩
-  · exact ⟨Jᵒᵖ, inferInstance, inferInstance, D.leftOp, NatTrans.leftOp t,
-      NatTrans.leftOp s, isColimitCoconeLeftOpOfCone D hs, fun j ↦ ⟨(hst j.unop).1,
-      Quiver.Hom.op_inj (hst j.unop).2⟩⟩
-
 @[gcongr]
 lemma unop_mono {P Q : MorphismProperty Cᵒᵖ} (h : P ≤ Q) : P.unop ≤ Q.unop :=
-  fun _ _ _ hf ↦ h _ hf
-
-@[gcongr]
-lemma op_mono {P Q : MorphismProperty C} (h : P ≤ Q) : P.op ≤ Q.op :=
   fun _ _ _ hf ↦ h _ hf
 
 variable (P) in
@@ -138,39 +111,6 @@ lemma le_pro : P ≤ pro.{w} P := by
 
 instance [P.ContainsIdentities] : (pro.{w} P).ContainsIdentities where
   id_mem X := le_pro _ _ (P.id_mem X)
-
-attribute [local instance] Cardinal.fact_isRegular_aleph0 in
-/-- If every morphism in `P` is finitely presentable, then every morphism in `P.op.op`
-is finitely presentable in `Cᵒᵖᵒᵖ`.
-
-Note that the naive equality `(isFinitelyPresentable.{w} C).op = isFinitelyPresentable.{w} Cᵒᵖ`
-is false in general categories, hence hypotheses about pro-properties are stated in the form
-`P.op ≤ isFinitelyPresentable.{w} Cᵒᵖ` and transported along `Cᵒᵖᵒᵖ ≌ C` with this lemma. -/
-lemma le_isFinitelyPresentable_op_op {P : MorphismProperty C}
-    (H : P ≤ isFinitelyPresentable.{w} C) :
-    P.op.op ≤ isFinitelyPresentable.{w} Cᵒᵖᵒᵖ := by
-  intro X Y f hf
-  have h : IsCardinalPresentable (CategoryTheory.Under.mk f.unop.unop)
-      (Cardinal.aleph0.{w}) := H _ hf
-  have h2 := isCardinalPresentable_of_isEquivalence (CategoryTheory.Under.mk f.unop.unop)
-    Cardinal.aleph0 (CategoryTheory.Under.post (opOp C))
-  exact isCardinalPresentable_of_iso
-    (X := (CategoryTheory.Under.post (opOp C)).obj (CategoryTheory.Under.mk f.unop.unop))
-    (CategoryTheory.Under.isoMk (Iso.refl _) (by simp)) Cardinal.aleph0
-
-lemma pro_pro [LocallySmall.{w} C] (H : P.op ≤ isFinitelyPresentable.{w} Cᵒᵖ) :
-    pro.{w} (pro.{w} P) = pro.{w} P := by
-  rw [pro_eq_unop_ind_op, pro_eq_unop_ind_op, op_unop, ind_ind H]
-
-lemma pro_of_univLE [UnivLE.{w', w}] :
-    pro.{w'} P ≤ pro.{w} P := by
-  grw [pro_eq_unop_ind_op, pro_eq_unop_ind_op]
-  exact unop_mono (ind_of_univLE P.op)
-
-@[gcongr]
-lemma pro_mono {P Q : MorphismProperty C} (h : P ≤ Q) : pro.{w} P ≤ pro.{w} Q := by
-  grw [pro_eq_unop_ind_op, pro_eq_unop_ind_op]
-  gcongr
 
 lemma pro_coneπ {J : Type w} [SmallCategory J] [IsCofiltered J]
     {D : J ⥤ C} {c : Cone D} (hc : IsLimit c)

@@ -93,7 +93,6 @@ instance : (toProEt S).Faithful :=
 instance : HasPullbacks (AffineProEt S) :=
   AffinePro.hasPullbacks @Etale S
 
-set_option backward.isDefEq.respectTransparency false in
 /-- The affine pro-étale site embeds densely in the pro-étale site. The key ingredient
 of the proof is the commutative algebra lemma `RingHom.WeaklyEtale.exists_indEtale_comp`. -/
 instance isCoverDense_toProEt : (toProEt S).IsCoverDense (ProEt.topology S) := by

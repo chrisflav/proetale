@@ -11,32 +11,18 @@ import Mathlib.CategoryTheory.Abelian.FunctorCategory
 import Mathlib.Algebra.Category.Grp.Limits
 
 /-!
-# `Ext` out of a constant system versus the limit of levelwise `Ext`-groups
+# Mittag-Leffler diagram chases and levelwise `Ext`-systems
 
-Let `A` be an abelian category with enough injectives and countable products, and let
-`Z : A`. For an inverse system `F : ℕᵒᵖ ⥤ A` we compare the `Ext`-groups
-`Ext (Δ Z) F i` in the category of inverse systems (the right derived functors of
-`F ↦ lim Hom(Z, Fₙ)`, e.g. continuous étale cohomology) with the inverse limit of the
-levelwise `Ext`-groups `Ext Z Fₙ i`.
+Let `A` be an abelian category with `HasExt.{w} A`, and let `Z : A`. For an inverse
+system `F : ℕᵒᵖ ⥤ A` we define the inverse system `levelSystem Z F i` of levelwise
+`Ext`-groups `n ↦ Ext Z (F.obj (op n)) i`, together with:
 
-In general the two differ by a `lim¹`-term (Jannsen). We prove the comparison
-isomorphism in degree `0` unconditionally, and in degree `i + 1` under the hypothesis
-that the degree-`i` levelwise `Ext`-system satisfies the Mittag-Leffler condition
-(`CategoryTheory.Functor.IsMittagLeffler`, which forces the relevant `lim¹` to
-vanish); the latter holds in particular when the transition maps of that system are
-surjective, or when its groups are finite:
-
-- `CategoryTheory.Abelian.Ext.zeroAddEquivLimitLevelSystem`
-- `CategoryTheory.Abelian.Ext.nonempty_addEquiv_limit_levelSystem`
-- `CategoryTheory.Abelian.Ext.nonempty_addEquiv_limit_levelSystem_of_surjective`
-
-The proof is by dimension shifting along `0 → F → I → Q → 0` with `I` injective: the
-degree-one case is an explicit Mittag-Leffler eventual-image argument for the
-four-term exact sequences of systems
-`0 → Hom(Z,F•) → Hom(Z,I•) → Hom(Z,Q•) → Ext¹(Z,F•) → 0`
-(using that the transition maps of `Hom(Z,I•)` are split surjections), and the
-inductive step uses the connecting isomorphisms on both sides, with naturality in the
-system direction provided by `ShortComplex.ShortExact.extClass_naturality`.
+- Elementwise Mittag-Leffler criteria (`isMittagLeffler_forget_iff`,
+  `isMittagLeffler_forget_of_finite`, `isMittagLeffler_forget_of_app_bijective`,
+  `isMittagLeffler_of_exact`, `surjective_limMap_and_exact`).
+- The levelwise connecting homomorphism `levelDelta` and its exactness/vanishing
+  properties, used by `Proetale/Replete/ExtLimit.lean` to prove the canonical
+  Mittag-Leffler `Ext`-limit comparison (`Ext.bijective_extLimitToLimit_of_isMittagLeffler`).
 -/
 
 universe w t v u
@@ -63,117 +49,6 @@ omit [HasExt.{w} (ℕᵒᵖ ⥤ A)] in
 lemma levelSystem_map_apply (i : ℕ) {k k' : ℕᵒᵖ} (f : k ⟶ k') (x : Ext Z (F.obj k) i) :
     ConcreteCategory.hom ((levelSystem Z F i).map f) x = x.comp (Ext.mk₀ (F.map f)) (add_zero i) :=
   rfl
-
-variable {Z F} in
-omit [HasExt.{w} (ℕᵒᵖ ⥤ A)] in
-/-- The componentwise `mk₀`-classes of a morphism of systems `Δ Z ⟶ F` form a section
-of the degree-zero level system. -/
-private lemma mk₀_app_mem_sections (φ : (Functor.const ℕᵒᵖ).obj Z ⟶ F) :
-    (fun k : ℕᵒᵖ ↦ (Ext.mk₀ (φ.app k) : Ext Z (F.obj k) 0)) ∈
-      (levelSystem Z F 0 ⋙ CategoryTheory.forget AddCommGrpCat.{w}).sections := by
-  intro k k' f
-  have h3 : φ.app k ≫ F.map f = φ.app k' := by
-    simpa using (φ.naturality f).symm
-  have h1 : ConcreteCategory.hom ((levelSystem Z F 0).map f) (Ext.mk₀ (φ.app k)) =
-      (Ext.mk₀ (φ.app k)).comp (Ext.mk₀ (F.map f)) (add_zero 0) :=
-    levelSystem_map_apply 0 f _
-  have h2 : (Ext.mk₀ (φ.app k)).comp (Ext.mk₀ (F.map f)) (add_zero 0) =
-      Ext.mk₀ (φ.app k ≫ F.map f) := Ext.mk₀_comp_mk₀ _ _
-  exact h1.trans (h2.trans (by rw [h3]))
-
-variable {Z F} in
-/-- The element of the limit of the degree-zero level system associated to a morphism
-of systems `Δ Z ⟶ F`. -/
-private noncomputable def toLimitLevelZero (φ : (Functor.const ℕᵒᵖ).obj Z ⟶ F) :
-    ToType (limit (levelSystem Z F 0)) :=
-  (Types.isLimitEquivSections (isLimitOfPreserves (CategoryTheory.forget AddCommGrpCat.{w})
-    (limit.isLimit (levelSystem Z F 0)))).symm ⟨_, mk₀_app_mem_sections φ⟩
-
-variable {Z F} in
-omit [HasExt.{w} (ℕᵒᵖ ⥤ A)] in
-private lemma π_toLimitLevelZero (φ : (Functor.const ℕᵒᵖ).obj Z ⟶ F) (k : ℕᵒᵖ) :
-    ConcreteCategory.hom (limit.π (levelSystem Z F 0) k) (toLimitLevelZero φ) =
-      Ext.mk₀ (φ.app k) :=
-  Types.isLimitEquivSections_symm_apply
-    (isLimitOfPreserves (CategoryTheory.forget AddCommGrpCat.{w})
-      (limit.isLimit (levelSystem Z F 0))) _ k
-
-variable {Z F} in
-omit [HasExt.{w} (ℕᵒᵖ ⥤ A)] in
-private lemma toLimitLevelZero_bijective :
-    Function.Bijective (toLimitLevelZero (Z := Z) (F := F)) := by
-  constructor
-  · intro φ ψ hφψ
-    ext k
-    apply (Ext.mk₀_bijective Z (F.obj k)).1
-    have h1 : ConcreteCategory.hom (limit.π (levelSystem Z F 0) k) (toLimitLevelZero φ) =
-        ConcreteCategory.hom (limit.π (levelSystem Z F 0) k) (toLimitLevelZero ψ) := by
-      rw [hφψ]
-    exact (π_toLimitLevelZero φ k).symm.trans (h1.trans (π_toLimitLevelZero ψ k))
-  · intro t
-    set app : ∀ n : ℕ, Z ⟶ F.obj (op n) := fun n ↦
-      Ext.addEquiv₀ (ConcreteCategory.hom (limit.π (levelSystem Z F 0) (op n)) t) with happ
-    have hcomp : ∀ n, app (n + 1) ≫ SequentialSystem.transition F n = app n := by
-      intro n
-      apply (Ext.mk₀_bijective Z (F.obj (op n))).1
-      have e1 : Ext.mk₀ (app (n + 1)) =
-          ConcreteCategory.hom (limit.π (levelSystem Z F 0) (op (n + 1))) t :=
-        Ext.mk₀_addEquiv₀_apply _
-      have e2 : ConcreteCategory.hom
-          ((levelSystem Z F 0).map (homOfLE (Nat.le_succ n)).op)
-          (ConcreteCategory.hom (limit.π (levelSystem Z F 0) (op (n + 1))) t) =
-          ConcreteCategory.hom (limit.π (levelSystem Z F 0) (op n)) t :=
-        (ConcreteCategory.comp_apply _ _ _).symm.trans
-          (ConcreteCategory.congr_hom
-            (limit.w (levelSystem Z F 0) (homOfLE (Nat.le_succ n)).op) t)
-      calc Ext.mk₀ (app (n + 1) ≫ SequentialSystem.transition F n)
-          = (Ext.mk₀ (app (n + 1))).comp
-              (Ext.mk₀ (SequentialSystem.transition F n)) (zero_add 0) :=
-            (Ext.mk₀_comp_mk₀ _ _).symm
-        _ = (ConcreteCategory.hom (limit.π (levelSystem Z F 0) (op (n + 1))) t).comp
-              (Ext.mk₀ (SequentialSystem.transition F n)) (zero_add 0) := by rw [e1]
-        _ = ConcreteCategory.hom
-              ((levelSystem Z F 0).map (homOfLE (Nat.le_succ n)).op)
-              (ConcreteCategory.hom (limit.π (levelSystem Z F 0) (op (n + 1))) t) :=
-            (levelSystem_map_apply 0 _ _).symm
-        _ = ConcreteCategory.hom (limit.π (levelSystem Z F 0) (op n)) t := e2
-        _ = Ext.mk₀ (app n) := (Ext.mk₀_addEquiv₀_apply _).symm
-    refine ⟨SequentialSystem.natTransOfSucc app hcomp, ?_⟩
-    refine Concrete.limit_ext _ _ _ fun k ↦ ?_
-    exact (π_toLimitLevelZero _ k).trans (Ext.mk₀_addEquiv₀_apply _)
-
-variable {Z F} in
-omit [HasExt.{w} (ℕᵒᵖ ⥤ A)] in
-private lemma toLimitLevelZero_add (φ ψ : (Functor.const ℕᵒᵖ).obj Z ⟶ F) :
-    toLimitLevelZero (φ + ψ) = toLimitLevelZero φ + toLimitLevelZero ψ := by
-  refine Concrete.limit_ext _ _ _ fun k ↦ ?_
-  calc ConcreteCategory.hom (limit.π (levelSystem Z F 0) k) (toLimitLevelZero (φ + ψ))
-      = Ext.mk₀ ((φ + ψ).app k) := π_toLimitLevelZero _ k
-    _ = Ext.mk₀ (φ.app k) + Ext.mk₀ (ψ.app k) := by
-        rw [NatTrans.app_add]; exact Ext.mk₀_add _ _
-    _ = ConcreteCategory.hom (limit.π (levelSystem Z F 0) k) (toLimitLevelZero φ) +
-        ConcreteCategory.hom (limit.π (levelSystem Z F 0) k) (toLimitLevelZero ψ) := by
-        rw [π_toLimitLevelZero, π_toLimitLevelZero]
-    _ = ConcreteCategory.hom (limit.π (levelSystem Z F 0) k)
-          (toLimitLevelZero φ + toLimitLevelZero ψ) := (map_add _ _ _).symm
-
-/-- `Ext (Δ Z) F 0` is the limit of the levelwise `Hom`-groups: a morphism of systems
-`Δ Z ⟶ F` is a compatible family of morphisms `Z ⟶ Fₙ`. -/
-noncomputable def zeroAddEquivLimitLevelSystem :
-    Ext ((Functor.const ℕᵒᵖ).obj Z) F 0 ≃+ ↥(limit (levelSystem Z F 0)) :=
-  Ext.addEquiv₀.trans
-    { Equiv.ofBijective _ toLimitLevelZero_bijective with
-      map_add' := toLimitLevelZero_add }
-
-variable {Z F} in
-/-- The components of the image of `zeroAddEquivLimitLevelSystem` under the limit
-projections are the `mk₀`-classes of the components of the underlying morphism of
-systems. -/
-@[simp]
-lemma π_zeroAddEquivLimitLevelSystem (x : Ext ((Functor.const ℕᵒᵖ).obj Z) F 0) (k : ℕᵒᵖ) :
-    ConcreteCategory.hom (limit.π (levelSystem Z F 0) k)
-      (zeroAddEquivLimitLevelSystem Z F x) = Ext.mk₀ ((Ext.addEquiv₀ x).app k) :=
-  π_toLimitLevelZero _ k
 
 end LevelSystem
 
@@ -289,18 +164,6 @@ lemma isMittagLeffler_forget_iff (C : ℕᵒᵖ ⥤ AddCommGrpCat.{w}) :
   · rintro hx _ ⟨x, rfl⟩
     obtain ⟨y, hy⟩ := hx x
     exact ⟨y, hy⟩
-
-/-- A system of abelian groups whose successive transition maps are surjective
-satisfies the Mittag-Leffler condition. -/
-lemma isMittagLeffler_forget_of_surjective_transition (C : ℕᵒᵖ ⥤ AddCommGrpCat.{w})
-    (hC : ∀ n, Function.Surjective
-      (ConcreteCategory.hom (SequentialSystem.transition C n))) :
-    (C ⋙ CategoryTheory.forget AddCommGrpCat.{w}).IsMittagLeffler := by
-  rw [isMittagLeffler_forget_iff]
-  intro n
-  refine ⟨n, le_rfl, fun k hk x ↦ ?_⟩
-  exact surjective_map_of_surjective_transition hC hk
-    (ConcreteCategory.hom (C.map (homOfLE (le_refl n)).op) x)
 
 /-- A system of finite abelian groups satisfies the Mittag-Leffler condition. -/
 lemma isMittagLeffler_forget_of_finite (C : ℕᵒᵖ ⥤ AddCommGrpCat.{w})
@@ -712,22 +575,6 @@ lemma injective_levelDelta_app
   rw [← hx₂, h₂.elim x₂ 0, Ext.zero_comp]
 
 omit [HasExt.{w} (ℕᵒᵖ ⥤ A)] [EnoughInjectives A] [HasProductsOfShape ℕ A] in
-/-- The transition maps of the degree-zero level system of an injective system are
-surjective, by composing with the splittings of the transition maps. -/
-private lemma surjective_transition_levelSystem_of_injective
-    (I : ℕᵒᵖ ⥤ A) [Injective I] (n : ℕ) :
-    Function.Surjective (ConcreteCategory.hom
-      (SequentialSystem.transition (levelSystem Z I 0) n)) := by
-  obtain ⟨σ⟩ := (SequentialSystem.isSplitEpi_transition_of_injective I n).exists_splitEpi
-  intro y
-  refine ⟨y.comp (Ext.mk₀ σ.section_) (add_zero 0), ?_⟩
-  have h1 : ConcreteCategory.hom (SequentialSystem.transition (levelSystem Z I 0) n)
-      (y.comp (Ext.mk₀ σ.section_) (add_zero 0)) =
-      (y.comp (Ext.mk₀ σ.section_) (add_zero 0)).comp
-        (Ext.mk₀ (SequentialSystem.transition I n)) (add_zero 0) := rfl
-  rw [h1, Ext.comp_assoc_of_second_deg_zero, Ext.mk₀_comp_mk₀, σ.id, Ext.comp_mk₀_id]
-
-omit [HasExt.{w} (ℕᵒᵖ ⥤ A)] [EnoughInjectives A] [HasProductsOfShape ℕ A] in
 /-- Relative Mittag-Leffler input for `surjective_limMap_and_exact`: under the
 Mittag-Leffler hypothesis on `Hom(Z, SC.X₁•)`, the kernels of the level maps from the
 level system of the middle object to that of the third object satisfy the stabilized
@@ -798,240 +645,6 @@ lemma exists_transition_preimage_ker
           congrArg (fun t : Ext Z (SC.X₂.obj (op m)) 0 ↦
             t.comp (Ext.mk₀ (SC.X₂.map (homOfLE hm).op)) (add_zero 0)) hw
       _ = ConcreteCategory.hom ((levelSystem Z SC.X₂ 0).map (homOfLE hm).op) b := rfl
-
-/-- The composite identification `(Δ Z ⟶ G) ≃+ limit (levelSystem Z G 0)`. -/
-private noncomputable def homAddEquivLimit (G : ℕᵒᵖ ⥤ A) :
-    ((Functor.const ℕᵒᵖ).obj Z ⟶ G) ≃+ ↥(limit (levelSystem Z G 0)) :=
-  (Ext.addEquiv₀ (X := (Functor.const ℕᵒᵖ).obj Z) (Y := G)).symm.trans
-    (zeroAddEquivLimitLevelSystem Z G)
-
-omit [EnoughInjectives A] [HasProductsOfShape ℕ A] in
-private lemma π_homAddEquivLimit (G : ℕᵒᵖ ⥤ A)
-    (s : (Functor.const ℕᵒᵖ).obj Z ⟶ G) (k : ℕᵒᵖ) :
-    ConcreteCategory.hom (limit.π (levelSystem Z G 0) k) (homAddEquivLimit Z G s) =
-      Ext.mk₀ (s.app k) := by
-  have h1 := π_zeroAddEquivLimitLevelSystem (Z := Z) (F := G) (Ext.addEquiv₀.symm s) k
-  rw [AddEquiv.apply_symm_apply] at h1
-  exact h1
-
-/-- **Comparison of `Ext` from a constant system with the limit of levelwise `Ext`,
-under a Mittag-Leffler hypothesis** (the `lim¹`-free case of Jannsen's exact sequence):
-if the degree-`i` levelwise `Ext`-system satisfies the Mittag-Leffler condition, then
-`Ext (Δ Z) F (i + 1)` is the inverse limit of the levelwise `Ext`-groups in degree
-`i + 1`. The hypothesis holds e.g. when the transition maps of the degree-`i` system
-are surjective (`isMittagLeffler_forget_of_surjective_transition`, see
-`nonempty_addEquiv_limit_levelSystem_of_surjective`) or when its groups are finite
-(`isMittagLeffler_forget_of_finite`). -/
-theorem nonempty_addEquiv_limit_levelSystem (F : ℕᵒᵖ ⥤ A) (i : ℕ)
-    (hML : (levelSystem Z F i ⋙
-      CategoryTheory.forget AddCommGrpCat.{w}).IsMittagLeffler) :
-    Nonempty (Ext ((Functor.const ℕᵒᵖ).obj Z) F (i + 1) ≃+
-      ↥(limit (levelSystem Z F (i + 1)))) := by
-  -- Induction on `i`, generalizing `F` (as in
-  -- `nonempty_continuousH_addEquiv_H_limit` in
-  -- `Proetale/Topology/Comparison/ContinuousComparison.lean` — read it first; the
-  -- structure here is parallel).
-  --
-  -- **Setup** (both cases). `SC := ShortComplex.mk (Injective.ι F)
-  -- (cokernel.π (Injective.ι F)) (cokernel.condition _)`, `hSC : SC.ShortExact`,
-  -- `I := SC.X₂ = Injective.under F` (injective system: split epimorphic transitions
-  -- by `SequentialSystem.isSplitEpi_transition_of_injective`, injective levels by
-  -- `SequentialSystem.injective_obj_of_injective`), `Q := SC.X₃`. Levelwise short
-  -- exactness `hSCk k := hSC.map_of_exact ((evaluation ℕᵒᵖ A).obj k)`.
-  -- Levelwise, `Ext Z (I.obj k) q = 0` for `q > 0` (`Ext.subsingleton_of_injective`),
-  -- and `Ext (Δ Z) I q = 0` for `q > 0`.
-  --
-  -- **Base case `i = 0`.** Both sides are described by the four-term exact sequences
-  -- `0 → Hom(Z,F•) → Hom(Z,I•) → Hom(Z,Q•) → Ext¹(Z,F•) → 0`:
-  -- * `Ext (Δ Z) F 1 ≃+ (Δ Z ⟶ Q) ⧸ ker (deltaZero hSC (Δ Z))` via
-  --   `QuotientAddGroup.quotientKerEquivOfSurjective` and `Ext.deltaZero_surjective`
-  --   (`Ext (Δ Z) I 1 = 0`); the kernel is the image of `(Δ Z ⟶ I)` by
-  --   `Ext.deltaZero_apply_eq_zero_iff`.
-  -- * `(Δ Z ⟶ Q) ≃+ limit (levelSystem Z Q 0)` and similarly for `I` via
-  --   `zeroAddEquivLimitLevelSystem` (composed with `Ext.addEquiv₀`), compatibly with
-  --   the maps (naturality of the construction).
-  -- * On the limit side apply `surjective_limMap_and_exact` with
-  --   `B := levelSystem Z I 0`, `C := levelSystem Z Q 0`, `D := levelSystem Z F 1`,
-  --   `g := ` postcomposition with `mk₀ SC.g` levelwise (a natural transformation;
-  --   build it as `Functor.whiskerLeft`-style or by hand), `h := levelDelta Z hSCk 0`:
-  --   - levelwise exactness and surjectivity of `h` come from the levelwise covariant
-  --     LES (`Ext.covariant_sequence_exact₁/₃`, `Ext.deltaZero` lemmas, vanishing on
-  --     injective levels);
-  --   - transitions of `B` are surjective: `Hom(Z, -)` applied to the split
-  --     epimorphisms `transition I n`;
-  --   - `hker`: the kernel of `g` at level `n` is the image of `Hom(Z, Fₙ)` (LES
-  --     exactness in degree 0: `Ext.covariant_sequence_exact₂` at `n = 0` through
-  --     `mk₀`); the Mittag-Leffler stabilization on these kernels is exactly the
-  --     hypothesis `hML` (transport through the identification, using naturality of
-  --     `mk₀`-postcomposition and injectivity of `mk₀`).
-  --   Conclude: `limMap h` identifies `limit (levelSystem Z F 1)` with
-  --   `limit (levelSystem Z Q 0) ⧸ im (limMap g)`, and assemble the equivalence with
-  --   the quotient description of `Ext (Δ Z) F 1` (use `QuotientAddGroup.congr` or an
-  --   explicit `AddEquiv` built from the two surjections with equal kernels).
-  --
-  -- **Inductive step `i + 1` (target degree `i + 2`).**
-  -- * `Q` satisfies the hypothesis at degree `i`: for `i ≥ 1`,
-  --   `levelSystem Z Q i ≅ levelSystem Z F (i + 1)` via the levelwise connecting
-  --   isomorphisms (`levelDelta Z hSCk i` is bijective in each component when `i ≥ 1`
-  --   since the adjacent `Ext`-groups of the injective levels vanish), so `hML`
-  --   transports along it (`isMittagLeffler_forget_of_app_bijective`). For `i = 0`,
-  --   the Mittag-Leffler condition for `levelSystem Z Q 0` follows from
-  --   `isMittagLeffler_of_exact` applied to
-  --   `levelSystem Z I 0 ⟶ levelSystem Z Q 0 ⟶ levelSystem Z F 1`
-  --   (with `hML` providing the Mittag-Leffler condition of `D` and split transitions
-  --   of `I` the `B`-surjectivity).
-  -- * Conclude:
-  --   `Ext (Δ Z) F (i+2) ≃+ Ext (Δ Z) Q (i+1)` by `(Ext.connectingEquiv hSC _ i _ _).symm`
-  --   (vanishing of `Ext (Δ Z) I` in degrees `i+1`, `i+2`),
-  --   `≃+ limit (levelSystem Z Q (i+1))` by the induction hypothesis,
-  --   `≃+ limit (levelSystem Z F (i+2))` by applying `lim.mapIso` to the natural
-  --   isomorphism `levelSystem Z Q (i+1) ≅ levelSystem Z F (i+2)` given componentwise
-  --   by `Ext.connectingEquiv` (naturality from
-  --   `ShortComplex.ShortExact.extClass_naturality` — i.e. `levelDelta` is a natural
-  --   isomorphism here), converted to an additive equivalence
-  --   (`AddCommGrpCat`-isomorphisms are additive equivalences).
-  induction i generalizing F with
-  | zero =>
-    let SC : ShortComplex (ℕᵒᵖ ⥤ A) :=
-      ShortComplex.mk (Injective.ι F) (cokernel.π (Injective.ι F)) (cokernel.condition _)
-    have hSC : SC.ShortExact := { exact := ShortComplex.exact_cokernel _ }
-    have hinj : Injective SC.X₂ := inferInstanceAs (Injective (Injective.under F))
-    have hSCk : ∀ k : ℕᵒᵖ, (SC.map ((evaluation ℕᵒᵖ A).obj k)).ShortExact := by
-      intro k
-      have : PreservesFiniteLimits ((evaluation ℕᵒᵖ A).obj k) := ⟨fun _ _ _ ↦ inferInstance⟩
-      have : PreservesFiniteColimits ((evaluation ℕᵒᵖ A).obj k) :=
-        ⟨fun _ _ _ ↦ inferInstance⟩
-      exact hSC.map_of_exact ((evaluation ℕᵒᵖ A).obj k)
-    have hsubk : ∀ (k : ℕᵒᵖ) (q : ℕ), Subsingleton (Ext Z (SC.X₂.obj k) (q + 1)) := by
-      intro k q
-      have : Injective (SC.X₂.obj k) :=
-        SequentialSystem.injective_obj_of_injective SC.X₂ k.unop
-      exact subsingleton_of_injective Z _ q
-    obtain ⟨hsurjL, hexactL⟩ := surjective_limMap_and_exact
-      (Functor.whiskerRight SC.g (extFunctorObj Z 0)) (levelDelta Z hSCk 0)
-      (levelDelta_comp_app_zero Z hSCk 0)
-      (exists_of_levelDelta_app_eq_zero Z hSCk 0)
-      (fun k ↦ surjective_levelDelta_app Z hSCk 0 k (hsubk k 0))
-      (surjective_transition_levelSystem_of_injective Z SC.X₂)
-      (exists_transition_preimage_ker Z hSCk hML)
-    have h₂ : Subsingleton (Ext ((Functor.const ℕᵒᵖ).obj Z) SC.X₂ 1) :=
-      subsingleton_of_injective _ _ 0
-    have hgapp : ∀ (k : ℕᵒᵖ) (t : (Functor.const ℕᵒᵖ).obj Z ⟶ SC.X₂),
-        ConcreteCategory.hom ((Functor.whiskerRight SC.g (extFunctorObj Z 0)).app k)
-          (Ext.mk₀ (t.app k)) = Ext.mk₀ ((t ≫ SC.g).app k) := fun k t ↦
-      (whiskerRight_extFunctorObj_app_apply Z 0 k (Ext.mk₀ (t.app k))).trans
-        (Ext.mk₀_comp_mk₀ _ _)
-    have hker : AddSubgroup.map
-        (homAddEquivLimit Z SC.X₃ :
-          ((Functor.const ℕᵒᵖ).obj Z ⟶ SC.X₃) →+ ↥(limit (levelSystem Z SC.X₃ 0)))
-        (AddMonoidHom.ker (deltaZero hSC ((Functor.const ℕᵒᵖ).obj Z))) =
-        AddMonoidHom.ker (ConcreteCategory.hom (limMap (levelDelta Z hSCk 0)) :
-          ↥(limit (levelSystem Z SC.X₃ 0)) →+ ↥(limit (levelSystem Z SC.X₁ 1))) := by
-      ext y
-      simp only [AddSubgroup.mem_map, AddMonoidHom.mem_ker, AddMonoidHom.coe_ofClass]
-      constructor
-      · rintro ⟨x, hx, rfl⟩
-        obtain ⟨t, rfl⟩ := (deltaZero_apply_eq_zero_iff hSC _ x).1 hx
-        refine limMap_apply_eq (levelDelta Z hSCk 0) _ 0 fun k ↦ ?_
-        calc ConcreteCategory.hom ((levelDelta Z hSCk 0).app k)
-              (ConcreteCategory.hom (limit.π (levelSystem Z SC.X₃ 0) k)
-                (homAddEquivLimit Z SC.X₃ (t ≫ SC.g)))
-            = ConcreteCategory.hom ((levelDelta Z hSCk 0).app k)
-                (Ext.mk₀ ((t ≫ SC.g).app k)) := by rw [π_homAddEquivLimit]
-          _ = ConcreteCategory.hom ((levelDelta Z hSCk 0).app k)
-              (ConcreteCategory.hom
-                ((Functor.whiskerRight SC.g (extFunctorObj Z 0)).app k)
-                (Ext.mk₀ (t.app k))) := by rw [hgapp k t]
-          _ = 0 := levelDelta_comp_app_zero Z hSCk 0 k _
-          _ = ConcreteCategory.hom (limit.π (levelSystem Z SC.X₁ 1) k) 0 :=
-            (map_zero _).symm
-      · intro hy
-        obtain ⟨b, hb⟩ := hexactL y hy
-        have hbt : homAddEquivLimit Z SC.X₂ ((homAddEquivLimit Z SC.X₂).symm b) = b :=
-          AddEquiv.apply_symm_apply _ b
-        have hπb : ∀ k : ℕᵒᵖ, ConcreteCategory.hom (limit.π (levelSystem Z SC.X₂ 0) k) b =
-            Ext.mk₀ (((homAddEquivLimit Z SC.X₂).symm b).app k) := by
-          intro k
-          conv_lhs => rw [← hbt]
-          exact π_homAddEquivLimit Z SC.X₂ _ k
-        refine ⟨(homAddEquivLimit Z SC.X₂).symm b ≫ SC.g,
-          (deltaZero_apply_eq_zero_iff hSC _ _).2 ⟨_, rfl⟩, ?_⟩
-        have h1 : ConcreteCategory.hom
-            (limMap (Functor.whiskerRight SC.g (extFunctorObj Z 0))) b =
-            homAddEquivLimit Z SC.X₃ ((homAddEquivLimit Z SC.X₂).symm b ≫ SC.g) := by
-          refine limMap_apply_eq _ _ _ fun k ↦ ?_
-          calc ConcreteCategory.hom
-                ((Functor.whiskerRight SC.g (extFunctorObj Z 0)).app k)
-                (ConcreteCategory.hom (limit.π (levelSystem Z SC.X₂ 0) k) b)
-              = ConcreteCategory.hom
-                  ((Functor.whiskerRight SC.g (extFunctorObj Z 0)).app k)
-                  (Ext.mk₀ (((homAddEquivLimit Z SC.X₂).symm b).app k)) := by
-                rw [hπb k]
-            _ = Ext.mk₀ ((((homAddEquivLimit Z SC.X₂).symm b) ≫ SC.g).app k) :=
-                hgapp k _
-            _ = ConcreteCategory.hom (limit.π (levelSystem Z SC.X₃ 0) k)
-                  (homAddEquivLimit Z SC.X₃
-                    ((homAddEquivLimit Z SC.X₂).symm b ≫ SC.g)) :=
-                (π_homAddEquivLimit Z SC.X₃ _ k).symm
-        exact h1.symm.trans hb
-    exact ⟨((QuotientAddGroup.quotientKerEquivOfSurjective _
-          (deltaZero_surjective hSC _ h₂)).symm.trans
-        (QuotientAddGroup.congr _ _ (homAddEquivLimit Z SC.X₃) hker)).trans
-      (QuotientAddGroup.quotientKerEquivOfSurjective _ hsurjL)⟩
-  | succ i IH =>
-    let SC : ShortComplex (ℕᵒᵖ ⥤ A) :=
-      ShortComplex.mk (Injective.ι F) (cokernel.π (Injective.ι F)) (cokernel.condition _)
-    have hSC : SC.ShortExact := { exact := ShortComplex.exact_cokernel _ }
-    have hinj : Injective SC.X₂ := inferInstanceAs (Injective (Injective.under F))
-    have hSCk : ∀ k : ℕᵒᵖ, (SC.map ((evaluation ℕᵒᵖ A).obj k)).ShortExact := by
-      intro k
-      have : PreservesFiniteLimits ((evaluation ℕᵒᵖ A).obj k) := ⟨fun _ _ _ ↦ inferInstance⟩
-      have : PreservesFiniteColimits ((evaluation ℕᵒᵖ A).obj k) :=
-        ⟨fun _ _ _ ↦ inferInstance⟩
-      exact hSC.map_of_exact ((evaluation ℕᵒᵖ A).obj k)
-    have hsubk : ∀ (k : ℕᵒᵖ) (q : ℕ), Subsingleton (Ext Z (SC.X₂.obj k) (q + 1)) := by
-      intro k q
-      have : Injective (SC.X₂.obj k) :=
-        SequentialSystem.injective_obj_of_injective SC.X₂ k.unop
-      exact subsingleton_of_injective Z _ q
-    -- Transport the Mittag-Leffler hypothesis to the cokernel system at degree `i`.
-    have hMLQ : (levelSystem Z SC.X₃ i ⋙
-        CategoryTheory.forget AddCommGrpCat.{w}).IsMittagLeffler := by
-      obtain _ | j := i
-      · exact isMittagLeffler_of_exact
-          (Functor.whiskerRight SC.g (extFunctorObj Z 0)) (levelDelta Z hSCk 0)
-          (exists_of_levelDelta_app_eq_zero Z hSCk 0)
-          (fun k ↦ surjective_levelDelta_app Z hSCk 0 k (hsubk k 0))
-          (surjective_transition_levelSystem_of_injective Z SC.X₂)
-          hML
-      · exact isMittagLeffler_forget_of_app_bijective (levelDelta Z hSCk (j + 1))
-          (fun k ↦ ⟨injective_levelDelta_app Z hSCk j k (hsubk k j),
-            surjective_levelDelta_app Z hSCk (j + 1) k (hsubk k (j + 1))⟩)
-          hML
-    obtain ⟨eQ⟩ := IH SC.X₃ hMLQ
-    have h₂ : Subsingleton (Ext ((Functor.const ℕᵒᵖ).obj Z) SC.X₂ (i + 1)) :=
-      subsingleton_of_injective _ _ i
-    have h₂' : Subsingleton (Ext ((Functor.const ℕᵒᵖ).obj Z) SC.X₂ (i + 2)) :=
-      subsingleton_of_injective _ _ (i + 1)
-    have : ∀ k, IsIso ((levelDelta Z hSCk (i + 1)).app k) := by
-      intro k
-      rw [ConcreteCategory.isIso_iff_bijective]
-      exact ⟨injective_levelDelta_app Z hSCk i k (hsubk k i),
-        surjective_levelDelta_app Z hSCk (i + 1) k (hsubk k (i + 1))⟩
-    have : IsIso (levelDelta Z hSCk (i + 1)) := NatIso.isIso_of_isIso_app _
-    exact ⟨((connectingEquiv hSC ((Functor.const ℕᵒᵖ).obj Z) i h₂ h₂').symm.trans
-        eQ).trans
-      (asIso (limMap (levelDelta Z hSCk (i + 1)))).addCommGroupIsoToAddEquiv⟩
-
-/-- Variant of `nonempty_addEquiv_limit_levelSystem` with the stronger hypothesis that
-the transition maps of the degree-`i` levelwise `Ext`-system are surjective. -/
-theorem nonempty_addEquiv_limit_levelSystem_of_surjective (F : ℕᵒᵖ ⥤ A) (i : ℕ)
-    (hML : ∀ n, Function.Surjective (ConcreteCategory.hom
-      ((levelSystem Z F i).map (homOfLE (Nat.le_succ n)).op))) :
-    Nonempty (Ext ((Functor.const ℕᵒᵖ).obj Z) F (i + 1) ≃+
-      ↥(limit (levelSystem Z F (i + 1)))) :=
-  nonempty_addEquiv_limit_levelSystem Z F i
-    (isMittagLeffler_forget_of_surjective_transition _ hML)
 
 end Main
 

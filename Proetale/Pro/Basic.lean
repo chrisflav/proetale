@@ -60,74 +60,6 @@ variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
 
 namespace Limits
 
-structure RelativeColimitPresentation (J : Type w) [Category.{t} J] (F : C ⥤ D) (X : D) where
-  diag : J ⥤ C
-  ι : diag ⋙ F ⟶ (Functor.const J).obj X
-  isColimit : IsColimit (Cocone.mk _ ι)
-
-variable {J : Type w} [Category.{t} J] {F : C ⥤ D} {X : D}
-
-namespace RelativeColimitPresentation
-
-initialize_simps_projections RelativeColimitPresentation (-isColimit)
-
-abbrev cocone (pres : RelativeColimitPresentation J F X) : Cocone (pres.diag ⋙ F) :=
-  Cocone.mk _ pres.ι
-
-/-- Forget the fact that the diagram factors through `F`. -/
-def colimitPresentation (pres : RelativeColimitPresentation J F X) : ColimitPresentation J X where
-  diag := pres.diag ⋙ F
-  ι := pres.ι
-  isColimit := pres.isColimit
-
-noncomputable def self (X : C) : RelativeColimitPresentation PUnit.{s + 1} F (F.obj X) where
-  diag := (Functor.const _).obj X
-  ι := (F.constComp _ X).hom
-  isColimit := .equivOfNatIsoOfIso (F.constComp _ X).symm _
-    (Cocone.mk _ (F.constComp _ X).hom) (Cocone.ext (Iso.refl _))
-    (isColimitConstCocone PUnit.{s + 1} (F.obj X))
-
-/-- Map a relative colimit presentation under an isomorphism. -/
-@[simps]
-def ofIso (pres : RelativeColimitPresentation J F X) {Y : D} (e : X ≅ Y) :
-    RelativeColimitPresentation J F Y where
-  diag := pres.diag
-  ι := pres.ι ≫ (Functor.const _).map e.hom
-  isColimit := pres.isColimit.ofIsoColimit (Cocone.ext e)
-
-/-- A morphism between relative colimit presentations is a natural transformation between
-the diagrams. -/
-@[ext]
-structure Hom {X Y : D} (pres₁ : RelativeColimitPresentation J F X)
-    (pres₂ : RelativeColimitPresentation J F Y) where
-  natTrans : pres₁.diag ⟶ pres₂.diag
-
-namespace Hom
-
-variable {X Y Z : D} {pres₁ : RelativeColimitPresentation J F X}
-    {pres₂ : RelativeColimitPresentation J F Y} {pres₃ : RelativeColimitPresentation J F Z}
-
-@[simps]
-def id (pres : RelativeColimitPresentation J F X) : pres.Hom pres where
-  natTrans := 𝟙 _
-
-@[simps]
-def comp (f : pres₁.Hom pres₂) (g : pres₂.Hom pres₃) : pres₁.Hom pres₃ where
-  natTrans := f.natTrans ≫ g.natTrans
-
-def map (f : pres₁.Hom pres₂) : X ⟶ Y :=
-  pres₁.isColimit.map pres₂.cocone (Functor.whiskerRight f.natTrans F)
-
-variable (f : pres₁.Hom pres₂)
-
-@[reassoc (attr := simp)]
-lemma ι_map (j : J) : pres₁.ι.app j ≫ f.map = F.map (f.natTrans.app j) ≫ pres₂.ι.app j :=
-  pres₁.isColimit.ι_map _ _ j
-
-end Hom
-
-end RelativeColimitPresentation
-
 structure RelativeLimitPresentation (J : Type w) [Category.{t} J] (F : C ⥤ D) (X : D) where
   diag : J ⥤ C
   π : (Functor.const J).obj X ⟶ diag ⋙ F
@@ -146,12 +78,6 @@ abbrev cone (pres : RelativeLimitPresentation J F X) : Cone (pres.diag ⋙ F) :=
 lemma isLimit_lift_π (pres : RelativeLimitPresentation J F X) (s : Cone (pres.diag ⋙ F)) (j : J) :
     pres.isLimit.lift s ≫ pres.π.app j = s.π.app j :=
   pres.isLimit.fac s j
-
-/-- Forget the fact that the diagram factors through `F`. -/
-def limitPresentation (pres : RelativeLimitPresentation J F X) : LimitPresentation J X where
-  diag := pres.diag ⋙ F
-  π := pres.π
-  isLimit := pres.isLimit
 
 @[simps]
 noncomputable def self [IsConnected J] (X : C) : RelativeLimitPresentation J F (F.obj X) where
@@ -218,48 +144,10 @@ end Limits
 
 open Limits Opposite
 
-class Functor.IsInd (F : C ⥤ D) : Prop where
-  hom_exists {X Y : D} (f : X ⟶ Y) : ∃ (J : Type w) (_ : SmallCategory J) (_ : IsFiltered J)
-    (pres₁ : RelativeColimitPresentation J F X) (pres₂ : RelativeColimitPresentation J F Y)
-    (t : pres₁.Hom pres₂), f = t.map
-
-lemma Functor.IsInd.obj_exists [IsInd.{w} F] (X : D) :
-    ∃ (J : Type w) (_ : SmallCategory J) (_ : IsFiltered J),
-      Nonempty (RelativeColimitPresentation J F X) := by
-  obtain ⟨J, _, _, pres, _, _, _⟩ := hom_exists (F := F) (𝟙 X)
-  use J, inferInstance, inferInstance
-  exact ⟨pres⟩
-
-instance : Functor.IsInd.{v₁} (Ind.yoneda (C := C)) where
-  hom_exists {X Y} f := by
-    obtain ⟨J, _, _, D₁, D₂, φ, ⟨e⟩⟩ := Ind.exists_nonempty_arrow_mk_iso_ind_lim (f := f)
-    use J, inferInstance, inferInstance
-    let pres₁ : RelativeColimitPresentation J Ind.yoneda X :=
-    { diag := D₁
-      ι := (colimit.cocone (D₁ ⋙ Ind.yoneda)).ι ≫
-        (Functor.const J).map (Arrow.leftFunc.mapIso e).inv
-      isColimit := (colimit.isColimit _).extendIso _ }
-    let pres₂ : RelativeColimitPresentation J Ind.yoneda Y :=
-    { diag := D₂
-      ι := (colimit.cocone (D₂ ⋙ Ind.yoneda)).ι ≫
-        (Functor.const J).map (Arrow.rightFunc.mapIso e).inv
-      isColimit := (colimit.isColimit _).extendIso _ }
-    refine ⟨pres₁, pres₂, ⟨φ⟩, ?_⟩
-    apply pres₁.isColimit.hom_ext
-    intro j
-    simp only [Functor.comp_obj, Functor.const_obj_obj, RelativeColimitPresentation.Hom.ι_map]
-    simp [pres₁, pres₂, Ind.lim]
-
 class Functor.IsPro (F : C ⥤ D) : Prop where
   hom_exists {X Y : D} (f : X ⟶ Y) : ∃ (J : Type w) (_ : SmallCategory J) (_ : IsCofiltered J)
     (pres₁ : RelativeLimitPresentation J F X) (pres₂ : RelativeLimitPresentation J F Y)
     (t : pres₁.Hom pres₂), f = t.map
-
-/-- The pro-category of `C` is `(Ind Cᵒᵖ)ᵒᵖ`. -/
-def Pro (C : Type*) [Category C] := (Ind Cᵒᵖ)ᵒᵖ
-
-noncomputable instance : Category (Pro C) :=
-  inferInstanceAs <| Category (Ind Cᵒᵖ)ᵒᵖ
 
 def PreOneHypercover.functor (F : C ⥤ D) (X : C) :
     PreOneHypercover.{w} X ⥤ PreOneHypercover.{w} (F.obj X) where
@@ -329,7 +217,6 @@ def PreOneHypercover.RelativeLimitPresentation.oneHypercover
 
 variable {A : Type*} [Category A]
 
-set_option backward.isDefEq.respectTransparency false in
 @[simps]
 def PreOneHypercover.RelativeLimitPresentation.multicospan (pres : E.RelativeLimitPresentation J F)
     (P : Dᵒᵖ ⥤ A) :

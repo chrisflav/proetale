@@ -53,13 +53,6 @@ lemma subsingleton_x₁_of_shortExact
     (h₂ : ∀ q, 0 < q → Subsingleton (Ext Z S.X₂ q))
     (h₃ : ∀ q, 0 < q → Subsingleton (Ext Z S.X₃ q)) :
     ∀ q, 0 < q → Subsingleton (Ext Z S.X₁ q) := by
-  -- Let `ξ : Ext Z S.X₁ (m + 1)`. Its image in `Ext Z S.X₂ (m + 1)` vanishes by `h₂`,
-  -- so by `Ext.covariant_sequence_exact₁` it is of the form `x₃.comp hS.extClass` with
-  -- `x₃ : Ext Z S.X₃ m`. If `m > 0`, then `x₃ = 0` by `h₃`, so `ξ = 0`.
-  -- If `m = 0`, write `x₃ = Ext.mk₀ s` (using `Ext.mk₀_homEquiv₀_apply`) and lift
-  -- `s = t ≫ S.g` by `hsurj`; then
-  -- `ξ = (mk₀ (t ≫ S.g)).comp hS.extClass = (mk₀ t).comp ((mk₀ S.g).comp hS.extClass) = 0`
-  -- by `ShortComplex.ShortExact.comp_extClass` (use `Ext.mk₀_comp_mk₀` and associativity).
   intro q hq
   obtain ⟨m, rfl⟩ : ∃ m, q = m + 1 := ⟨q - 1, (Nat.succ_pred_eq_of_pos hq).symm⟩
   refine subsingleton_of_forall_eq 0 fun ξ ↦ ?_
@@ -89,9 +82,6 @@ lemma deltaZero_apply (s : Z ⟶ S.X₃) :
 include hS in
 lemma deltaZero_surjective (h₂ : Subsingleton (Ext Z S.X₂ 1)) :
     Function.Surjective (deltaZero hS Z) := by
-  -- For `ξ : Ext Z S.X₁ 1`, the image in `Ext Z S.X₂ 1` vanishes, so
-  -- `Ext.covariant_sequence_exact₁` provides `x₃ : Ext Z S.X₃ 0` with
-  -- `x₃.comp hS.extClass = ξ`; conclude with `Ext.mk₀_homEquiv₀_apply`.
   intro ξ
   obtain ⟨x₃, hx₃⟩ := covariant_sequence_exact₁ Z hS ξ (h₂.elim _ _) (zero_add 1)
   obtain ⟨s, rfl⟩ : ∃ s, Ext.mk₀ s = x₃ := ⟨_, Ext.mk₀_homEquiv₀_apply x₃⟩
@@ -100,11 +90,6 @@ lemma deltaZero_surjective (h₂ : Subsingleton (Ext Z S.X₂ 1)) :
 include hS in
 lemma deltaZero_apply_eq_zero_iff (s : Z ⟶ S.X₃) :
     deltaZero hS Z s = 0 ↔ ∃ t : Z ⟶ S.X₂, t ≫ S.g = s := by
-  -- `←`: `(mk₀ (t ≫ g)).comp extClass = (mk₀ t).comp ((mk₀ g).comp extClass) = 0` by
-  --   `ShortComplex.ShortExact.comp_extClass`.
-  -- `→`: by `Ext.covariant_sequence_exact₃` applied to `mk₀ s` (in degree 0), there is
-  --   `x₂ : Ext Z S.X₂ 0` with `x₂.comp (mk₀ S.g) = mk₀ s`; write `x₂ = mk₀ t` and use
-  --   `Ext.mk₀_comp_mk₀` plus injectivity of `mk₀` (`Ext.mk₀_bijective`).
   rw [deltaZero_apply]
   constructor
   · intro h
@@ -134,12 +119,6 @@ long exact sequence, when the `Ext`-groups of the middle object in degrees `n + 
 noncomputable def connectingEquiv (n : ℕ)
     (h₂ : Subsingleton (Ext Z S.X₂ (n + 1))) (h₂' : Subsingleton (Ext Z S.X₂ (n + 2))) :
     Ext Z S.X₃ (n + 1) ≃+ Ext Z S.X₁ (n + 2) := by
-  -- The map is `hS.extClass.postcomp Z rfl : Ext Z S.X₃ (n+1) →+ Ext Z S.X₁ (n+2)`.
-  -- Injectivity: if `x₃.comp hS.extClass = 0`, then by `Ext.covariant_sequence_exact₃`
-  -- `x₃ = x₂.comp (mk₀ S.g)` with `x₂ : Ext Z S.X₂ (n+1) = 0`, so `x₃ = 0`.
-  -- Surjectivity: for `ξ : Ext Z S.X₁ (n+2)`, its image in `Ext Z S.X₂ (n+2)` vanishes,
-  -- so `Ext.covariant_sequence_exact₁` provides a preimage.
-  -- Use `AddEquiv.ofBijective`.
   refine AddEquiv.ofBijective (hS.extClass.postcomp Z rfl) ⟨?_, ?_⟩
   · rw [injective_iff_map_eq_zero]
     intro x₃ hx₃
@@ -289,21 +268,6 @@ noncomputable def oneEquivOfHomEquiv
     (hcomm : ∀ t : Z ⟶ S.X₂, e₃ (t ≫ S.g) = e₂ t ≫ S'.g)
     (h₂ : Subsingleton (Ext Z S.X₂ 1)) (h₂' : Subsingleton (Ext Z' S'.X₂ 1)) :
     Ext Z S.X₁ 1 ≃+ Ext Z' S'.X₁ 1 := by
-  -- Strategy: both `deltaZero hS Z` and `deltaZero hS' Z'` are surjective with kernels
-  -- the images of `Hom(Z, X₂)` resp. `Hom(Z', X₂')` (by `deltaZero_surjective` and
-  -- `deltaZero_apply_eq_zero_iff`). Define the forward map by
-  -- `ξ ↦ deltaZero hS' Z' (e₃ s)` for any `s` with `deltaZero hS Z s = ξ`:
-  -- well-definedness follows since for `s` in the kernel, `s = t ≫ S.g`, and then
-  -- `e₃ s = e₂ t ≫ S'.g` lies in the kernel of `deltaZero hS' Z'` by `hcomm`.
-  -- Implement either by lifting along the quotient
-  -- `(Z ⟶ S.X₃) ⧸ (kernel of deltaZero)` using `QuotientAddGroup.lift` and
-  -- `QuotientAddGroup.congr`, or directly via `AddEquiv.ofBijective` on a map defined
-  -- with `Classical.choice`; the quotient route is preferred:
-  -- 1. `e₁ : (Z ⟶ S.X₃) ⧸ (deltaZero hS Z).ker ≃+ Ext Z S.X₁ 1` from
-  --    `QuotientAddGroup.quotientKerEquivOfSurjective`.
-  -- 2. `(deltaZero hS Z).ker.map e₃ = (deltaZero hS' Z').ker` from
-  --    `deltaZero_apply_eq_zero_iff`, `hcomm` and surjectivity of `e₂` (both inclusions).
-  -- 3. Conclude with `QuotientAddGroup.congr`.
   have hker : AddSubgroup.map (e₃ : (Z ⟶ S.X₃) →+ (Z' ⟶ S'.X₃))
       (AddMonoidHom.ker (deltaZero hS Z)) = AddMonoidHom.ker (deltaZero hS' Z') := by
     ext y

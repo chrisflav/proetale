@@ -10,7 +10,7 @@ import Mathlib.CategoryTheory.Sites.Finite
 # Sheaf condition in pro-category when pullbacks exist
 
 In this file we deduce an important special case of the material developed
-in `Proetale/Pro.lean`: If pullbacks exist and the functor `F : C ⥤ D`
+in `Proetale/Pro/Basic.lean`: If pullbacks exist and the functor `F : C ⥤ D`
 (think `D = Pro C`) preserves them, then, to apply the sheaf criterion,
 it suffices to show that presieves (i.e. `0`-hypercovers) are relatively
 presentable under `F`.
@@ -172,7 +172,6 @@ def Limits.RelativeLimitPresentation.restrictHom
   natTrans.app _ := pullback.fst _ _
   natTrans.naturality _ _ _ := pullback.lift_fst _ _ _
 
-set_option backward.isDefEq.respectTransparency false in
 @[simp]
 lemma Limits.RelativeLimitPresentation.restrictHom_map
     {C D : Type*} [Category* C] [HasPullbacks C] [Category* D] {F : C ⥤ D} {J : Type*} [Category* J]
@@ -192,7 +191,6 @@ lemma Limits.RelativeLimitPresentation.restrictHom_map
 
 section ArrowRefinement
 
-set_option backward.isDefEq.respectTransparency false in
 /-- Given a morphism of cofiltered relative limit presentations `hom : pY.Hom pX` and a
 property `Φ` on `Arrow J` that is closed under precomposition and cofinal, pulling back
 the levelwise maps `hom.natTrans.app u.right` along the transition maps `pX.diag.map u.hom`
@@ -231,7 +229,6 @@ noncomputable def Limits.RelativeLimitPresentation.arrowRefinementTrans
             (pX.diag.map_comp u.obj.hom m.hom.right)) }
 
 omit [HasPullbacks C] [HasPullbacks D] [PreservesLimitsOfShape WalkingCospan F] in
-set_option backward.isDefEq.respectTransparency false in
 lemma Limits.RelativeLimitPresentation.arrowRefinementTrans_map
     {J : Type*} [SmallCategory J] [IsCofiltered J] {X : D}
     (pX : RelativeLimitPresentation J F X) (Φ : ObjectProperty (Arrow J))
@@ -249,7 +246,6 @@ lemma Limits.RelativeLimitPresentation.arrowRefinementTrans_map
   simp only [Category.id_comp, Category.comp_id]
   exact h2.symm
 
-set_option backward.isDefEq.respectTransparency false in
 /-- The pullback relative limit presentation of `Y` over `Φ.FullSubcategory`, whose stage
 at `u : l ⟶ k` is `pullback (pX.diag.map u) (hom.natTrans.app k)`. -/
 noncomputable def Limits.RelativeLimitPresentation.arrowRefinementPullback
@@ -296,7 +292,6 @@ noncomputable def Limits.RelativeLimitPresentation.arrowRefinementHom
         exact pullback.lift_fst _ _ _ }
 
 omit [HasPullbacks D] in
-set_option backward.isDefEq.respectTransparency false in
 lemma Limits.RelativeLimitPresentation.arrowRefinementHom_map
     {J : Type*} [SmallCategory J] [IsCofiltered J] {X Y : D}
     (pX : RelativeLimitPresentation J F X) (pY : RelativeLimitPresentation J F Y)
