@@ -60,12 +60,9 @@ abelian setting): for an abelian sheaf `K` on the small étale site of `S`, the 
 of its pullback to the pro-étale site agrees with its cohomology. -/
 noncomputable def sheafHAddEquiv (K : Sheaf S.smallEtaleTopology Ab.{u + 1}) (n : ℕ) :
     Sheaf.H ((ProEt.sheafPullback S Ab.{u + 1}).obj K) n ≃+ Sheaf.H K n :=
-  (Abelian.Ext.precompAddEquiv
-      (ProEt.sheafPullbackConstantIso S (AddCommGrpCat.of (ULift.{u + 1} ℤ)))
-      ((ProEt.sheafPullback S Ab.{u + 1}).obj K) n).trans
-    (AddEquiv.ofBijective _ (mapExt_bijective_sheafPullback
-      ((constantSheaf S.smallEtaleTopology Ab.{u + 1}).obj
-        (AddCommGrpCat.of (ULift.{u + 1} ℤ))) K n)).symm
+  Site.sheafHAddEquiv.{u + 1, u + 1} (toProEtale S) S.smallEtaleTopology (ProEt.topology S)
+    (ProEt.sheafPullbackConstantIso S (AddCommGrpCat.of (ULift.{u + 1} ℤ)))
+    mapExt_bijective_sheafPullback K n
 
 end ProEt
 

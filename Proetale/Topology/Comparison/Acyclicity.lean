@@ -5,6 +5,7 @@ Authors: Christian Merten
 -/
 import Proetale.Pro.CohomologyComparison
 import Proetale.Topology.Comparison.Affine
+import Proetale.Topology.ProSiteAcyclicity
 
 /-!
 # Acyclicity of pullbacks of injective sheaves on affine pro-étale objects
@@ -13,10 +14,9 @@ For an injective abelian sheaf `I` on the small étale site of a scheme `S`, the
 `ν^*I` to the pro-étale site has vanishing higher cohomology on every affine pro-étale
 object ([BS15, proof of Corollary 5.1.6]).
 
-This file supplies the geometric cover-refinement input (every pro-étale covering sieve of an
-affine pro-étale object refines through a single affine pro-étale surjection decomposing into
-finitely many disjoint opens whose free abelian sheaves sum to `ℤ[W]`) and instantiates
-`CategoryTheory.ProSite.subsingleton_ext_sheafPullback_injective`.
+This file specializes the general `AffinePro` cover-refinement and free-sheaf coproduct
+results (`Proetale/Topology/ProSiteAcyclicity.lean`) to `P = @Etale` and `W = @WeaklyEtale`,
+and instantiates `CategoryTheory.ProSite.subsingleton_ext_sheafPullback_injective`.
 -/
 
 universe u
@@ -28,6 +28,15 @@ namespace AlgebraicGeometry.Scheme
 variable {S : Scheme.{u}}
 
 namespace AffineProEt
+
+private lemma indEtale_pi {R : Type u} [CommRing R] {I : Type u} [Finite I]
+    (A : I → Type u) [∀ i, CommRing (A i)] (f : ∀ i, R →+* A i)
+    (hf : ∀ i, MorphismProperty.ind.{u} (RingHom.toMorphismProperty @RingHom.Etale)
+      (CommRingCat.ofHom (f i))) :
+    MorphismProperty.ind.{u} (RingHom.toMorphismProperty @RingHom.Etale)
+      (CommRingCat.ofHom (RingHom.pi f)) :=
+  (RingHom.IndEtale.iff_ind_etale (RingHom.pi f)).mp <|
+    RingHom.IndEtale.pi f fun i ↦ (RingHom.IndEtale.iff_ind_etale (f i)).mpr (hf i)
 
 /-- Every covering sieve of an affine pro-étale object contains a finite jointly
 surjective family which factors through a single surjective morphism `q : W ⟶ U₀` whose
@@ -43,30 +52,22 @@ lemma exists_singleton_refinement (U₀ : S.AffineProEt)
       (∀ x : W.left, ∃ k, x ∈ Set.range ((j k).left.base)) ∧
       (Pairwise fun k l ↦ Disjoint (Set.range ((j k).left.base))
         (Set.range ((j l).left.base))) := by
-  have hR' : R.functorPullback (AffineProEt.toProEt S) ∈ AffineProEt.topology S U₀ :=
-    (Functor.mem_inducedTopology_iff_of_isCoverDense (AffineProEt.toProEt S)
-      (ProEt.topology S) _).mpr
-      (Functor.IsCoverDense.functorPullback_pushforward_covering
-        (G := AffineProEt.toProEt S) (K := ProEt.topology S) ⟨R, hR⟩)
-  obtain ⟨ι, _, V, f, hf, hsurj⟩ := exists_finite_jointly_surjective_of_mem_topology hR'
-  obtain ⟨W, q, j, hq, hcomp, hoi, hcov, hdisj⟩ :=
-    exists_surjective_factorization V f hsurj
-  refine ⟨W, q, ι, ‹_›, V, j, hq, fun k ↦ ?_, hoi, hcov, hdisj⟩
-  rw [hcomp k]
-  exact hf k
+  have : (MorphismProperty.Over.changeProp (P := proAffine @Etale) (P' := @WeaklyEtale)
+      (Q := ⊤) (Q' := ⊤) S proAffineEtale_le_weaklyEtale le_rfl).IsCoverDense
+      ((propQCPrecoverage @WeaklyEtale).comap
+        (MorphismProperty.Over.forget @WeaklyEtale ⊤ S ⋙
+          CategoryTheory.Over.forget S)).toGrothendieck :=
+    isCoverDense_toProEt
+  exact AffinePro.exists_singleton_refinement @Etale S indEtale_pi
+    proAffineEtale_le_weaklyEtale U₀ hR
 
 /-- A surjective morphism in the affine pro-étale site generates a covering sieve of the
 pro-étale topology. -/
 lemma generate_singleton_toProEt_map_mem {W U₀ : S.AffineProEt} (q : W ⟶ U₀)
     (hq : Surjective q.left) :
     Sieve.generate (Presieve.singleton ((AffineProEt.toProEt S).map q)) ∈
-      ProEt.topology S ((AffineProEt.toProEt S).obj U₀) := by
-  refine Precoverage.generate_mem_toGrothendieck ?_
-  simp only [ProEt.precoverage, Precoverage.mem_comap_iff, Presieve.map_singleton,
-    AffineProEt.toProEt_map, Functor.comp_obj, Over.forget_obj,
-    Functor.comp_map, ProEt.forget_map, Over.forget_map]
-  have : Surjective q.left := hq
-  exact Scheme.Hom.singleton_mem_propQCPrecoverage (f := q.left) inferInstance
+      ProEt.topology S ((AffineProEt.toProEt S).obj U₀) :=
+  AffinePro.generate_singleton_changeProp_map_mem @Etale S proAffineEtale_le_weaklyEtale q hq
 
 /-- A jointly surjective family of open immersions in the pro-étale site generates a
 covering sieve for the pro-étale topology. -/
@@ -74,14 +75,8 @@ lemma _root_.AlgebraicGeometry.Scheme.ProEt.generate_ofArrows_mem_topology
     {X : S.ProEt} {κ : Type u} {V : κ → S.ProEt} (g : ∀ i, V i ⟶ X)
     (hoi : ∀ i, IsOpenImmersion (g i).left)
     (hsurj : ∀ x : X.left, ∃ i, x ∈ Set.range ((g i).left.base)) :
-    Sieve.generate (Presieve.ofArrows V g) ∈ ProEt.topology S X := by
-  refine Precoverage.generate_mem_toGrothendieck ?_
-  simp only [ProEt.precoverage, Precoverage.mem_comap_iff, Presieve.map_ofArrows,
-    Functor.comp_obj, Over.forget_obj, Functor.comp_map,
-    ProEt.forget_map, Over.forget_map]
-  apply zariskiPrecoverage_le_propQCPrecoverage
-  rw [Scheme.ofArrows_mem_precoverage_iff]
-  exact ⟨hsurj, hoi⟩
+    Sieve.generate (Presieve.ofArrows V g) ∈ ProEt.topology S X :=
+  AffinePro.generate_ofArrows_mem_qcTopology S g hoi hsurj
 
 /-- Coproducts of abelian sheaves on the pro-étale site indexed by a `u`-small type. -/
 instance (ι : Type u) :
@@ -97,8 +92,7 @@ instance (ι : Type u) [Finite ι] :
   hasBiproductsOfShape_finite (Sheaf (ProEt.topology S) Ab.{u + 1})
 
 /-- The canonical map from the coproduct of the free abelian sheaves on finitely many
-disjoint open pieces covering `W` to the free abelian sheaf on `W` is an isomorphism:
-the corresponding map of presheaves of types is locally bijective. -/
+disjoint open pieces covering `W` to the free abelian sheaf on `W` is an isomorphism. -/
 lemma isIso_sigmaDesc_freeAbelianSheafFunctor_map {W : S.AffineProEt}
     {ι : Type u} (V : ι → S.AffineProEt) (j : ∀ k, V k ⟶ W)
     (hoi : ∀ k, IsOpenImmersion (j k).left)
@@ -107,32 +101,13 @@ lemma isIso_sigmaDesc_freeAbelianSheafFunctor_map {W : S.AffineProEt}
       (Set.range ((j l).left.base))) :
     IsIso (Sigma.desc fun k ↦ (freeAbelianSheafFunctor.{u + 1} (ProEt.topology S)).map
       ((AffineProEt.toProEt S).map (j k))) := by
-  refine Sheaf.isIso_sigmaDesc_freeAbelianSheafFunctor_map.{u + 1} (J := ProEt.topology S)
-    (fun k ↦ (AffineProEt.toProEt S).map (j k)) (fun k ↦ ?_) (fun T s ↦ ?_)
-    (fun k₁ k₂ hk T z₁ z₂ heq ↦ ?_)
-  · have hm : Mono (j k).left := inferInstance
-    exact Functor.mono_of_mono_map (F := ProEt.forget S ⋙ Over.forget S) hm
-  · have hpboi : ∀ k, IsOpenImmersion
-        (pullback.fst s ((AffineProEt.toProEt S).map (j k))).left := fun k ↦
-      MorphismProperty.of_isPullback
-        (((IsPullback.of_hasPullback s ((AffineProEt.toProEt S).map (j k))).flip).map
-          (ProEt.forget S ⋙ Over.forget S)) (hoi k)
-    have hpbsurj : ∀ x : T.left, ∃ k, x ∈ Set.range
-        ((pullback.fst s ((AffineProEt.toProEt S).map (j k))).left.base) := fun x ↦ by
-      obtain ⟨k, v, hv⟩ := hcov (s.left.base x)
-      obtain ⟨pt, hp₁, -⟩ := ProEt.exists_left_base_preimage
-        (IsPullback.of_hasPullback s ((AffineProEt.toProEt S).map (j k))) x v hv.symm
-      exact ⟨k, pt, hp₁⟩
-    refine ⟨_, ProEt.generate_ofArrows_mem_topology
-        (fun k ↦ pullback.fst s ((AffineProEt.toProEt S).map (j k))) hpboi hpbsurj, ?_⟩
-    rintro T' h ⟨Z, h', l, ⟨k⟩, rfl⟩
-    exact ⟨k, h' ≫ pullback.snd s ((AffineProEt.toProEt S).map (j k)), by
-      rw [Category.assoc, Category.assoc, ← pullback.condition]⟩
-  · have : IsEmpty T.left := ⟨fun t ↦ by
-      have h1 : (j k₁).left.base (z₁.left.base t) = (j k₂).left.base (z₂.left.base t) :=
-        congrArg (fun (m : T ⟶ (AffineProEt.toProEt S).obj W) ↦ m.left.base t) heq
-      exact Set.disjoint_left.mp (hdisj hk) ⟨_, rfl⟩ ⟨_, h1.symm⟩⟩
-    exact ProEt.bot_mem_topology T
+  have : HasColimitsOfShape (Discrete ι)
+      (Sheaf ((propQCPrecoverage @WeaklyEtale).comap
+        (MorphismProperty.Over.forget @WeaklyEtale ⊤ S ⋙ Over.forget S)).toGrothendieck
+        Ab.{u + 1}) :=
+    inferInstanceAs (HasColimitsOfShape (Discrete ι) (Sheaf (ProEt.topology S) Ab.{u + 1}))
+  exact AffinePro.isIso_sigmaDesc_freeAbelianSheafFunctor_map @Etale S
+    proAffineEtale_le_weaklyEtale V j hoi hcov hdisj
 
 end AffineProEt
 

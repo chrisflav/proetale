@@ -4,6 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Christian Merten
 -/
 import Proetale.Mathlib.Algebra.Homology.DerivedCategory.Ext.Product
+import Mathlib.CategoryTheory.Adjunction.Additive
+import Proetale.Mathlib.Algebra.Homology.DerivedCategory.Ext.Coproduct
+import Proetale.Mathlib.Algebra.Homology.DerivedCategory.Ext.MapBijective
 import Proetale.Mathlib.Algebra.Homology.DerivedCategory.Ext.SequentialLimit
 import Proetale.Replete.Abelian
 
@@ -280,6 +283,58 @@ theorem subsingleton_limit_of_isSplitEpi (Z' : B) (G : ℕᵒᵖ ⥤ B)
 
 end Acyclicity
 
+section HomEquiv
+
+variable {A : Type u₁} [Category.{v₁} A] [Abelian A]
+variable {B : Type u₂} [Category.{v₂} B] [Abelian B] [HasLimitsOfShape ℕᵒᵖ B]
+variable (L : A ⥤ B) [L.Additive]
+
+/-- Natural degree-0 identification `Hom(ΔZ, F) ≃+ Hom(Z', lim (F ⋙ L))` induced by a
+fully faithful additive functor `L : A ⥤ B` together with an isomorphism `e : L.obj Z ≅ Z'`. -/
+noncomputable def homEquivLimOfFullyFaithful (hL : L.FullyFaithful) {Z : A} {Z' : B}
+    (e : L.obj Z ≅ Z') (F : ℕᵒᵖ ⥤ A) :
+    ((Functor.const ℕᵒᵖ).obj Z ⟶ F) ≃+ (Z' ⟶ limit (F ⋙ L)) :=
+  haveI : (Functor.const ℕᵒᵖ : B ⥤ ℕᵒᵖ ⥤ B).Additive := {}
+  let ePre : ((Functor.const ℕᵒᵖ).obj Z ⋙ L ⟶ F ⋙ L) ≃+
+      ((Functor.const ℕᵒᵖ).obj Z' ⟶ F ⋙ L) :=
+    let eConst : (Functor.const ℕᵒᵖ).obj Z ⋙ L ≅ (Functor.const ℕᵒᵖ).obj Z' :=
+      Functor.constComp ℕᵒᵖ Z L ≪≫ (Functor.const ℕᵒᵖ).mapIso e
+    { toFun f := eConst.inv ≫ f
+      invFun g := eConst.hom ≫ g
+      left_inv f := Iso.hom_inv_id_assoc eConst f
+      right_inv g := Iso.inv_hom_id_assoc eConst g
+      map_add' _ _ := Preadditive.comp_add _ _ _ _ _ _ }
+  let eWhisk : ((Functor.const ℕᵒᵖ).obj Z ⟶ F) ≃+
+      ((Functor.const ℕᵒᵖ).obj Z ⋙ L ⟶ F ⋙ L) :=
+    AddEquiv.mk' (hL.whiskeringRight ℕᵒᵖ).homEquiv
+      fun _ _ ↦ ((Functor.whiskeringRight ℕᵒᵖ A B).obj L).map_add
+  eWhisk.trans (ePre.trans (constLimAdj.homAddEquiv Z' (F ⋙ L)))
+
+lemma homEquivLimOfFullyFaithful_naturality (hL : L.FullyFaithful) {Z : A} {Z' : B}
+    (e : L.obj Z ≅ Z') {F G : ℕᵒᵖ ⥤ A} (τ : F ⟶ G) (φ : (Functor.const ℕᵒᵖ).obj Z ⟶ F) :
+    homEquivLimOfFullyFaithful L hL e G (φ ≫ τ) =
+      homEquivLimOfFullyFaithful L hL e F φ ≫ limMap (Functor.whiskerRight τ L) := by
+  have : (Functor.const ℕᵒᵖ : B ⥤ ℕᵒᵖ ⥤ B).Additive := {}
+  have h1 : Functor.whiskerRight (φ ≫ τ) L =
+      Functor.whiskerRight φ L ≫ Functor.whiskerRight τ L :=
+    ((Functor.whiskeringRight ℕᵒᵖ A B).obj L).map_comp φ τ
+  have h2 :
+      ((Functor.constComp ℕᵒᵖ Z L ≪≫ (Functor.const ℕᵒᵖ).mapIso e).inv ≫
+          Functor.whiskerRight (φ ≫ τ) L) =
+      ((Functor.constComp ℕᵒᵖ Z L ≪≫ (Functor.const ℕᵒᵖ).mapIso e).inv ≫
+          Functor.whiskerRight φ L) ≫ Functor.whiskerRight τ L := by
+    rw [h1, Category.assoc]
+  change constLimAdj.homAddEquiv Z' (G ⋙ L)
+      ((Functor.constComp ℕᵒᵖ Z L ≪≫ (Functor.const ℕᵒᵖ).mapIso e).inv ≫
+        Functor.whiskerRight (φ ≫ τ) L) =
+    constLimAdj.homAddEquiv Z' (F ⋙ L)
+      ((Functor.constComp ℕᵒᵖ Z L ≪≫ (Functor.const ℕᵒᵖ).mapIso e).inv ≫
+        Functor.whiskerRight φ L) ≫ lim.map (Functor.whiskerRight τ L)
+  rw [h2]
+  exact constLimAdj.homEquiv_naturality_right _ _
+
+end HomEquiv
+
 section Comparisons
 
 variable {A : Type u₁} [Category.{v₁} A] [Abelian A] [EnoughInjectives A] [HasProductsOfShape ℕ A]
@@ -372,6 +427,27 @@ theorem nonempty_const_addEquiv_limit [HasExt.{w'} (ℕᵒᵖ ⥤ A)]
             (h₂cont i) (h₂cont (i + 1))).symm.trans e).trans
           (Ext.connectingEquiv hTL Z' i
             (h₂lim (i + 1) i.succ_pos) (h₂lim (i + 2) (by omega)))⟩
+
+/-- **Abstract continuous cohomology comparison for a fully faithful exact functor**
+(Regime-2-compatible): given a fully faithful exact additive functor `L : A ⥤ B` into a
+replete AB4* abelian category `B` with `e : L.obj Z ≅ Z'` that induces bijections on positive
+`Ext`-groups out of `Z`, we obtain `Ext^i(ΔZ, F) ≃+ Ext^i(Z', lim (F ⋙ L))` for every inverse
+system `F` with epimorphic transition maps. -/
+theorem nonempty_const_addEquiv_limit_of_fullyFaithful [HasExt.{w} A] [HasExt.{w'} (ℕᵒᵖ ⥤ A)]
+    (hL : L.FullyFaithful) {Z : A} {Z' : B} (e : L.obj Z ≅ Z')
+    (hbij : ∀ (K : A) (q : ℕ), Function.Bijective (L.mapExtAddHom Z K (q + 1)))
+    (F : ℕᵒᵖ ⥤ A) (hF : ∀ n, Epi (SequentialSystem.transition F n)) (i : ℕ) :
+    Nonempty (Ext ((Functor.const ℕᵒᵖ).obj Z) F i ≃+ Ext Z' (limit (F ⋙ L)) i) :=
+  nonempty_const_addEquiv_limit L Z Z'
+    (homEquivLimOfFullyFaithful L hL e)
+    (fun τ φ ↦ homEquivLimOfFullyFaithful_naturality L hL e τ φ)
+    (fun K _ q hq ↦ by
+      obtain ⟨m, rfl⟩ : ∃ m, q = m + 1 := ⟨q - 1, (Nat.succ_pred_eq_of_pos hq).symm⟩
+      have h1 : Subsingleton (Ext Z K (m + 1)) := Ext.subsingleton_of_injective _ _ m
+      have h2 : Subsingleton (Ext (L.obj Z) (L.obj K) (m + 1)) :=
+        (AddEquiv.ofBijective (L.mapExtAddHom Z K (m + 1)) (hbij K m)).symm.toEquiv.subsingleton
+      exact Ext.subsingleton_of_iso e (m + 1) h2)
+    F hF i
 
 private lemma bijective_extLimitToLimit_one (Z' : B)
     (hacyc : ∀ (I : A) [Injective I] (q : ℕ), 0 < q → Subsingleton (Ext Z' (L.obj I) q))
